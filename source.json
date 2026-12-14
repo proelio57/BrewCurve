@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "2.24.3",
+          "buildVersion": "195",
+          "date": "2026-12-14T12:51:31Z",
+          "localizedDescription": "• Brew tab: the large \"Brew\" title no longer lies over the cards while scrolling",
+          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.3/BrewLog.ipa",
+          "size": 13137048,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "2.24.2",
           "buildVersion": "193",
           "date": "2026-12-14T11:01:16Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.18.0/BrewLog.ipa",
           "size": 13062700,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.17.2",
-          "buildVersion": "168",
-          "date": "2026-11-25T17:06:57Z",
-          "localizedDescription": "• The app page in AltStore describes the app as it is now (pour-over and espresso, scales, machines, journal), and \"What's New\" shows only the iOS changes",
-          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.17.2/BrewLog.ipa",
-          "size": 13040957,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewLog connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "2.24.2",
-      "versionDate": "2026-12-14T11:01:16Z",
-      "versionDescription": "• Brew tab redesigned, for Espresso and Filter: two cards instead of many. On top the device's live state (Espresso: the machine with the boiler large against its target, a bar while it heats up, pressure, mode, Flush and the temperature buttons; Filter: the scale with the weight large and Tare). Below one card with everything for this brew: the recipe (on Espresso with the profile the machine has selected), dose and yield, milk drink, beans, gear and grind, and the scale",
-      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.2/BrewLog.ipa",
-      "size": 13133993
+      "version": "2.24.3",
+      "versionDate": "2026-12-14T12:51:31Z",
+      "versionDescription": "• Brew tab: the large \"Brew\" title no longer lies over the cards while scrolling",
+      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.3/BrewLog.ipa",
+      "size": 13137048
     }
   ],
   "news": []
