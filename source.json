@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "2.24.2",
+          "buildVersion": "193",
+          "date": "2026-12-14T11:01:16Z",
+          "localizedDescription": "• Brew tab redesigned, for Espresso and Filter: two cards instead of many. On top the device's live state (Espresso: the machine with the boiler large against its target, a bar while it heats up, pressure, mode, Flush and the temperature buttons; Filter: the scale with the weight large and Tare). Below one card with everything for this brew: the recipe (on Espresso with the profile the machine has selected), dose and yield, milk drink, beans, gear and grind, and the scale",
+          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.2/BrewLog.ipa",
+          "size": 13133993,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "2.24.1",
           "buildVersion": "189",
           "date": "2026-12-14T09:49:47Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.17.2/BrewLog.ipa",
           "size": 13040957,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.17.1",
-          "buildVersion": "166",
-          "date": "2026-11-25T12:33:53Z",
-          "localizedDescription": "iOS\n• The accent color now applies to the live brew screen, sheets and every other screen too (the brew screen was still copper)\n\nAndroid & Web\n• No changes in this release",
-          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.17.1/BrewLog.ipa",
-          "size": 13040541,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewLog connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "2.24.1",
-      "versionDate": "2026-12-14T09:49:47Z",
-      "versionDescription": "• Espresso, Choose recipe: tapping a profile on the machine (or one of your recipes) now selects it in the app too, not only on the machine",
-      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.1/BrewLog.ipa",
-      "size": 13131515
+      "version": "2.24.2",
+      "versionDate": "2026-12-14T11:01:16Z",
+      "versionDescription": "• Brew tab redesigned, for Espresso and Filter: two cards instead of many. On top the device's live state (Espresso: the machine with the boiler large against its target, a bar while it heats up, pressure, mode, Flush and the temperature buttons; Filter: the scale with the weight large and Tare). Below one card with everything for this brew: the recipe (on Espresso with the profile the machine has selected), dose and yield, milk drink, beans, gear and grind, and the scale",
+      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.2/BrewLog.ipa",
+      "size": 13133993
     }
   ],
   "news": []
