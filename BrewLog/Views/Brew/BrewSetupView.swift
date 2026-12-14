@@ -112,21 +112,9 @@ private struct SetupScreen: View {
                     MachineCard { showMachineSettings = true }
                     shotCard
                 } else {
-                    // Always in view: which recipe you're about to brew (tap to change it).
-                    recipeHeader
-                    ScaleStatusCard()
-                    VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "Recipe")
-                        doseCard
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "Coffee")
-                        beanCard
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "Gear & grind")
-                        gearCard
-                    }
+                    // The same two cards for filter: the scale's live state, then everything set for this brew.
+                    ScaleCard()
+                    brewCard
                 }
                 Color.clear.frame(height: 80)
             }
@@ -268,42 +256,12 @@ private struct SetupScreen: View {
         }
     }
 
-    /// The selected recipe at the top of the screen, compact; the full card with its taste notes stays at the bottom.
-    private var recipeHeader: some View {
-        let recipe = setup.scaledRecipe
-        return NavigationLink {
-            // Pushed pages take the environment of the navigation stack, which holds the pour-over setup: hand this
-            // screen's setup over, so a profile or recipe picked on Espresso is selected on Espresso.
-            RecipePickerView(espresso: espresso)
-                .environment(setup)
-        } label: {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("RECIPE").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                    Text(recipe.name).font(.headline).foregroundStyle(.primary).lineLimit(1)
-                    Text("\(setup.dose.grams1) : \(recipe.water.grams) · \(recipe.targetTime.mmss) · \(Int(setup.waterTemp)) °C")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                Spacer(minLength: 8)
-                MethodBadge(method: recipe.method)
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("brew.recipeHeader")
-    }
-
     /// Espresso: everything set for this shot in one card. The recipe heads it (it is also the machine's profile),
     /// then dose and yield, milk, beans, grind and the scale, as sections of the same card.
     private var shotCard: some View {
         Card(padding: 0) {
             VStack(spacing: 0) {
-                shotRecipeRow
+                recipeRow
                 shotDivider
                 EspressoSetupView().padding(16)
                 shotDivider
@@ -321,25 +279,45 @@ private struct SetupScreen: View {
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
+    /// Filter: the same card as the shot card, with the recipe, coffee and water, the beans, and gear and grind.
+    private var brewCard: some View {
+        Card(padding: 0) {
+            VStack(spacing: 0) {
+                recipeRow
+                shotDivider
+                doseSection.padding(16)
+                shotDivider
+                beanSection.padding(16)
+                shotDivider
+                gearSection.padding(16)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
     private var shotDivider: some View {
         Divider().padding(.leading, 16)
     }
 
-    /// The recipe at the head of the shot card, with the profile the machine has selected. Opens the recipe picker,
-    /// which also lists the machine's profiles.
-    private var shotRecipeRow: some View {
+    /// The recipe at the head of the shot / brew card (espresso: with the profile the machine has selected). Opens
+    /// the recipe picker, which on espresso also lists the machine's profiles.
+    private var recipeRow: some View {
         let recipe = setup.scaledRecipe
-        let profile = machine.isConnected && machine.canChooseProfile ? machine.status.profile : nil
+        let profile = espresso && machine.isConnected && machine.canChooseProfile ? machine.status.profile : nil
+        let summary = espresso
+            ? "\(setup.dose.grams1) → \(recipe.water.grams) · \(recipe.ratioText) · \(recipe.targetTime.mmss)"
+            : "\(setup.dose.grams1) : \(recipe.water.grams) · \(recipe.targetTime.mmss) · \(Int(setup.waterTemp)) °C"
         return NavigationLink {
-            // Pushed pages take the environment of the navigation stack, which holds the pour-over setup.
-            RecipePickerView(espresso: true)
+            // Pushed pages take the environment of the navigation stack, which holds the pour-over setup: hand this
+            // screen's setup over, so what is picked on Espresso is selected on Espresso.
+            RecipePickerView(espresso: espresso)
                 .environment(setup)
         } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("SHOT").font(.caption2.weight(.semibold)).foregroundStyle(Color.accentColor)
+                    Text(espresso ? "SHOT" : "BREW").font(.caption2.weight(.semibold)).foregroundStyle(Color.accentColor)
                     Text(recipe.name).font(.title3.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
-                    Text("\(setup.dose.grams1) → \(recipe.water.grams) · \(recipe.ratioText) · \(recipe.targetTime.mmss)")
+                    Text(summary)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -351,6 +329,7 @@ private struct SetupScreen: View {
                     }
                 }
                 Spacer(minLength: 8)
+                if !espresso { MethodBadge(method: recipe.method) }
                 Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
             }
             .padding(16)
@@ -362,26 +341,20 @@ private struct SetupScreen: View {
         .accessibilityIdentifier("brew.recipeHeader")
     }
 
-    /// Filter: coffee, water (with the ratio) and temperature in one card; the numbers sit on the controls.
-    private var doseCard: some View {
+    /// Filter: coffee, water (with the ratio) and temperature; the numbers sit on the controls.
+    private var doseSection: some View {
         @Bindable var setup = setup
         let recipe = setup.scaledRecipe
-        return Card {
-            VStack(spacing: 12) {
-                Stepper(value: $setup.dose, in: 5...60, step: 0.5) {
-                    ValueLabel(title: "Coffee", value: setup.dose.grams1, symbol: "scalemass")
-                }
-                ValueLabel(title: "Water", value: "\(recipe.water.grams) · \(recipe.ratioText)", symbol: "drop.fill")
-                    .padding(.trailing, 4)
-                Stepper(value: $setup.waterTemp, in: 70...100, step: 1) {
-                    ValueLabel(title: "Temperature", value: "\(Int(setup.waterTemp)) °C", symbol: "thermometer.medium")
-                }
+        return VStack(spacing: 12) {
+            Stepper(value: $setup.dose, in: 5...60, step: 0.5) {
+                ValueLabel(title: "Coffee", value: setup.dose.grams1, symbol: "scalemass")
+            }
+            ValueLabel(title: "Water", value: "\(recipe.water.grams) · \(recipe.ratioText)", symbol: "drop.fill")
+                .padding(.trailing, 4)
+            Stepper(value: $setup.waterTemp, in: 70...100, step: 1) {
+                ValueLabel(title: "Temperature", value: "\(Int(setup.waterTemp)) °C", symbol: "thermometer.medium")
             }
         }
-    }
-
-    private var beanCard: some View {
-        Card { beanSection }
     }
 
     private var beanSection: some View {
@@ -413,53 +386,23 @@ private struct SetupScreen: View {
         }
     }
 
-    private var gearCard: some View {
-        @Bindable var setup = setup
-        return Card {
-            VStack(spacing: 14) {
-                gearRow(espresso ? "Machine" : "Brewer", symbol: "cup.and.saucer.fill", items: brewers, selection: $setup.brewerID)
-                Divider()
-                if !espresso {
-                    VStack(spacing: 4) {
-                        gearRow("Filter", symbol: "doc.fill", items: filters, selection: $setup.filterID)
-                        if let filter = filters.first(where: { $0.id == setup.filterID }), !filter.subtitle.isEmpty {
-                            Text(filter.subtitle)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                        }
-                    }
-                    Divider()
-                }
-                gearRow("Grinder", symbol: "gearshape.2.fill", items: grinders, selection: $setup.grinderID)
-                GrindInputView(spec: selectedGrinder?.grinderSpec, value: grindByHand, text: $setup.grindText,
-                               recommendation: recommendation, focus: $grindFocused)
-                if !setup.recipe.grind.isEmpty {
-                    Label("Recipe: \(setup.recipe.grind)", systemImage: "dial.medium")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if let hint = recipeGrindHint {
-                    Label(hint, systemImage: "arrow.left.arrow.right")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if !waters.isEmpty {
-                    Divider()
-                    MenuPickerRow(title: "Water", symbol: "drop.triangle.fill",
-                                  options: waters.map { PickerOption(id: $0.id, name: $0.name) },
-                                  selection: $setup.waterID, noneLabel: "Not set")
-                }
-            }
-        }
-    }
-
-    /// Espresso: the grinder and the grind, a section of the shot card. (The machine is chosen in the machine settings.)
-    private var grindSection: some View {
+    private var gearSection: some View {
         @Bindable var setup = setup
         return VStack(spacing: 14) {
+            gearRow(espresso ? "Machine" : "Brewer", symbol: "cup.and.saucer.fill", items: brewers, selection: $setup.brewerID)
+            Divider()
+            if !espresso {
+                VStack(spacing: 4) {
+                    gearRow("Filter", symbol: "doc.fill", items: filters, selection: $setup.filterID)
+                    if let filter = filters.first(where: { $0.id == setup.filterID }), !filter.subtitle.isEmpty {
+                        Text(filter.subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+                Divider()
+            }
             gearRow("Grinder", symbol: "gearshape.2.fill", items: grinders, selection: $setup.grinderID)
             GrindInputView(spec: selectedGrinder?.grinderSpec, value: grindByHand, text: $setup.grindText,
                            recommendation: recommendation, focus: $grindFocused)
@@ -480,6 +423,34 @@ private struct SetupScreen: View {
                 MenuPickerRow(title: "Water", symbol: "drop.triangle.fill",
                               options: waters.map { PickerOption(id: $0.id, name: $0.name) },
                               selection: $setup.waterID, noneLabel: "Not set")
+            }
+        }
+    }
+
+    /// Espresso: the grinder and the grind, a section of the shot card. (The machine is chosen in the machine settings.)
+    private var grindSection: some View {
+        @Bindable var setup = setup
+        return VStack(spacing: 14) {
+            gearRow("Grinder", symbol: "gearshape.2.fill", items: grinders, selection: $setup.grinderID)
+            GrindInputView(spec: selectedGrinder?.grinderSpec, value: grindByHand, text: $setup.grindText,
+                       recommendation: recommendation, focus: $grindFocused)
+            if !setup.recipe.grind.isEmpty {
+            Label("Recipe: \(setup.recipe.grind)", systemImage: "dial.medium")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let hint = recipeGrindHint {
+            Label(hint, systemImage: "arrow.left.arrow.right")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if !waters.isEmpty {
+            Divider()
+            MenuPickerRow(title: "Water", symbol: "drop.triangle.fill",
+                          options: waters.map { PickerOption(id: $0.id, name: $0.name) },
+                          selection: $setup.waterID, noneLabel: "Not set")
             }
         }
     }
