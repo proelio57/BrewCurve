@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "2.24.1",
+          "buildVersion": "189",
+          "date": "2026-12-14T09:49:47Z",
+          "localizedDescription": "• Espresso, Choose recipe: tapping a profile on the machine (or one of your recipes) now selects it in the app too, not only on the machine",
+          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.1/BrewLog.ipa",
+          "size": 13131515,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "2.24.0",
           "buildVersion": "187",
           "date": "2026-12-09T17:58:01Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.17.1/BrewLog.ipa",
           "size": 13040541,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.17.0",
-          "buildVersion": "163",
-          "date": "2026-11-25T10:27:16Z",
-          "localizedDescription": "iOS\n• Stopping a shot or finishing a brew takes two taps: the button turns yellow (\"Really stop? Tap again\"), the second tap ends it (red). A quick double tap is ignored, and the yellow state goes back after 4 seconds\n• Brew and espresso screens: the flow color (flow line, flow readouts, the \"finish\" flash) follows the chosen accent color instead of a fixed teal/blue\n• New \"Back\" button on the screen before the pour or shot (\"Ready\"): goes back one screen so the beans can be weighed again\n• \"Discard brew\" on the rating screen throws a brew away and puts the beans back. It is highlighted in red when the shot was very short or hardly anything is in the cup\n• Edit brew is tidier: amounts, a new Grind section (grinder and grind size, on the grinder's scale or as text) and the gear, each as a labelled row\n• Espresso: the \"Milk drink\" switch moved to the top of the Brew tab, right under the recipe\n• New Settings → Shot → Weigh the milk: before the shot (the milk step comes first, the machine steams after the shot) or after the shot (as before)\n\nAndroid\n• Stopping a shot or finishing a brew takes two taps: the button turns yellow (\"Really stop? Tap again\"), the second tap ends it (red). A quick double tap is ignored, and the yellow state goes back after 4 seconds\n• Brew tab is more compact (same as on iOS): the numbers sit on the controls (coffee, water with ratio, temperature), the scale is one slim row, the recipe's grind is with the grinder\n• \"Before you brew\" (weigh the beans, rinse the paper) is only in Settings; the recipe card at the bottom is gone, the recipe is chosen from the card at the top\n• Espresso: dose, yield and temperature sit on the controls too\n• Brew and espresso screens: the flow color (flow line, flow readouts, the \"finish\" flash) follows the chosen accent color instead of a fixed teal/blue\n• New \"Back\" button on the screen before the pour or shot (\"Ready\"): goes back one screen so the beans can be weighed again\n• \"Discard brew\" on the rating screen",
-          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.17.0/BrewLog.ipa",
-          "size": 13030013,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewLog connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "2.24.0",
-      "versionDate": "2026-12-09T17:58:01Z",
-      "versionDescription": "• Live Activity: the brew timer now also runs in the Dynamic Island while brewing (left), with the weight on the right; the small island shows the timer too",
-      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.0/BrewLog.ipa",
-      "size": 13127870
+      "version": "2.24.1",
+      "versionDate": "2026-12-14T09:49:47Z",
+      "versionDescription": "• Espresso, Choose recipe: tapping a profile on the machine (or one of your recipes) now selects it in the app too, not only on the machine",
+      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.1/BrewLog.ipa",
+      "size": 13131515
     }
   ],
   "news": []
