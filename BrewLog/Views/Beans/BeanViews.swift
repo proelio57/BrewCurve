@@ -230,6 +230,25 @@ struct BeanEditorView: View {
             if bean == nil {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
+            if bean != nil {
+                // One tap when the bag is empty: remaining 0, archived, saved. On a finished bean it brings it back.
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        if isArchived {
+                            isArchived = false
+                        } else {
+                            remaining = 0
+                            isArchived = true
+                        }
+                        Haptics.tap()
+                        save()
+                    } label: {
+                        Image(systemName: isArchived ? "arrow.uturn.backward.circle" : "checkmark.circle")
+                    }
+                    .accessibilityLabel(isArchived ? "Restore beans" : "Finished: bag empty, archive")
+                    .disabled(name.sanitized(maxLength: InputLimits.maxNameLength).isEmpty)
+                }
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") { save() }
                     .fontWeight(.semibold)

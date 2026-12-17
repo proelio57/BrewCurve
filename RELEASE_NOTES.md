@@ -3,10 +3,10 @@
      subjects. Write a line under every platform it applies to: a line that is the same for several platforms is
      shown once ("iOS & Android", "All platforms"), so identical lines are never repeated. -->
 iOS
-• Brew tab: the large "Brew" title no longer lies over the cards while scrolling
+• Edit beans: a check mark at the top marks the bag as finished in one tap (0 g left, archived, saved); on finished beans the same button brings them back
 
 Android
-• No changes in this release
+• Edit beans: a check mark at the top marks the bag as finished in one tap (0 g left, archived, saved); on finished beans the same button brings them back
 
 Web
 • No changes in this release

@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircleOutline
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
@@ -179,6 +181,20 @@ fun BeanEditorScreen(nav: NavHostController, beanId: String) {
         actions = {
             if (!isNew && Features.askAi) IconButton(onClick = { nav.navigate(Routes.beanAdvice(beanId)) }) { Icon(Icons.Filled.AutoAwesome, contentDescription = "Ask Claude how to brew it") }
             if (!isNew) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Delete") }
+            // One tap when the bag is empty: remaining 0, archived, saved. On a finished bean it brings it back.
+            if (!isNew) IconButton(
+                onClick = {
+                    if (archived) archived = false else { remaining = 0.0; archived = true }
+                    container.haptics.tap()
+                    save()
+                },
+                enabled = name.sanitized(InputLimits.MAX_NAME_LENGTH).isNotEmpty(),
+            ) {
+                Icon(
+                    if (archived) Icons.AutoMirrored.Filled.Undo else Icons.Filled.CheckCircleOutline,
+                    contentDescription = if (archived) "Restore beans" else "Finished: bag empty, archive",
+                )
+            }
             TextButton(onClick = ::save, enabled = name.sanitized(InputLimits.MAX_NAME_LENGTH).isNotEmpty()) { Text("Save", fontWeight = FontWeight.SemiBold) }
         },
     ) { padding ->
