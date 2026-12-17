@@ -4,6 +4,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.ExperimentalFoundationApi
 import com.brewlog.app.domain.JournalFilter
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Eco
@@ -280,7 +281,7 @@ private fun JournalFilterBar(filter: JournalFilter, beans: List<com.brewlog.app.
         val kinds = JournalFilter.Kind.entries.toList()
         androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             kinds.forEachIndexed { index, kind ->
-                androidx.compose.material3.SegmentedButton(
+                SegmentedButton(
                     selected = filter.kind == kind,
                     onClick = { onChange(filter.copy(kind = kind)); haptics.tap() },
                     shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index, kinds.size),
