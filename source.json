@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "2.25.0",
+          "buildVersion": "201",
+          "date": "2026-12-17T10:03:02Z",
+          "localizedDescription": "• Edit beans: a check mark at the top marks the bag as finished in one tap (0 g left, archived, saved); on finished beans the same button brings them back\n• Beans list: swipe a bean to the right to mark it finished (0 g left, moved to Finished), with Undo in a banner for a few seconds; swiping a finished bean to the right brings it back\n• Journal filters tidied up: All / Filter / Espresso as one switch across the width, below it three equal fields for bean, recipe and To review; active filters are highlighted\n• Beans as tiles in two columns, so you see more at once: long press a tile for Finished or Delete. The button at the top switches back to the list",
+          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.25.0/BrewLog.ipa",
+          "size": 13193635,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "2.24.3",
           "buildVersion": "195",
           "date": "2026-12-14T12:51:31Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.19.0/BrewLog.ipa",
           "size": 13062874,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.18.0",
-          "buildVersion": "170",
-          "date": "2026-11-29T12:11:05Z",
-          "localizedDescription": "• New beans: the Roaster field offers the roasters you already have, as a dropdown, and filters them as you type",
-          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.18.0/BrewLog.ipa",
-          "size": 13062700,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewLog connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "2.24.3",
-      "versionDate": "2026-12-14T12:51:31Z",
-      "versionDescription": "• Brew tab: the large \"Brew\" title no longer lies over the cards while scrolling",
-      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.3/BrewLog.ipa",
-      "size": 13137048
+      "version": "2.25.0",
+      "versionDate": "2026-12-17T10:03:02Z",
+      "versionDescription": "• Edit beans: a check mark at the top marks the bag as finished in one tap (0 g left, archived, saved); on finished beans the same button brings them back\n• Beans list: swipe a bean to the right to mark it finished (0 g left, moved to Finished), with Undo in a banner for a few seconds; swiping a finished bean to the right brings it back\n• Journal filters tidied up: All / Filter / Espresso as one switch across the width, below it three equal fields for bean, recipe and To review; active filters are highlighted\n• Beans as tiles in two columns, so you see more at once: long press a tile for Finished or Delete. The button at the top switches back to the list",
+      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.25.0/BrewLog.ipa",
+      "size": 13193635
     }
   ],
   "news": []
