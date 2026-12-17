@@ -18,6 +18,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
@@ -90,17 +98,92 @@ fun BeanListScreen(nav: NavHostController) {
         }
         val active = beans.filter { !it.isArchived }
         val archived = beans.filter { it.isArchived }
-        CardList(padding) {
-            if (active.isNotEmpty()) {
-                item { SectionHeader("On the shelf") }
-                items(active, key = { it.id }) { bean -> BeanRow(bean, data.brews.count { it.beanId == bean.id }) { nav.navigate(Routes.bean(bean.id)) } }
+        val container = LocalContainer.current
+        // The bean just marked finished by a swipe, with what it had left, for the Undo banner.
+        var undo by remember { mutableStateOf<Pair<Bean, Double>?>(null) }
+        LaunchedEffect(undo) {
+            if (undo != null) {
+                kotlinx.coroutines.delay(5000)
+                undo = null
             }
-            if (archived.isNotEmpty()) {
-                item { SectionHeader("Finished") }
-                items(archived, key = { it.id }) { bean -> BeanRow(bean, data.brews.count { it.beanId == bean.id }) { nav.navigate(Routes.bean(bean.id)) } }
+        }
+        fun finish(bean: Bean) {
+            undo = bean to bean.remaining
+            container.repository.upsertBean(bean.copy(remaining = 0.0, isArchived = true))
+            container.updateWidgets()
+            container.haptics.tap()
+        }
+        fun restore(bean: Bean) {
+            container.repository.upsertBean(bean.copy(isArchived = false))
+            container.updateWidgets()
+            container.haptics.tap()
+        }
+        Box(Modifier.fillMaxSize()) {
+            CardList(padding) {
+                if (active.isNotEmpty()) {
+                    item { SectionHeader("On the shelf") }
+                    items(active, key = { it.id }) { bean ->
+                        SwipeRight("Finished", Icons.Filled.CheckCircleOutline, com.brewlog.app.ui.theme.GoodGreen, onSwipe = { finish(bean) }) {
+                            BeanRow(bean, data.brews.count { it.beanId == bean.id }) { nav.navigate(Routes.bean(bean.id)) }
+                        }
+                    }
+                }
+                if (archived.isNotEmpty()) {
+                    item { SectionHeader("Finished") }
+                    items(archived, key = { it.id }) { bean ->
+                        SwipeRight("Restore", Icons.AutoMirrored.Filled.Undo, MaterialTheme.colorScheme.primary, onSwipe = { restore(bean) }) {
+                            BeanRow(bean, data.brews.count { it.beanId == bean.id }) { nav.navigate(Routes.bean(bean.id)) }
+                        }
+                    }
+                }
+            }
+            undo?.let { (bean, remaining) ->
+                androidx.compose.material3.Surface(
+                    Modifier.align(Alignment.BottomCenter).padding(padding).padding(16.dp).fillMaxWidth(),
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shadowElevation = 6.dp,
+                ) {
+                    Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.CheckCircleOutline, null, tint = com.brewlog.app.ui.theme.GoodGreen, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text("${bean.name} finished", Modifier.weight(1f), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        TextButton(onClick = {
+                            val current = container.repository.data.value.beans.firstOrNull { it.id == bean.id } ?: bean
+                            container.repository.upsertBean(current.copy(remaining = remaining, isArchived = false))
+                            container.updateWidgets()
+                            undo = null
+                        }) { Text("Undo", fontWeight = FontWeight.Bold) }
+                    }
+                }
             }
         }
     }
+}
+
+/** A row that does one thing when swiped to the right (the bean list's Finished / Restore). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeRight(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: androidx.compose.ui.graphics.Color,
+                       onSwipe: () -> Unit, content: @Composable () -> Unit) {
+    val state = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
+        if (value == SwipeToDismissBoxValue.StartToEnd) onSwipe()
+        false // The row stays; the list moves the bean to its new section.
+    })
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromEndToStart = false,
+        backgroundContent = {
+            Row(
+                Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(color).padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(icon, null, tint = androidx.compose.ui.graphics.Color.White)
+                Spacer(Modifier.width(8.dp))
+                Text(label, color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold)
+            }
+        },
+    ) { content() }
 }
 
 @Composable

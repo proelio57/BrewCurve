@@ -5,6 +5,9 @@ struct BeanListView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Bean.createdAt, order: .reverse) private var beans: [Bean]
     @State private var showNew = false
+    /// The bean just marked finished by a swipe, with what it had left, for the Undo banner.
+    @State private var undo: (bean: Bean, remaining: Double)?
+    @State private var undoTask: Task<Void, Never>?
 
     var body: some View {
         NavigationStack {
@@ -25,6 +28,10 @@ struct BeanListView: View {
                             Section("On the shelf") {
                                 ForEach(active) { bean in
                                     NavigationLink { BeanEditorView(bean: bean) } label: { BeanRow(bean: bean) }
+                                        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                            Button { finish(bean) } label: { Label("Finished", systemImage: "checkmark.circle") }
+                                                .tint(.green)
+                                        }
                                 }
                                 .onDelete { delete(active, $0) }
                             }
@@ -33,6 +40,10 @@ struct BeanListView: View {
                             Section("Finished") {
                                 ForEach(archived) { bean in
                                     NavigationLink { BeanEditorView(bean: bean) } label: { BeanRow(bean: bean) }
+                                        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                            Button { restore(bean) } label: { Label("Restore", systemImage: "arrow.uturn.backward.circle") }
+                                                .tint(.accentColor)
+                                        }
                                 }
                                 .onDelete { delete(archived, $0) }
                             }
@@ -41,6 +52,8 @@ struct BeanListView: View {
                 }
             }
             .navigationTitle("Beans")
+            .overlay(alignment: .bottom) { undoBanner }
+            .animation(.spring(duration: 0.3), value: undo?.bean.id)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showNew = true } label: { Image(systemName: "plus") }
@@ -50,6 +63,55 @@ struct BeanListView: View {
                 NavigationStack { BeanEditorView(bean: nil) }
             }
         }
+    }
+
+    /// "Blackberry Dust finished · Undo" for a few seconds after a swipe.
+    @ViewBuilder
+    private var undoBanner: some View {
+        if let undo {
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                Text("\(undo.bean.name) finished").font(.subheadline.weight(.semibold)).lineLimit(1)
+                Spacer(minLength: 8)
+                Button("Undo") { undoFinish() }
+                    .font(.subheadline.weight(.bold))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(.regularMaterial, in: Capsule())
+            .padding(.horizontal)
+            .padding(.bottom, 90)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    /// Swipe right: the bag is empty. Remaining goes to 0 and the bean moves to Finished; Undo puts both back.
+    private func finish(_ bean: Bean) {
+        undo = (bean, bean.remaining)
+        bean.remaining = 0
+        bean.isArchived = true
+        try? context.save()
+        Haptics.tap()
+        undoTask?.cancel()
+        undoTask = Task {
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { undo = nil }
+        }
+    }
+
+    private func undoFinish() {
+        guard let undo else { return }
+        undo.bean.remaining = undo.remaining
+        undo.bean.isArchived = false
+        try? context.save()
+        undoTask?.cancel()
+        self.undo = nil
+    }
+
+    private func restore(_ bean: Bean) {
+        bean.isArchived = false
+        try? context.save()
+        Haptics.tap()
     }
 
     private func delete(_ list: [Bean], _ offsets: IndexSet) {
