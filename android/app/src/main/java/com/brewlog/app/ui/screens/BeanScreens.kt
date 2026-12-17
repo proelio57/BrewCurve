@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -85,9 +88,21 @@ import androidx.compose.foundation.layout.size
 fun BeanListScreen(nav: NavHostController) {
     val data by LocalContainer.current.repository.data.collectAsStateWithLifecycle()
     val beans = data.beans.sortedByDescending { it.createdAt }
+    // Tiles (two columns, more beans at once) or the list with swipe actions; remembered on this device.
+    val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE)
+    var asTiles by remember { mutableStateOf(prefs.getBoolean("beansAsTiles", true)) }
     BrewScreen(
         title = "Beans",
-        actions = { IconButton(onClick = { nav.navigate(Routes.bean(Routes.NEW)) }) { Icon(Icons.Filled.Add, contentDescription = "Add beans") } },
+        actions = {
+            IconButton(onClick = {
+                asTiles = !asTiles
+                prefs.edit().putBoolean("beansAsTiles", asTiles).apply()
+            }) {
+                Icon(if (asTiles) Icons.AutoMirrored.Filled.List else Icons.Filled.GridView,
+                    contentDescription = if (asTiles) "Show as list" else "Show as tiles")
+            }
+            IconButton(onClick = { nav.navigate(Routes.bean(Routes.NEW)) }) { Icon(Icons.Filled.Add, contentDescription = "Add beans") }
+        },
     ) { padding ->
         if (beans.isEmpty()) {
             Box(Modifier.padding(padding)) {
@@ -120,6 +135,22 @@ fun BeanListScreen(nav: NavHostController) {
         }
         Box(Modifier.fillMaxSize()) {
             CardList(padding) {
+                if (asTiles) {
+                    listOf("On the shelf" to active, "Finished" to archived).filter { it.second.isNotEmpty() }.forEach { (title, list) ->
+                        item(key = "h-$title") { SectionHeader(title) }
+                        items(list.chunked(2), key = { row -> "t-" + row.first().id }) { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                row.forEach { bean ->
+                                    BeanTile(bean, Modifier.weight(1f),
+                                        onClick = { nav.navigate(Routes.bean(bean.id)) },
+                                        onToggleFinished = { if (bean.isArchived) restore(bean) else finish(bean) })
+                                }
+                                if (row.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    return@CardList
+                }
                 if (active.isNotEmpty()) {
                     item { SectionHeader("On the shelf") }
                     items(active, key = { it.id }) { bean ->
@@ -184,6 +215,54 @@ private fun SwipeRight(label: String, icon: androidx.compose.ui.graphics.vector.
             }
         },
     ) { content() }
+}
+
+/** A bean as a small tile. Tap opens it, long press offers Finished (or Restore). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun BeanTile(bean: Bean, modifier: Modifier, onClick: () -> Unit, onToggleFinished: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box(modifier) {
+        androidx.compose.material3.Surface(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .combinedClickable(onClick = onClick, onLongClick = { menu = true }),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    com.brewlog.app.ui.components.BeanThumbnail(bean.id, bean.roastLevel, size = 44.dp)
+                    Spacer(Modifier.weight(1f))
+                    Text(bean.roastLevel.displayName, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+                Text(bean.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 2)
+                Text(bean.roaster.ifEmpty { bean.origin }, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                val days = bean.daysOffRoast()
+                Row {
+                    days?.let {
+                        Text("$it d", style = MaterialTheme.typography.labelSmall,
+                            color = if (it < 4 || it > 45) WarnOrange else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(bean.remaining.grams() + " left", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+                LinearProgressIndicator(
+                    progress = { if (bean.bagWeight > 0) (bean.remaining / bean.bagWeight).coerceIn(0.0, 1.0).toFloat() else 0f },
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                )
+            }
+        }
+        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text(if (bean.isArchived) "Restore" else "Finished") },
+                leadingIcon = { Icon(if (bean.isArchived) Icons.AutoMirrored.Filled.Undo else Icons.Filled.CheckCircleOutline, null) },
+                onClick = { menu = false; onToggleFinished() },
+            )
+        }
+    }
 }
 
 @Composable

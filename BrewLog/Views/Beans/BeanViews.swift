@@ -8,6 +8,7 @@ struct BeanListView: View {
     /// The bean just marked finished by a swipe, with what it had left, for the Undo banner.
     @State private var undo: (bean: Bean, remaining: Double)?
     @State private var undoTask: Task<Void, Never>?
+    @AppStorage(SettingsKey.beansAsTiles) private var asTiles = true
 
     var body: some View {
         NavigationStack {
@@ -20,6 +21,8 @@ struct BeanListView: View {
                     } actions: {
                         Button("Add beans") { showNew = true }.buttonStyle(.borderedProminent)
                     }
+                } else if asTiles {
+                    tiles
                 } else {
                     List {
                         let active = beans.filter { !$0.isArchived }
@@ -56,11 +59,60 @@ struct BeanListView: View {
             .animation(.spring(duration: 0.3), value: undo?.bean.id)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        withAnimation { asTiles.toggle() }
+                    } label: {
+                        Image(systemName: asTiles ? "list.bullet" : "square.grid.2x2")
+                    }
+                    .accessibilityLabel(asTiles ? "Show as list" : "Show as tiles")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button { showNew = true } label: { Image(systemName: "plus") }
                 }
             }
             .sheet(isPresented: $showNew) {
                 NavigationStack { BeanEditorView(bean: nil) }
+            }
+        }
+    }
+
+    /// Two columns of small tiles, so more beans fit on the screen. Long press: Finished / Restore, Delete.
+    private var tiles: some View {
+        ScrollView {
+            let active = beans.filter { !$0.isArchived }
+            let archived = beans.filter(\.isArchived)
+            LazyVStack(alignment: .leading, spacing: 10) {
+                if !active.isEmpty { tileSection("On the shelf", active) }
+                if !archived.isEmpty { tileSection("Finished", archived) }
+            }
+            .padding(.horizontal)
+            .padding(.bottom, 100)
+        }
+        .background(Color(.systemGroupedBackground))
+    }
+
+    @ViewBuilder
+    private func tileSection(_ title: String, _ list: [Bean]) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.top, 8)
+            .padding(.leading, 4)
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+            ForEach(list) { bean in
+                NavigationLink { BeanEditorView(bean: bean) } label: { BeanTile(bean: bean) }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        if bean.isArchived {
+                            Button("Restore", systemImage: "arrow.uturn.backward.circle") { restore(bean) }
+                        } else {
+                            Button("Finished", systemImage: "checkmark.circle") { finish(bean) }
+                        }
+                        Button("Delete", systemImage: "trash", role: .destructive) {
+                            context.delete(bean)
+                            try? context.save()
+                        }
+                    }
             }
         }
     }
@@ -117,6 +169,49 @@ struct BeanListView: View {
     private func delete(_ list: [Bean], _ offsets: IndexSet) {
         for index in offsets { context.delete(list[index]) }
         try? context.save()
+    }
+}
+
+/// A bean as a small tile: photo and roast, name, roaster, age and what's left.
+private struct BeanTile: View {
+    let bean: Bean
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top) {
+                BeanThumbnail(photo: bean.photo, roast: bean.roastLevel, size: 44)
+                Spacer(minLength: 4)
+                Text(bean.roastLevel.displayName)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Text(bean.name)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(2, reservesSpace: true)
+                .multilineTextAlignment(.leading)
+            Text(bean.roaster.isEmpty ? bean.origin : bean.roaster)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            HStack(spacing: 8) {
+                if let days = bean.daysOffRoast {
+                    Text("\(days) d").foregroundStyle(days < 4 || days > 45 ? Color.orange : Color.secondary)
+                }
+                Text(bean.remaining.grams + " left")
+                Spacer(minLength: 0)
+            }
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            ProgressView(value: bean.bagWeight > 0 ? min(max(bean.remaining / bean.bagWeight, 0), 1) : 0)
+                .tint(.green)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
