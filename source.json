@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "2.26.1",
+          "buildVersion": "206",
+          "date": "2026-12-18T15:45:47Z",
+          "localizedDescription": "• Live brew: in the last seconds before the next pour the card already shows that pour (“Up next · in 3 s”), so the instruction and the grams to go belong to the same step\n• Finish/Stop button: hold it for 1.5 seconds instead of tapping twice; a red fill shows the progress, letting go cancels",
+          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.26.1/BrewLog.ipa",
+          "size": 13196216,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "2.26.0",
           "buildVersion": "203",
           "date": "2026-12-18T07:33:19Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.21.0/BrewLog.ipa",
           "size": 13099999,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.20.0",
-          "buildVersion": "177",
-          "date": "2026-11-30T09:17:30Z",
-          "localizedDescription": "• Before the brew (rinsing, getting ready, weighing the beans) a small bar under the weight shows how far you are to the bean dose\n• Recipes → Check now says what it found: \"No new recipes\" or \"1 new recipe found: DAK Coffee\" (and how many recipes were updated)",
-          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.20.0/BrewLog.ipa",
-          "size": 13076922,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewLog connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "2.26.0",
-      "versionDate": "2026-12-18T07:33:19Z",
-      "versionDescription": "• Finished beans show the average rating of their brews (stars and number, with the brew count) instead of the grams left and the bag bar",
-      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.26.0/BrewLog.ipa",
-      "size": 13197779
+      "version": "2.26.1",
+      "versionDate": "2026-12-18T15:45:47Z",
+      "versionDescription": "• Live brew: in the last seconds before the next pour the card already shows that pour (“Up next · in 3 s”), so the instruction and the grams to go belong to the same step\n• Finish/Stop button: hold it for 1.5 seconds instead of tapping twice; a red fill shows the progress, letting go cancels",
+      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.26.1/BrewLog.ipa",
+      "size": 13196216
     }
   ],
   "news": []
