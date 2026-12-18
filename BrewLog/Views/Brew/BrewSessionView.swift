@@ -852,7 +852,7 @@ private struct MachineWarningAlert: ViewModifier {
 /// first one are ignored (`StopConfirmation`), and the yellow state goes back to green after a few seconds.
 /// Ends the brew when held for `holdDuration`: a red fill runs across while it is held, letting go early cancels.
 struct StopButton: View {
-    static let holdDuration: Double = 3
+    static let holdDuration: Double = 1.5
 
     let title: String
     let action: () -> Void

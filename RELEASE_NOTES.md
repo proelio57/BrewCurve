@@ -4,11 +4,11 @@
      shown once ("iOS & Android", "All platforms"), so identical lines are never repeated. -->
 iOS
 • Live brew: in the last seconds before the next pour the card already shows that pour (“Up next · in 3 s”), so the instruction and the grams to go belong to the same step
-• Finish/Stop button: hold it for 3 seconds instead of tapping twice; a red fill shows the progress, letting go cancels
+• Finish/Stop button: hold it for 1.5 seconds instead of tapping twice; a red fill shows the progress, letting go cancels
 
 Android
 • Live brew: in the last seconds before the next pour the card already shows that pour (“Up next · in 3 s”), so the instruction and the grams to go belong to the same step
-• Finish/Stop button: hold it for 3 seconds instead of tapping twice; a red fill shows the progress, letting go cancels
+• Finish/Stop button: hold it for 1.5 seconds instead of tapping twice; a red fill shows the progress, letting go cancels
 
 Web
 • No changes in this release

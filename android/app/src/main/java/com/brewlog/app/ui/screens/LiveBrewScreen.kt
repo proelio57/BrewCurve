@@ -1096,7 +1096,7 @@ private fun rescaleNote(weight: Double, dose: Double): String =
 
 
 /** Ends the brew when held for [STOP_HOLD_MS]: a red fill runs across while it is held, letting go early cancels. */
-private const val STOP_HOLD_MS = 3000
+private const val STOP_HOLD_MS = 1500
 
 @Composable
 private fun StopButton(title: String, onFinish: () -> Unit) {
