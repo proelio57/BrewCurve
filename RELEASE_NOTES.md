@@ -3,12 +3,10 @@
      subjects. Write a line under every platform it applies to: a line that is the same for several platforms is
      shown once ("iOS & Android", "All platforms"), so identical lines are never repeated. -->
 iOS
-• Live brew: in the last seconds before the next pour the card already shows that pour (“Up next · in 3 s”), so the instruction and the grams to go belong to the same step
-• Finish/Stop button: hold it for 1.5 seconds instead of tapping twice; a red fill shows the progress, letting go cancels
+• Recipes: the brewer filter is a bar over the full width with icon and name, so all brewers are visible at once; a dot marks your brewer
 
 Android
-• Live brew: in the last seconds before the next pour the card already shows that pour (“Up next · in 3 s”), so the instruction and the grams to go belong to the same step
-• Finish/Stop button: hold it for 1.5 seconds instead of tapping twice; a red fill shows the progress, letting go cancels
+• Recipes: the brewer filter is a bar over the full width with icon and name, so all brewers are visible at once; a dot marks your brewer
 
 Web
 • No changes in this release
