@@ -228,6 +228,8 @@ extension Recipe {
         isCustom = try c.decodeIfPresent(Bool.self, forKey: .isCustom)
         pressure = try c.decodeIfPresent(Double.self, forKey: .pressure)
         milk = try c.decodeIfPresent(Double.self, forKey: .milk)
+        // A curve this app version can't read leaves the recipe usable without it.
+        pressureProfile = try? c.decodeIfPresent([PressurePhase].self, forKey: .pressureProfile)
     }
 }
 
