@@ -4,9 +4,11 @@
      shown once ("iOS & Android", "All platforms"), so identical lines are never repeated. -->
 iOS
 • Recipes: the brewer filter is a bar over the full width with icon and name, so all brewers are visible at once; a dot marks your brewer
+• Water/yield after the brew: a longer bump above the brew (pressing on the brewer, the Switch valve) no longer counts as the final weight; only a weight the scale held for a few seconds does
 
 Android
 • Recipes: the brewer filter is a bar over the full width with icon and name, so all brewers are visible at once; a dot marks your brewer
+• Water/yield after the brew: a longer bump above the brew (pressing on the brewer, the Switch valve) no longer counts as the final weight; only a weight the scale held for a few seconds does
 
 Web
 • No changes in this release

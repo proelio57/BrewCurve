@@ -95,4 +95,12 @@ final class WeightCleanupTests: XCTestCase {
             XCTAssertEqual(flow, 4, accuracy: 0.6)
         }
     }
+
+    /// A bump to ~300 g held for about 1.5 s mid-brew (Switch valve, pressing on the brewer) at 10 Hz, then the
+    /// brew settles at 230 g and the brewer is lifted off.
+    func testFinalWeightIgnoresALongerBumpAboveTheBrew() {
+        let values = Array(repeating: 100.0, count: 100) + Array(repeating: 298.0, count: 15)
+            + (0..<60).map { 100 + Double($0) * 2.2 } + Array(repeating: 230.0, count: 700) + Array(repeating: 0.0, count: 50)
+        XCTAssertEqual(WeightCleanup.settledFinalWeight(samples(values, step: 0.1))!, 230, accuracy: 0.001)
+    }
 }
