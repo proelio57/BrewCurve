@@ -227,7 +227,10 @@ final class EspressoTests: XCTestCase {
     }
 
     func testProfileUsesTheRecipesPressureCurve() throws {
-        let recipe = try XCTUnwrap(RecipeLibrary.preset(id: "milky-cake-bloom-shot"))
+        // From the bundled file: the online list on the test device can be older.
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "recipes", withExtension: "json"))
+        let bundled = try JSONDecoder().decode([Recipe].self, from: Data(contentsOf: url))
+        let recipe = try XCTUnwrap(bundled.first { $0.id == "milky-cake-bloom-shot" })
         let profile = GaggiMateProfile.make(recipe: recipe, dose: 18, temperature: 92, hasPressure: true, hasScale: true)
         let phases = try XCTUnwrap(profile["phases"] as? [[String: Any]])
         XCTAssertEqual(phases.map { $0["phase"] as? String }, ["preinfusion", "preinfusion", "brew", "brew"])
