@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "2.30.0",
+          "buildVersion": "222",
+          "date": "2026-12-20T16:13:37Z",
+          "localizedDescription": "• Setup assistant asks what you brew (pour-over, espresso or both) and only shows the brewers that fit\n• New guided tour of the Brew tab: it highlights one element at a time, explains it and goes on when you tap it (like picking a recipe). Restart it anytime under Gear › Tour of the Brew tab",
+          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.30.0/BrewLog.ipa",
+          "size": 13315133,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "2.29.0",
           "buildVersion": "220",
           "date": "2026-12-20T14:14:33Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.1/BrewLog.ipa",
           "size": 13131515,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.24.0",
-          "buildVersion": "187",
-          "date": "2026-12-09T17:58:01Z",
-          "localizedDescription": "• Live Activity: the brew timer now also runs in the Dynamic Island while brewing (left), with the weight on the right; the small island shows the timer too",
-          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.0/BrewLog.ipa",
-          "size": 13127870,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewLog connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "2.29.0",
-      "versionDate": "2026-12-20T14:14:33Z",
-      "versionDescription": "• Espresso recipes can carry their own pressure curve; picking one on a GaggiMate sends it phase by phase (Milky Cake: 2 bar pre-infusion, soak, 9 falling to 6 bar)\n• Espresso: the yield is right again for shots that end right after the target (since 2.27 it could show less than the cup)\n• Espresso runs silently: no step sounds, ticks, voice or finish ping; only a sound when you have to stop the shot by hand. The countdown ring says \"Yield\" instead of \"Drawdown\"\n• Brew tab: the scale button at the top shows the live weight and a green dot when the scale is connected; hold it to tare or open the scale settings",
-      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.29.0/BrewLog.ipa",
-      "size": 13242425
+      "version": "2.30.0",
+      "versionDate": "2026-12-20T16:13:37Z",
+      "versionDescription": "• Setup assistant asks what you brew (pour-over, espresso or both) and only shows the brewers that fit\n• New guided tour of the Brew tab: it highlights one element at a time, explains it and goes on when you tap it (like picking a recipe). Restart it anytime under Gear › Tour of the Brew tab",
+      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.30.0/BrewLog.ipa",
+      "size": 13315133
     }
   ],
   "news": []
