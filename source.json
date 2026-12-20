@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "2.27.0",
+          "buildVersion": "211",
+          "date": "2026-12-20T10:43:34Z",
+          "localizedDescription": "• Recipes: the brewer filter is a bar over the full width with icon and name, so all brewers are visible at once; a dot marks your brewer\n• Water/yield after the brew: a longer bump above the brew (pressing on the brewer, the Switch valve) no longer counts as the final weight; only a weight the scale held for a few seconds does\n• Hario Switch brews: a \"Recirculated\" switch on the review and journal screen marks a brew where the coffee was poured back into the Switch and drawn through the bed again (kept in backups)",
+          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.27.0/BrewLog.ipa",
+          "size": 13221537,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "2.26.1",
           "buildVersion": "206",
           "date": "2026-12-18T15:45:47Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.22.0/BrewLog.ipa",
           "size": 13116510,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.21.0",
-          "buildVersion": "180",
-          "date": "2026-12-06T11:32:00Z",
-          "localizedDescription": "• Choosing a GaggiMate profile now takes effect in the app at once too (the app no longer waits for an answer the machine doesn't always send); the whole row is tappable\n• Picking one of your recipes for espresso, or Brew this on an espresso recipe, sends it to the machine straight away, no extra question\n• Delete profiles from the machine: swipe left on a profile (Choose recipe, Machine profiles) or long-press it",
-          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.21.0/BrewLog.ipa",
-          "size": 13099999,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewLog connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "2.26.1",
-      "versionDate": "2026-12-18T15:45:47Z",
-      "versionDescription": "• Live brew: in the last seconds before the next pour the card already shows that pour (“Up next · in 3 s”), so the instruction and the grams to go belong to the same step\n• Finish/Stop button: hold it for 1.5 seconds instead of tapping twice; a red fill shows the progress, letting go cancels",
-      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.26.1/BrewLog.ipa",
-      "size": 13196216
+      "version": "2.27.0",
+      "versionDate": "2026-12-20T10:43:34Z",
+      "versionDescription": "• Recipes: the brewer filter is a bar over the full width with icon and name, so all brewers are visible at once; a dot marks your brewer\n• Water/yield after the brew: a longer bump above the brew (pressing on the brewer, the Switch valve) no longer counts as the final weight; only a weight the scale held for a few seconds does\n• Hario Switch brews: a \"Recirculated\" switch on the review and journal screen marks a brew where the coffee was poured back into the Switch and drawn through the bed again (kept in backups)",
+      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.27.0/BrewLog.ipa",
+      "size": 13221537
     }
   ],
   "news": []
