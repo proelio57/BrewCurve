@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "2.28.0",
+          "buildVersion": "214",
+          "date": "2026-12-20T13:33:00Z",
+          "localizedDescription": "• New espresso recipe \"Milky Cake 1:2\": 18 g → 36 g at 92 °C, 8 s pre-infusion at 2 bar, 7 s soak, 9 falling to 6 bar",
+          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.28.0/BrewLog.ipa",
+          "size": 13221664,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "2.27.0",
           "buildVersion": "211",
           "date": "2026-12-20T10:43:34Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.23.0/BrewLog.ipa",
           "size": 13126495,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.22.0",
-          "buildVersion": "183",
-          "date": "2026-12-07T09:30:25Z",
-          "localizedDescription": "• Journal: the Bean and Recipe filters have their own row under the chips, so they are always in view\n• Journal: the Bean filter lists the beans grouped by roaster, and each brew shows the bean with its roaster set apart in a lighter shade",
-          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.22.0/BrewLog.ipa",
-          "size": 13116510,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewLog connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "2.27.0",
-      "versionDate": "2026-12-20T10:43:34Z",
-      "versionDescription": "• Recipes: the brewer filter is a bar over the full width with icon and name, so all brewers are visible at once; a dot marks your brewer\n• Water/yield after the brew: a longer bump above the brew (pressing on the brewer, the Switch valve) no longer counts as the final weight; only a weight the scale held for a few seconds does\n• Hario Switch brews: a \"Recirculated\" switch on the review and journal screen marks a brew where the coffee was poured back into the Switch and drawn through the bed again (kept in backups)",
-      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.27.0/BrewLog.ipa",
-      "size": 13221537
+      "version": "2.28.0",
+      "versionDate": "2026-12-20T13:33:00Z",
+      "versionDescription": "• New espresso recipe \"Milky Cake 1:2\": 18 g → 36 g at 92 °C, 8 s pre-infusion at 2 bar, 7 s soak, 9 falling to 6 bar",
+      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.28.0/BrewLog.ipa",
+      "size": 13221664
     }
   ],
   "news": []
