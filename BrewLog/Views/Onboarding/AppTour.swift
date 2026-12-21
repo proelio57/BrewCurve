@@ -142,7 +142,10 @@ struct AppTourOverlay: View {
         GeometryReader { proxy in
             if let step = tour.current, !tour.isWaiting {
                 let origin = proxy.frame(in: .global).origin
-                let hole = tour.currentFrame.map { $0.offsetBy(dx: -origin.x, dy: -origin.y).insetBy(dx: -8, dy: -8) }
+                let screen = CGRect(origin: .zero, size: proxy.size).insetBy(dx: 4, dy: 4)
+                // The element plus a margin, but never past the screen's edges.
+                let hole = tour.currentFrame.map { $0.offsetBy(dx: -origin.x, dy: -origin.y).insetBy(dx: -8, dy: -8).intersection(screen) }
+                    .flatMap { $0.isNull || $0.isEmpty ? nil : $0 }
                 ZStack(alignment: .topLeading) {
                     TourDim(hole: hole)
                         .fill(Color.black.opacity(0.55), style: FillStyle(eoFill: true))
