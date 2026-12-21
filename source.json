@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "2.30.2",
+          "buildVersion": "228",
+          "date": "2026-12-21T08:43:03Z",
+          "localizedDescription": "• Brew tab: with a scale connected, the Filter | Espresso switch shows just its icons so it no longer overlaps the weight at the top",
+          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.30.2/BrewLog.ipa",
+          "size": 13324360,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "2.30.1",
           "buildVersion": "226",
           "date": "2026-12-21T08:14:21Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.3/BrewLog.ipa",
           "size": 13137048,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.24.2",
-          "buildVersion": "193",
-          "date": "2026-12-14T11:01:16Z",
-          "localizedDescription": "• Brew tab redesigned, for Espresso and Filter: two cards instead of many. On top the device's live state (Espresso: the machine with the boiler large against its target, a bar while it heats up, pressure, mode, Flush and the temperature buttons; Filter: the scale with the weight large and Tare). Below one card with everything for this brew: the recipe (on Espresso with the profile the machine has selected), dose and yield, milk drink, beans, gear and grind, and the scale",
-          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.2/BrewLog.ipa",
-          "size": 13133993,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewLog connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "2.30.1",
-      "versionDate": "2026-12-21T08:14:21Z",
-      "versionDescription": "• App tour: the highlight around the Start button no longer runs off the screen\n• App tour: the next step no longer shows over the recipe list with a stray highlight; the tour waits until you are back on the Brew tab",
-      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.30.1/BrewLog.ipa",
-      "size": 13320865
+      "version": "2.30.2",
+      "versionDate": "2026-12-21T08:43:03Z",
+      "versionDescription": "• Brew tab: with a scale connected, the Filter | Espresso switch shows just its icons so it no longer overlaps the weight at the top",
+      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.30.2/BrewLog.ipa",
+      "size": 13324360
     }
   ],
   "news": []
