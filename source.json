@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "2.30.3",
+          "buildVersion": "230",
+          "date": "2026-12-21T09:22:38Z",
+          "localizedDescription": "• Brew tab: with a scale connected, the Filter | Espresso switch always shows the selected mode's name; touch or drag it to see both names",
+          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.30.3/BrewLog.ipa",
+          "size": 13348785,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "2.30.2",
           "buildVersion": "228",
           "date": "2026-12-21T08:43:03Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.25.0/BrewLog.ipa",
           "size": 13193635,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.24.3",
-          "buildVersion": "195",
-          "date": "2026-12-14T12:51:31Z",
-          "localizedDescription": "• Brew tab: the large \"Brew\" title no longer lies over the cards while scrolling",
-          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.24.3/BrewLog.ipa",
-          "size": 13137048,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewLog connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "2.30.2",
-      "versionDate": "2026-12-21T08:43:03Z",
-      "versionDescription": "• Brew tab: with a scale connected, the Filter | Espresso switch shows just its icons so it no longer overlaps the weight at the top",
-      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.30.2/BrewLog.ipa",
-      "size": 13324360
+      "version": "2.30.3",
+      "versionDate": "2026-12-21T09:22:38Z",
+      "versionDescription": "• Brew tab: with a scale connected, the Filter | Espresso switch always shows the selected mode's name; touch or drag it to see both names",
+      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.30.3/BrewLog.ipa",
+      "size": 13348785
     }
   ],
   "news": []
