@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "2.31.0",
+          "buildVersion": "232",
+          "date": "2026-12-21T09:46:34Z",
+          "localizedDescription": "• Review reminder: a notification 30 minutes after a brew you haven't rated yet; tap it to open the brew. Set the delay or turn it off in Settings › Brew assistant",
+          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.31.0/BrewLog.ipa",
+          "size": 13369573,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "2.30.3",
           "buildVersion": "230",
           "date": "2026-12-21T09:22:38Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.26.0/BrewLog.ipa",
           "size": 13197779,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "2.25.0",
-          "buildVersion": "201",
-          "date": "2026-12-17T10:03:02Z",
-          "localizedDescription": "• Edit beans: a check mark at the top marks the bag as finished in one tap (0 g left, archived, saved); on finished beans the same button brings them back\n• Beans list: swipe a bean to the right to mark it finished (0 g left, moved to Finished), with Undo in a banner for a few seconds; swiping a finished bean to the right brings it back\n• Journal filters tidied up: All / Filter / Espresso as one switch across the width, below it three equal fields for bean, recipe and To review; active filters are highlighted\n• Beans as tiles in two columns, so you see more at once: long press a tile for Finished or Delete. The button at the top switches back to the list",
-          "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.25.0/BrewLog.ipa",
-          "size": 13193635,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewLog connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "2.30.3",
-      "versionDate": "2026-12-21T09:22:38Z",
-      "versionDescription": "• Brew tab: with a scale connected, the Filter | Espresso switch always shows the selected mode's name; touch or drag it to see both names",
-      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.30.3/BrewLog.ipa",
-      "size": 13348785
+      "version": "2.31.0",
+      "versionDate": "2026-12-21T09:46:34Z",
+      "versionDescription": "• Review reminder: a notification 30 minutes after a brew you haven't rated yet; tap it to open the brew. Set the delay or turn it off in Settings › Brew assistant",
+      "downloadURL": "https://github.com/proelio57/BrewLog/releases/download/v2.31.0/BrewLog.ipa",
+      "size": 13369573
     }
   ],
   "news": []
