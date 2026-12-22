@@ -2,6 +2,8 @@
 
 package com.brewlog.app.ui.screens
 
+import com.brewlog.app.ui.components.IconTile
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -357,7 +359,7 @@ private fun Welcome(onStart: () -> Unit, onJustWeigh: () -> Unit) {
 @Composable
 private fun Feature(icon: ImageVector, title: String, text: String) {
     Row(verticalAlignment = Alignment.Top) {
-        Icon(icon, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
+        IconTile(icon, size = 38.dp)
         Spacer(Modifier.width(14.dp))
         Column {
             Text(title, fontWeight = FontWeight.SemiBold)
@@ -790,7 +792,20 @@ private fun GoalsStep(pourOver: Boolean, onPourOver: (Boolean) -> Unit, espresso
                 }
             }
         }
-        Spacer(Modifier.height(6.dp))
+        val settings by LocalContainer.current.settings.settings.collectAsStateWithLifecycle()
+        val store = LocalContainer.current.settings
+        BrewCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconTile(Icons.Filled.Science, size = 38.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("I have a refractometer", fontWeight = FontWeight.SemiBold)
+                    Text("Adds the TDS reading and extraction", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = settings.refractometer == true, onCheckedChange = { on -> store.update { it.copy(refractometer = on) } })
+            }
+        }
         Text("Either way you get", fontWeight = FontWeight.SemiBold)
         Feature(Icons.AutoMirrored.Filled.ShowChart, "A journal", "Every brew with its curve, grind, beans and rating.")
         Feature(Icons.Filled.Eco, "Your beans", "How much is left, rest days and which brews were best.")

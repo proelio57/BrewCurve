@@ -119,8 +119,10 @@ fun GearScreen(nav: NavHostController) {
                 SectionHeader("Tools")
                 Spacer(Modifier.height(8.dp))
                 BrewCard {
-                    LinkRow("Extraction (TDS)", Icons.Filled.Science) { nav.navigate(Routes.TOOLS_EXTRACTION) }
-                    HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                    if (container.settings.current.refractometer == true) {
+                        LinkRow("Extraction (TDS)", Icons.Filled.Science) { nav.navigate(Routes.TOOLS_EXTRACTION) }
+                        HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                    }
                     LinkRow("Water recipes", Icons.Filled.WaterDrop) { nav.navigate(Routes.TOOLS_WATER) }
                     HorizontalDivider(Modifier.padding(vertical = 6.dp))
                     LinkRow("Grind converter", Icons.Filled.SwapHoriz) { nav.navigate(Routes.TOOLS_GRIND) }
@@ -143,7 +145,7 @@ fun GearScreen(nav: NavHostController) {
             sections.forEach { section ->
                 val items = data.equipment.filter(section.filter).sortedBy { it.name }
                 if (items.isNotEmpty()) {
-                    item { SectionHeader(section.title) }
+                    item { SectionHeader(section.title, "${items.size}", section.icon) }
                     items(items, key = { it.id }) { item ->
                         BrewCard {
                             Row(
@@ -195,7 +197,7 @@ fun GearScreen(nav: NavHostController) {
 @Composable
 private fun LinkRow(title: String, icon: ImageVector, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        com.brewlog.app.ui.components.IconTile(icon, size = 34.dp)
         Spacer(Modifier.width(12.dp))
         Text(title, fontWeight = FontWeight.Medium)
     }
@@ -567,6 +569,9 @@ fun SettingsScreen(nav: NavHostController) {
                     SwitchRow("Weigh the beans first", settings.weighBeansFirst) { v -> update { it.copy(weighBeansFirst = v) } }
                     SwitchRow("Chime at target brew time", settings.finishPing) { v -> update { it.copy(finishPing = v) } }
                     SwitchRow("Keep screen on while brewing", settings.keepAwake) { v -> update { it.copy(keepAwake = v) } }
+                    SwitchRow("I have a refractometer", settings.refractometer == true) { v -> update { it.copy(refractometer = v) } }
+                    Text("Adds the TDS reading to each brew, the extraction to the stats and a calculator to the tools.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     ReminderRow(settings.reviewReminderMinutes) { v -> update { it.copy(reviewReminderMinutes = v) } }
                     Text("Automatic buffer = your pour rate × reaction time + 1 g, so you hear the ping early enough to stop right on target. " +
                         "Increase the reaction time if you often overpour. Valve ticks (Hario Switch) count down to the moment you open or close the valve. " +
