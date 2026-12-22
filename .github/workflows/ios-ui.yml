@@ -12,6 +12,11 @@ on:
       - "project.yml"
       - ".github/workflows/ios-ui.yml"
   workflow_dispatch:
+    inputs:
+      video:
+        description: "Record the feature tour as a video instead of running the tests"
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-ui-${{ github.ref }}
@@ -23,7 +28,7 @@ permissions:
 jobs:
   ui-tests:
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
 
@@ -60,8 +65,18 @@ jobs:
           print(next(d["udid"] for k in runtimes for d in devices[k] if d["name"].startswith("iPhone")))')
           xcrun simctl bootstatus "$device" -b
           status=0
+          tests=(-skip-testing:BrewLogUITests/FeatureVideoUITests)
+          if [ "${{ inputs.video }}" = "true" ]; then
+            tests=(-only-testing:BrewLogUITests/FeatureVideoUITests)
+            mkdir -p shots
+            xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4
+            xcrun simctl io "$device" recordVideo --codec h264 --force shots/tour.mp4 &
+            recorder=$!
+          fi
           xcodebuild test -project BrewLog.xcodeproj -scheme BrewLogUITests -destination "id=$device" \
+            "${tests[@]}" -parallel-testing-enabled NO \
             -resultBundlePath ui.xcresult > ui.log 2>&1 || status=$?
+          if [ -n "${recorder:-}" ]; then kill -INT "$recorder"; wait "$recorder" || true; fi
           tail -n 50 ui.log
           if [ "$status" -ne 0 ]; then scripts/ci-annotate.sh ui.log; fi
           exit $status
@@ -70,7 +85,8 @@ jobs:
         if: always()
         run: |
           [ -d ui.xcresult ] || exit 0
-          xcrun xcresulttool export attachments --path ui.xcresult --output-path shots
+          xcrun xcresulttool export attachments --path ui.xcresult --output-path exported
+          mkdir -p shots && cp -R exported/. shots/
           python3 - <<'PY'
           import json, os, re
           for test in json.load(open("shots/manifest.json")):

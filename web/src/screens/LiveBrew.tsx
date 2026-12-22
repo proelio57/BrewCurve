@@ -453,7 +453,7 @@ function RecipePlan({ steps, dose, recipeDose }: { steps: RecipeStep[]; dose: nu
   return (
     <>
     {isAdjusted(dose, recipeDose) && (
-      <div className="small muted">Amounts adjusted to your {grams1(dose)}. Notes in italics are the recipe's text for {grams1(recipeDose)}.</div>
+      <div className="small muted">Amounts adjusted to your {grams1(dose)}. The small text under a step was written for {grams1(recipeDose)}.</div>
     )}
     <div className="plan">
       {steps.map((step, index) => {

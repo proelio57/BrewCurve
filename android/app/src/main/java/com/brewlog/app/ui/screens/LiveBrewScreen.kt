@@ -965,13 +965,17 @@ private fun PreparationList(config: BrewConfig, recipe: com.brewlog.app.domain.R
  */
 @Composable
 private fun RecipePlan(steps: List<RecipeStep>, dose: Double, recipeDose: Double, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (isAdjusted(dose, recipeDose)) {
-            Text("Amounts adjusted to your ${dose.grams1()}. Notes in italics are the recipe's text for ${recipeDose.grams1()}.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp))
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Only with room for steps below it.
+        val explain = isAdjusted(dose, recipeDose) && maxHeight >= 110.dp
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (explain) {
+                Text("Amounts adjusted to your ${dose.grams1()}. The small text under a step was written for ${recipeDose.grams1()}.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp))
+            }
+            PlanRows(steps, Modifier.weight(1f))
         }
-        PlanRows(steps, Modifier.weight(1f))
     }
 }
 

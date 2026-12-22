@@ -811,17 +811,20 @@ private struct RecipePlan: View {
     private static let padding: CGFloat = 8
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if RecipeAdjustment.isAdjusted(dose: dose, recipeDose: recipeDose) {
-                Label("Amounts adjusted to your \(dose.grams1). Notes in italics are the recipe's text for \(recipeDose.grams1).",
-                      systemImage: "slider.horizontal.3")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-                    .padding(.horizontal, 4)
+        GeometryReader { proxy in
+            VStack(alignment: .leading, spacing: 8) {
+                // Only with room for steps below it.
+                if RecipeAdjustment.isAdjusted(dose: dose, recipeDose: recipeDose), proxy.size.height >= 110 {
+                    Label("Amounts adjusted to your \(dose.grams1). The small text under a step was written for \(recipeDose.grams1).",
+                          systemImage: "slider.horizontal.3")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
+                        .padding(.horizontal, 4)
+                }
+                rows
             }
-            rows
         }
     }
 
