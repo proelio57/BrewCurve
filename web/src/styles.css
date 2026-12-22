@@ -293,3 +293,22 @@ textarea.input { resize: vertical; min-height: 72px; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Rating */
+.star { position: relative; display: inline-block; flex-shrink: 0; line-height: 0; }
+.star .lit { position: absolute; inset: 0 auto 0 0; overflow: hidden; }
+.star-rating { display: flex; justify-content: center; gap: 2px; }
+.star-slot { position: relative; display: flex; padding: 6px; }
+.star-slot button { position: absolute; top: 0; bottom: 0; width: 50%; }
+.star-slot button:nth-of-type(1) { left: 0; }
+.star-slot button:nth-of-type(2) { right: 0; }
+.best-button { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--fill); border: 1.5px solid transparent; text-align: left; }
+.best-button svg { flex-shrink: 0; }
+.best-button strong, .best-button .small { display: block; }
+.best-button.selected { background: rgba(52, 199, 89, 0.16); border-color: var(--good); color: var(--good); }
+.aspect { display: flex; align-items: center; gap: 4px; }
+.aspect .name { width: 90px; font-size: 15px; }
+.aspect button { flex: 1; height: 40px; display: flex; align-items: center; }
+.aspect button span { flex: 1; height: 12px; border-radius: 6px; background: var(--fill); }
+.aspect button.on span { background: var(--accent); }
+.aspect .value { width: 20px; text-align: right; font-weight: 600; }

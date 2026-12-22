@@ -86,37 +86,68 @@ struct TasteProfileView: View {
 
 // MARK: - Stars
 
+/// Five stars in half steps: tap the left half of a star for the half. The same value again clears the rating.
 struct StarRating: View {
-    @Binding var rating: Int
-    var size: CGFloat = 30
+    @Binding var score: Double
+    var size: CGFloat = 34
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 4) {
             ForEach(1...5, id: \.self) { index in
-                Button {
-                    rating = rating == index ? 0 : index
-                    Haptics.tap()
-                } label: {
-                    Image(systemName: index <= rating ? "star.fill" : "star")
-                        .font(.system(size: size))
-                        .foregroundStyle(index <= rating ? Color.orange : Color.secondary.opacity(0.4))
-                }
-                .buttonStyle(.plain)
+                Image(systemName: StarsLabel.symbol(index, score: score))
+                    .font(.system(size: size))
+                    .foregroundStyle(Double(index) - 0.5 <= score ? Color.orange : Color.secondary.opacity(0.4))
+                    .frame(width: size + 14, height: size + 14)
+                    .overlay {
+                        HStack(spacing: 0) {
+                            half(Double(index) - 0.5)
+                            half(Double(index))
+                        }
+                    }
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Rating")
+        .accessibilityValue(score > 0 ? "\(StarScore.text(score)) of 5 stars" : "Not rated")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: score = min(score + 0.5, 5)
+            case .decrement: score = max(score - 0.5, 0)
+            @unknown default: break
+            }
+        }
+        .accessibilityIdentifier("rating.stars")
+    }
+
+    private func half(_ value: Double) -> some View {
+        Button {
+            score = score == value ? 0 : value
+            Haptics.tap()
+        } label: {
+            Color.clear.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 
 struct StarsLabel: View {
-    let rating: Int
+    let score: Double
+
     var body: some View {
         HStack(spacing: 1) {
             ForEach(1...5, id: \.self) { index in
-                Image(systemName: index <= rating ? "star.fill" : "star")
+                Image(systemName: Self.symbol(index, score: score))
                     .font(.system(size: 9))
-                    .foregroundStyle(index <= rating ? Color.orange : Color.secondary.opacity(0.3))
+                    .foregroundStyle(Double(index) - 0.5 <= score ? Color.orange : Color.secondary.opacity(0.3))
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(StarScore.text(score)) of 5 stars")
+    }
+
+    static func symbol(_ index: Int, score: Double) -> String {
+        if Double(index) <= score { return "star.fill" }
+        return Double(index) - 0.5 <= score ? "star.leadinghalf.filled" : "star"
     }
 }
 

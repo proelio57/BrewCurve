@@ -4,7 +4,7 @@ import XCTest
 final class BestCupTests: XCTestCase {
     private let bean = UUID()
 
-    private func cup(_ rating: Int, daysAgo: Double, recipe: String = "v60", bean: UUID?? = .none, water: Double = 250,
+    private func cup(_ rating: Double, daysAgo: Double, recipe: String = "v60", bean: UUID?? = .none, water: Double = 250,
                      scale: Bool = true) -> BestCup.Candidate {
         BestCup.Candidate(id: UUID(), recipeID: recipe, beanID: bean ?? self.bean, rating: rating,
                           date: Date(timeIntervalSinceNow: -daysAgo * 86_400), water: water, usedScale: scale)

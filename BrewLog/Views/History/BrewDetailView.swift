@@ -52,6 +52,7 @@ struct BrewDetailView: View {
                 if isNew, brew.isEspresso { FlushButton() }
                 if let mistake { mistakeBanner(mistake) }
                 summaryCard
+                RatingCard(brew: brew)
                 if brew.usedScale, let recipe = brew.recipe, !brew.samples.isEmpty {
                     chartCard(recipe)
                 }
@@ -59,7 +60,6 @@ struct BrewDetailView: View {
                     machineCard
                 }
                 if brew.recipe?.method == .hybrid { recirculationCard }
-                rateCard
                 if let analysis {
                     suggestionsSection(analysis)
                     findingsSection(analysis)
@@ -258,57 +258,6 @@ struct BrewDetailView: View {
                 MachineChart(samples: brew.machineSamples, targetPressure: brew.recipe?.pressure, height: 160)
             }
         }
-    }
-
-    // MARK: Rating
-
-    private var rateCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Taste")
-            Card {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        Spacer()
-                        StarRating(rating: $brew.rating)
-                        Spacer()
-                    }
-                    FlowLayout(spacing: 8) {
-                        ForEach(TasteFeedback.allCases) { item in
-                            Button {
-                                toggle(item)
-                            } label: {
-                                Chip(title: item.title, symbol: item.emoji, isSelected: brew.feedback.contains(item),
-                                     tint: item == .perfect ? .green : .accentColor)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    if let selected = brew.feedback.first, brew.feedback.count == 1 {
-                        Text(selected.subtitle).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
-        }
-    }
-
-    private func toggle(_ item: TasteFeedback) {
-        var set = brew.feedback
-        if set.contains(item) {
-            set.remove(item)
-        } else {
-            if item == .perfect {
-                set = [.perfect]
-                if brew.rating < 4 { brew.rating = 5 }
-            } else {
-                set.remove(.perfect)
-                set.insert(item)
-                // Sour vs bitter can coexist (uneven extraction). Weak vs strong can't.
-                if item == .weak { set.remove(.strong) }
-                if item == .strong { set.remove(.weak) }
-            }
-        }
-        brew.feedback = set
-        Haptics.tap()
     }
 
     // MARK: Analysis

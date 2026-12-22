@@ -3,6 +3,10 @@
      subjects. Write a line under every platform it applies to: a line that is the same for several platforms is
      shown once ("iOS & Android", "All platforms"), so identical lines are never repeated. -->
 iOS
+• Ratings moved to the top of the review, with half stars and optional scores for aroma, sweetness, acidity, body and aftertaste
+• "Got the best out of it" is separate from the stars now, so a well brewed but unexciting coffee can be rated as just that
+• Rate the coffee itself: standout, solid or nothing special, and whether you'd buy it again; shown in your bean list
+• Your existing ratings are kept: stars stay as they were, "Perfect" becomes "Got the best out of it"
 • Live brew: Tare, Skip, Back and the other secondary actions are big buttons now, easy to hit with wet hands
 • Before the pour, the recipe's steps fill the free space as a list with times, targets and notes
 • Best cup: the curve of your best rated brew with the same recipe and beans (4 stars or more) is drawn next to the live one, and in the review
@@ -14,6 +18,10 @@ iOS
 • Voice prompts no longer read out the old amount from the recipe text after the right one
 
 Android
+• Ratings moved to the top of the review, with half stars and optional scores for aroma, sweetness, acidity, body and aftertaste
+• "Got the best out of it" is separate from the stars now, so a well brewed but unexciting coffee can be rated as just that
+• Rate the coffee itself: standout, solid or nothing special, and whether you'd buy it again; shown in your bean list
+• Your existing ratings are kept: stars stay as they were, "Perfect" becomes "Got the best out of it"
 • Live brew: Tare, Skip, Back and the other secondary actions are big buttons now, easy to hit with wet hands
 • Before the pour, the recipe's steps fill the free space as a list with times, targets and notes
 • Best cup: the curve of your best rated brew with the same recipe and beans (4 stars or more) is drawn next to the live one, and in the review
@@ -24,6 +32,10 @@ Android
 • Voice prompts and the brew notification no longer name amounts that do not match your dose
 
 Web
+• Ratings moved to the top of the review, with half stars and optional scores for aroma, sweetness, acidity, body and aftertaste
+• "Got the best out of it" is separate from the stars now, so a well brewed but unexciting coffee can be rated as just that
+• Rate the coffee itself: standout, solid or nothing special, and whether you'd buy it again; shown in your bean list
+• Your existing ratings are kept: stars stay as they were, "Perfect" becomes "Got the best out of it"
 • Live brew: Tare, Skip and the other secondary actions are big buttons now
 • Before the pour, the recipe's steps fill the free space as a list with times, targets and notes
 • While brewing, the instruction and the recipe's own text are clearly apart: the amount to pour is marked as adjusted to your dose, the text below as written for the recipe's dose

@@ -19,9 +19,9 @@ object BestCup {
     fun pick(brews: List<Brew>, recipeId: String, beanId: String?, water: Double, excluding: String? = null): Brew? {
         if (recipeId.isEmpty() || water <= 0) return null
         return brews.filter {
-            it.id != excluding && it.recipeId == recipeId && it.beanId == beanId && it.rating >= MIN_RATING &&
+            it.id != excluding && it.recipeId == recipeId && it.beanId == beanId && it.score >= MIN_RATING &&
                 it.usedScale && it.targetWater > 0 && water / it.targetWater in 0.8..1.25
-        }.maxWithOrNull(compareBy<Brew> { it.rating }.thenBy { it.date })
+        }.maxWithOrNull(compareBy<Brew> { it.score }.thenBy { it.date })
     }
 
     /** The curve thinned out and scaled to today's amount of water. */

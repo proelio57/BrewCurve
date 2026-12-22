@@ -3,7 +3,7 @@ import Foundation
 /// The best rated earlier brew of the same recipe and bean: its weight curve is drawn next to the live one, so a
 /// good cup can be poured again. Same rules as `BestCup` on Android.
 enum BestCup {
-    static let minRating = 4
+    static let minRating = 4.0
     /// Points kept of the curve; enough for a smooth line, cheap to redraw ten times a second.
     static let maxPoints = 80
 
@@ -11,7 +11,7 @@ enum BestCup {
         let id: UUID
         let recipeID: String
         let beanID: UUID?
-        let rating: Int
+        let rating: Double
         let date: Date
         let water: Double
         let usedScale: Bool
@@ -41,7 +41,7 @@ enum BestCup {
 
     static func curve(in brews: [Brew], recipeID: String, beanID: UUID?, water: Double, excluding: UUID? = nil) -> [WeightSample] {
         let candidates = brews.map {
-            Candidate(id: $0.id, recipeID: $0.recipeID, beanID: $0.bean?.id, rating: $0.rating, date: $0.date,
+            Candidate(id: $0.id, recipeID: $0.recipeID, beanID: $0.bean?.id, rating: $0.score, date: $0.date,
                       water: $0.targetWater, usedScale: $0.usedScale)
         }
         guard let id = pick(candidates, recipeID: recipeID, beanID: beanID, water: water, excluding: excluding),

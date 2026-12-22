@@ -246,7 +246,7 @@ private struct BrewRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
-                if brew.rating > 0 { StarsLabel(rating: brew.rating) }
+                if brew.score > 0 { StarsLabel(score: brew.score) }
                 if !brew.isReviewed {
                     Text("Review").font(.caption2.weight(.bold)).foregroundStyle(Color.accentColor)
                 }

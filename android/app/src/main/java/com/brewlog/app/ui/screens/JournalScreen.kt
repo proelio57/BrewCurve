@@ -214,7 +214,7 @@ fun JournalScreen(nav: NavHostController) {
                         Row {
                             StatView("${brews.size}", "Brews")
                             StatView("${brews.count { it.date > weekAgo }}", "This week")
-                            StatView(if (rated.isEmpty()) "–" else fmt1(rated.map { it.rating }.average()) + "★", "Avg rating")
+                            StatView(if (rated.isEmpty()) "–" else fmt1(rated.map { it.score }.average()) + "★", "Avg rating")
                         }
                     }
                 }
@@ -399,7 +399,7 @@ private fun BrewRow(brew: Brew, bean: com.brewlog.app.domain.Bean?) {
             )
         }
         Column(horizontalAlignment = Alignment.End) {
-            if (brew.rating > 0) StarsLabel(brew.rating)
+            if (brew.rating > 0) StarsLabel(brew.score)
             if (!brew.isReviewed) {
                 Text("Review", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }

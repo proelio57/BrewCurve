@@ -209,6 +209,10 @@ final class DemoBrewFlowUITests: XCTestCase {
         XCTAssertTrue(sour.waitForExistence(timeout: 10))
         snapshot("10a-review-chart")
         sour.tap()
+        app.buttons["rating.details"].tap()
+        sleep(1)
+        snapshot("10b-rating-details")
+        app.swipeUp()
         app.swipeUp()
         snapshot("10-suggestions")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'clicks'")).firstMatch.exists,
