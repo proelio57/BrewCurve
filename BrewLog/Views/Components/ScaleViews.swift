@@ -169,7 +169,7 @@ struct ScaleCard: View {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                                Text(String(format: "%.1f", scale.weight))
+                                Text(scale.weight.scaleReadout)
                                     .font(.system(size: 38, weight: .bold, design: .rounded))
                                     .contentTransition(.numericText(value: scale.weight))
                                     .animation(.snappy(duration: 0.2), value: scale.weight)

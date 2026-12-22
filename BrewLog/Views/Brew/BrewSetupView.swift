@@ -253,7 +253,8 @@ private struct SetupScreen: View {
             Spacer(minLength: 8)
             Image(systemName: greeting.symbol)
                 .font(.system(size: 34))
-                .symbolRenderingMode(.multicolor)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(greeting.tint)
                 .symbolEffect(.bounce, value: isActive)
                 .accessibilityHidden(true)
         }
@@ -753,21 +754,26 @@ private struct ScaleToolbarButton: View {
 struct Greeting {
     let title: String
     let symbol: String
+    let tint: Color
 
     init(hour: Int) {
         switch hour {
         case 5..<11:
             title = "Good morning"
             symbol = "sun.horizon.fill"
+            tint = Palette.coral
         case 11..<17:
             title = "Good afternoon"
             symbol = "sun.max.fill"
+            tint = Palette.honey
         case 17..<22:
             title = "Good evening"
             symbol = "cloud.moon.fill"
+            tint = Palette.plum
         default:
             title = "Still up?"
             symbol = "moon.stars.fill"
+            tint = Palette.plum
         }
     }
 

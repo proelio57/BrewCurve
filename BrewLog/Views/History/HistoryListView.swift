@@ -315,18 +315,10 @@ private struct BrewRow: View {
                 }
                 .font(.subheadline)
                 .lineLimit(1)
-                HStack(spacing: 8) {
-                    Text(brew.date.formatted(date: .omitted, time: .shortened))
-                    HStack(spacing: 3) {
-                        Image(systemName: "timer").foregroundStyle(Palette.plum)
-                        Text(brew.totalTime.mmss)
-                    }
-                    if !brew.grindDisplay.isEmpty {
-                        HStack(spacing: 3) {
-                            Image(systemName: "dial.medium").foregroundStyle(Palette.slate)
-                            Text(brew.grindDisplay)
-                        }
-                    }
+                // Too narrow for everything: the time of day goes, not the grind.
+                ViewThatFits(in: .horizontal) {
+                    facts(withClock: true)
+                    facts(withClock: false)
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -349,6 +341,22 @@ private struct BrewRow: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private func facts(withClock: Bool) -> some View {
+        HStack(spacing: 8) {
+            if withClock { Text(brew.date.formatted(date: .omitted, time: .shortened)) }
+            HStack(spacing: 3) {
+                Image(systemName: "timer").foregroundStyle(Palette.plum)
+                Text(brew.totalTime.mmss)
+            }
+            if !brew.grindDisplay.isEmpty {
+                HStack(spacing: 3) {
+                    Image(systemName: "dial.medium").foregroundStyle(Palette.slate)
+                    Text(brew.grindDisplay)
+                }
+            }
+        }
     }
 
     @ViewBuilder

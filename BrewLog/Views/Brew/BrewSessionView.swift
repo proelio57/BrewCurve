@@ -177,6 +177,8 @@ struct BrewSessionView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Chart full screen")
+                // Left of the flow axis, so its top number stays readable.
+                .padding(.trailing, 32)
             }
         }
     }

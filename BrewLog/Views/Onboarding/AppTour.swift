@@ -22,6 +22,10 @@ final class AppTour {
     /// old copy of an element is still around next to the new one, so every copy keeps its own entry, the newest last.
     private var places: [String: [Place]] = [:]
 
+    /// Elements in the navigation bar. The bar is there as long as the Brew tab is, but the system rebuilds its items and
+    /// may say they disappeared while they are still shown. So they keep their last place, and a step for one never waits.
+    static let barAnchors: Set<String> = ["brew.mode", "brew.scale"]
+
     private struct Place: Equatable {
         let owner: UUID
         var frame: CGRect
@@ -37,7 +41,7 @@ final class AppTour {
 
     /// The step waits for its element: after tapping into another screen the tour hides until you're back.
     var isWaiting: Bool {
-        guard let current, let anchor = current.anchor else { return false }
+        guard let current, let anchor = current.anchor, !Self.barAnchors.contains(anchor) else { return false }
         return frame(of: anchor) == nil
     }
 
@@ -73,8 +77,9 @@ final class AppTour {
         }
     }
 
-    /// This copy of the element went away; others with the same id stay.
+    /// This copy of the element went away; others with the same id stay, and so does the last one of a bar item.
     func remove(_ anchor: String, from owner: UUID) {
+        if Self.barAnchors.contains(anchor), places[anchor]?.count == 1 { return }
         guard places[anchor]?.contains(where: { $0.owner == owner }) == true else { return }
         places[anchor]?.removeAll { $0.owner == owner }
     }
@@ -125,7 +130,7 @@ private struct TourAnchorModifier: ViewModifier {
     private var tour: AppTour { .shared }
 
     private func report(_ frame: CGRect) {
-        guard visible, active else { return }
+        guard active, visible || AppTour.barAnchors.contains(id) else { return }
         tour.report(id, frame: frame, from: owner)
     }
 
@@ -171,10 +176,13 @@ struct AppTourOverlay: View {
                 let screen = CGRect(origin: .zero, size: proxy.size).insetBy(dx: 4, dy: 4)
                 // The element plus a margin, but never past the screen's edges.
                 let raw = tour.currentFrame.map { $0.offsetBy(dx: -origin.x, dy: -origin.y).insetBy(dx: -8, dy: -8) }
-                let hole = raw.map { $0.intersection(screen) }.flatMap { $0.isNull || $0.isEmpty ? nil : $0 }
+                let visible = raw.map { $0.intersection(screen) }.flatMap { $0.isNull || $0.isEmpty ? nil : $0 }
+                let offscreen = raw.map { r in (visible?.width ?? 0) < r.width * 0.6 } ?? false
+                // A bar item in an odd place gets no highlight, but its card still shows.
+                let inBar = step.anchor.map(AppTour.barAnchors.contains) ?? false
+                let hole = offscreen ? nil : visible
                 // Mostly off screen (a page sliding in or out): wait until it's back.
-                let offscreen = raw.map { r in (hole?.width ?? 0) < r.width * 0.6 } ?? false
-                if !offscreen {
+                if !offscreen || inBar {
                 ZStack(alignment: .topLeading) {
                     TourDim(hole: hole)
                         .fill(Color.black.opacity(0.55), style: FillStyle(eoFill: true))
