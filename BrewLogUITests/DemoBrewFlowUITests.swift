@@ -268,7 +268,10 @@ final class DemoBrewFlowUITests: XCTestCase {
         v60.tap()
         sleep(1)
         snapshot("15-recipes")
-        button(containing: "Everyday 3-Pour").tap()
+        // The list builds its rows while scrolling.
+        let recipe = button(containing: "Everyday 3-Pour")
+        for _ in 0..<5 where !(recipe.exists && recipe.isHittable) { app.swipeUp(velocity: .slow) }
+        recipe.tap()
         XCTAssertTrue(button(containing: "Brew this").waitForExistence(timeout: 5))
         sleep(2)
         snapshot("16-recipe")
