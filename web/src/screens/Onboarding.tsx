@@ -87,7 +87,7 @@ export function Onboarding() {
     return (
       <div className="onboarding">
         <div className="welcome">
-          <div className="logo"><Coffee size={52} /></div>
+          <img src="./icon.svg" width={112} height={112} alt="" />
           <h1 className="big-title" style={{ fontSize: 30 }}>Welcome to BrewCurve</h1>
           <div className="muted">Brew better pour-overs with live guidance from your scale and simple tips after every cup.</div>
           <Feature icon={Droplet} title="Guided pours" text="Soft pings tell you when to stop and when the next pour starts." />

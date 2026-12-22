@@ -4,6 +4,7 @@
      shown once ("iOS & Android", "All platforms"), so identical lines are never repeated. -->
 iOS
 • The app is called BrewCurve now. Your brews, beans, settings and backups stay as they are
+• New icon: a carafe with your brew curve in it
 • More color: every brewer, ingredient and taste has its own, and brewers are drawn with coffee in them on the Brew tab, in Recipes and in the Journal
 • Brew tab: a greeting with today's cups, and the recipe big at the top
 • Recipes and Journal: filters with icon and name, the highlight slides to the one you pick
@@ -18,6 +19,7 @@ iOS
 
 Android
 • The app is called BrewCurve now. Your brews, beans, settings and backups stay as they are
+• New icon: a carafe with your brew curve in it
 • More color: every brewer, ingredient and taste has its own, and brewers are drawn with coffee in them on the Brew tab, in Recipes and in the Journal
 • Brew tab: a greeting with today's cups, and the recipe big at the top
 • Recipes and Journal: filters with icon and name, the highlight slides to the one you pick
@@ -29,6 +31,7 @@ Android
 
 Web
 • The app is called BrewCurve now. Your brews, beans, settings and backups stay as they are
+• New icon: a carafe with your brew curve in it
 • More color: every brewer, ingredient and taste has its own, and brewers are drawn with coffee in them on the Brew tab, in Recipes and in the Journal
 • Brew tab: a greeting with today's cups, and the recipe big at the top
 • Recipes and Journal: filters with icon and name, the highlight slides to the one you pick

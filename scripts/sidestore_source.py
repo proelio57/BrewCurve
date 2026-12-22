@@ -117,7 +117,7 @@ def main():
         "subtitle": SUBTITLE,
         "localizedDescription": DESCRIPTION,
         "iconURL": args.icon_url,
-        "tintColor": "#B86D3C",
+        "tintColor": "#7C3FE0",
         "category": "lifestyle",
         "versions": versions,
         "appPermissions": {
@@ -136,7 +136,7 @@ def main():
         "identifier": bundle_id + ".source",
         "sourceURL": args.source_url,
         "iconURL": args.icon_url,
-        "tintColor": "#B86D3C",
+        "tintColor": "#7C3FE0",
         "apps": [app],
         "news": source.get("news", []),
     }
