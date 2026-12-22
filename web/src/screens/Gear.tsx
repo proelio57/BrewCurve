@@ -104,7 +104,7 @@ export function GearScreen() {
           <div className="divider" />
           <button className="row" onClick={() => navigate('/equipment/new')}><CirclePlus size={20} className="accent" /><span style={{ fontWeight: 500 }}>Add custom gear</span></button>
         </Card>
-        <div className="small muted">Your grinder's scale (clicks, numbers, dial) lets BrewLog suggest exact grind changes. Filter flow speed and roast suitability are used in the analysis.</div>
+        <div className="small muted">Your grinder's scale (clicks, numbers, dial) lets BrewCurve suggest exact grind changes. Filter flow speed and roast suitability are used in the analysis.</div>
       </div>
     </div>
   )
@@ -219,7 +219,7 @@ export function EquipmentEditor({ itemId }: { itemId: string }) {
               </div>
               <Toggle label="Lower number = finer" checked={draft.grinder.finerIsLower} onChange={(v) => setGrinder({ finerIsLower: v })} />
               <TextInput label="Pour-over range (e.g. 20–30 clicks)" value={draft.grinder.rangeNote} onChange={(v) => setGrinder({ rangeNote: v })} max={200} />
-              <div className="small muted">Example: with a typical adjustment of 2, BrewLog suggests going from 24 to 22 clicks when your brew tastes sour and ran fast.</div>
+              <div className="small muted">Example: with a typical adjustment of 2, BrewCurve suggests going from 24 to 22 clicks when your brew tastes sour and ran fast.</div>
             </Card>
           </>
         )}
@@ -354,7 +354,7 @@ export function SettingsScreen() {
         <SectionHeader title="Recipes" />
         <Card>
           <Toggle label="Online recipe updates" checked={s.onlineRecipes} onChange={(v) => change({ onlineRecipes: v })}
-            detail="BrewLog checks for new and updated recipes every few hours. Your own recipes are never changed." />
+            detail="BrewCurve checks for new and updated recipes every few hours. Your own recipes are never changed." />
           {s.onlineRecipes && (
             <>
               <div className="row"><span className="grow">Last checked</span><span className="muted">{feed.lastSync ? formatDate(feed.lastSync, true) : 'Never'}</span></div>
@@ -378,7 +378,7 @@ export function SettingsScreen() {
         <SectionHeader title="About" />
         <Card>
           <div className="row"><span className="grow">Version</span> <span className="muted">{__APP_VERSION__}</span></div>
-          <div className="small muted">BrewLog has no account, no analytics and no server. The only network access is downloading the public recipe list (can be turned off) and, if you set one up, your espresso machine in your Wi-Fi. Everything else stays in this browser on this device.</div>
+          <div className="small muted">BrewCurve has no account, no analytics and no server. The only network access is downloading the public recipe list (can be turned off) and, if you set one up, your espresso machine in your Wi-Fi. Everything else stays in this browser on this device.</div>
         </Card>
       </div>
       {showScale && <ScaleSheet onClose={() => setShowScale(false)} />}

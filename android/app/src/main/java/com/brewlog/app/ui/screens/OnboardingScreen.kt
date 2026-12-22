@@ -329,7 +329,7 @@ private fun Welcome(onStart: () -> Unit, onJustWeigh: () -> Unit) {
         Box(Modifier.size(112.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Coffee, null, Modifier.size(52.dp), tint = Color.White)
         }
-        Text("Welcome to BrewLog", fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text("Welcome to BrewCurve", fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text("Brew better pour-overs with live guidance from your scale and simple tips after every cup.",
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -444,7 +444,7 @@ private fun FilterStep(brewers: List<String>, filters: MutableList<String>) {
     val ordered = matching + others
     TileStep(
         "Which filter papers do you use?",
-        "Paper flow speed changes drawdown time, so BrewLog uses it in your tips.",
+        "Paper flow speed changes drawdown time, so BrewCurve uses it in your tips.",
         ordered, filters,
         sectionTitle = { index ->
             when {
@@ -468,7 +468,7 @@ private fun GrinderStep(
     customUnit: GrindUnit, onCustomUnit: (GrindUnit) -> Unit,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
-        item { StepHeader("Which grinder do you use?", "BrewLog learns your grinder's scale, so tips can say exactly how many clicks to change.") }
+        item { StepHeader("Which grinder do you use?", "BrewCurve learns your grinder's scale, so tips can say exactly how many clicks to change.") }
         items(EquipmentPreset.grinders, key = { it.name }) { preset ->
             val spec = preset.grinder
             val detail = spec?.let { if (it.rangeNote.isEmpty()) it.unit.displayName else "${it.unit.displayName} · pour-over ${it.rangeNote}" } ?: ""
@@ -519,7 +519,7 @@ private fun BeansStep(
     roastLevel: RoastLevel, onRoastLevel: (RoastLevel) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        StepHeader("Got a bag of beans open?", "Optional. Roast level and age help BrewLog explain sour or flat cups. You can also add beans after a brew.")
+        StepHeader("Got a bag of beans open?", "Optional. Roast level and age help BrewCurve explain sour or flat cups. You can also add beans after a brew.")
         BrewCard {
             OutlinedTextField(name, { onName(it.take(80)) }, label = { Text("Coffee name, e.g. Ethiopia Guji") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(roaster, { onRoaster(it.take(80)) }, label = { Text("Roaster (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -540,13 +540,13 @@ private fun ScaleStep() {
     var showSheet by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         StepHeader("Connect your scale",
-            "BrewLog works with Bluetooth scales (BOOKOO Themis Mini, Timemore Black Mirror Dot, Decent Scale). Switch it on and tap below. No scale? The timer works on its own.")
+            "BrewCurve works with Bluetooth scales (BOOKOO Themis Mini, Timemore Black Mirror Dot, Decent Scale). Switch it on and tap below. No scale? The timer works on its own.")
         ScaleStatusCard { showSheet = true }
         BrewCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Demo scale", fontWeight = FontWeight.Medium)
-                    Text("Simulated pours to try BrewLog without a scale", style = MaterialTheme.typography.bodySmall,
+                    Text("Simulated pours to try BrewCurve without a scale", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = isDemo, onCheckedChange = { scale.setDemo(it) })
@@ -589,7 +589,7 @@ private fun MachineStep(
         item(span = { GridItemSpan(2) }) {
             StepHeader(
                 "Connect your espresso machine",
-                "BrewLog can record pressure, temperature and the shot from these machines. Yours isn't listed? Skip: the scale times the shot.",
+                "BrewCurve can record pressure, temperature and the shot from these machines. Yours isn't listed? Skip: the scale times the shot.",
             )
         }
         items(kinds, key = { it.raw }) { kind ->
@@ -777,7 +777,7 @@ private fun DoneStep(
 private fun GoalsStep(pourOver: Boolean, onPourOver: (Boolean) -> Unit, espresso: Boolean, onEspresso: (Boolean) -> Unit) {
     val haptics = LocalContainer.current.haptics
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        StepHeader("What do you want to brew?", "Pick one or both. BrewLog sets up the Brew tab and the next questions for it.")
+        StepHeader("What do you want to brew?", "Pick one or both. BrewCurve sets up the Brew tab and the next questions for it.")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f)) {
                 Tile("Pour-over", "V60, Switch, flat bottom: guided pours with the scale", Icons.Filled.WaterDrop, pourOver, null) {

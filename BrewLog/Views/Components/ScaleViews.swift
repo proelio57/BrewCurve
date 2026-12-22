@@ -87,7 +87,7 @@ struct ScaleConnectSheet: View {
                         Button("Tare") { scale.tare() }
                     }
                 } footer: {
-                    Text("Turn on your scale (BOOKOO Themis Mini, Timemore Dot, Decent Scale; Dot: long-press the button until the white light flashes). BrewLog reconnects to it automatically next time.")
+                    Text("Turn on your scale (BOOKOO Themis Mini, Timemore Dot, Decent Scale; Dot: long-press the button until the white light flashes). BrewCurve reconnects to it automatically next time.")
                 }
 
                 if !scale.isDemo && scale.state != .connected {
@@ -117,7 +117,7 @@ struct ScaleConnectSheet: View {
                 Section {
                     Toggle("Demo scale", isOn: $scale.isDemo)
                 } footer: {
-                    Text("Simulates pours that follow the recipe. Use it to try BrewLog without a scale or in the Simulator.")
+                    Text("Simulates pours that follow the recipe. Use it to try BrewCurve without a scale or in the Simulator.")
                 }
             }
             .navigationTitle("Scale")

@@ -29,7 +29,7 @@ struct EspressoSetupView: View {
 
 
 /// Milk drink or plain espresso, a section of the shot card: after the shot the machine switches to steam and
-/// BrewLog weighs the milk.
+/// BrewCurve weighs the milk.
 struct MilkDrinkRow: View {
     @Environment(BrewSetup.self) private var setup
 

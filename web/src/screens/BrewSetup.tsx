@@ -436,18 +436,18 @@ export function ScaleSheet({ onClose }: { onClose: () => void }) {
         ) : insecureAddress() ? (
           <div className="notice">
             Bluetooth only works on secure addresses: <strong>https://…</strong> or <strong>http://localhost</strong>. This page was opened over
-            plain http (e.g. from another device in your Wi-Fi). Use the https version, or open BrewLog via localhost on the computer that runs it.
+            plain http (e.g. from another device in your Wi-Fi). Use the https version, or open BrewCurve via localhost on the computer that runs it.
             Until then you can brew with the timer or the demo scale.
           </div>
         ) : (
           <div className="notice">
-            This browser can't use Bluetooth. On iPhone, open BrewLog in the free <strong>Bluefy</strong> browser from the App Store.
+            This browser can't use Bluetooth. On iPhone, open BrewCurve in the free <strong>Bluefy</strong> browser from the App Store.
             On Android and computers, use Chrome or Edge. Until then you can brew with the timer or the demo scale.
           </div>
         )
       )}
       <div className="divider" />
-      <Toggle label="Demo scale" detail="Simulates pours that follow the recipe, to try BrewLog without a scale." checked={st.isDemo} onChange={(v) => scale.setDemo(v)} />
+      <Toggle label="Demo scale" detail="Simulates pours that follow the recipe, to try BrewCurve without a scale." checked={st.isDemo} onChange={(v) => scale.setDemo(v)} />
     </Sheet>
   )
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Creates or updates the SideStore/AltStore source (source.json) for a new BrewLog release.
+"""Creates or updates the SideStore/AltStore source (source.json) for a new BrewCurve release.
 
-Usage: sidestore_source.py SOURCE_JSON --version 1.0.12 --build 12 --ipa BrewLog.ipa \
+Usage: sidestore_source.py SOURCE_JSON --version 1.0.12 --build 12 --ipa BrewCurve.ipa \
            --download-url URL --source-url URL --icon-url URL [--notes TEXT]
 Keeps the newest 10 versions. Bundle id and Bluetooth text are read from Config/Base.xcconfig and project.yml.
 """
@@ -111,9 +111,9 @@ def main():
     versions = [version] + versions[:9]
 
     app = {
-        "name": "BrewLog",
+        "name": "BrewCurve",
         "bundleIdentifier": bundle_id,
-        "developerName": "BrewLog",
+        "developerName": "BrewCurve",
         "subtitle": SUBTITLE,
         "localizedDescription": DESCRIPTION,
         "iconURL": args.icon_url,
@@ -132,7 +132,7 @@ def main():
         "size": size,
     }
     source = {
-        "name": "BrewLog",
+        "name": "BrewCurve",
         "identifier": bundle_id + ".source",
         "sourceURL": args.source_url,
         "iconURL": args.icon_url,

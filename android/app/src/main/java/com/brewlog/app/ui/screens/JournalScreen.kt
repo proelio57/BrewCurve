@@ -155,7 +155,7 @@ fun JournalScreen(nav: NavHostController) {
                                 putExtra(android.content.Intent.EXTRA_TEXT, jsonStr)
                                 type = "application/json"
                             }
-                            context.startActivity(android.content.Intent.createChooser(sendIntent, "Export BrewLog Backup"))
+                            context.startActivity(android.content.Intent.createChooser(sendIntent, "Export BrewCurve Backup"))
                         },
                     )
                 }

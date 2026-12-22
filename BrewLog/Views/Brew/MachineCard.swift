@@ -13,7 +13,7 @@ struct MachineCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 header
                 if machine.kind == .none {
-                    Text("Connect a GaggiMate, a Decent DE1 or a La Marzocco to record pressure and temperature and start shots from here. Without one, BrewLog times the shot with your scale.")
+                    Text("Connect a GaggiMate, a Decent DE1 or a La Marzocco to record pressure and temperature and start shots from here. Without one, BrewCurve times the shot with your scale.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Button("Set up machine", action: onOpenSettings)

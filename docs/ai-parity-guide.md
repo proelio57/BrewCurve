@@ -1,6 +1,6 @@
 # Cross-Platform Parity & AI Maintenance Guide (for Claude, Gemini & Developers)
 
-> **Audience:** Claude, Gemini, coding agents, and human contributors working on BrewLog.  
+> **Audience:** Claude, Gemini, coding agents, and human contributors working on BrewCurve.  
 > **Mission:** Ensure complete feature parity, architectural symmetry, and high-quality maintenance across **iOS (Swift/SwiftUI)**, **Android (Kotlin/Jetpack Compose)**, and **Web (TypeScript/React)**.
 
 ---
@@ -14,11 +14,11 @@ Before writing or modifying any code in this repository, Claude and Gemini must 
    - **Zero Unnecessary Permissions:** On Android, Bluetooth permissions must use `android:usesPermissionFlags="neverForLocation"`. Network access is permitted **only** for reading the read-only public recipe feed, querying GitHub releases for self-updating APKs, and the user's own espresso machine (GaggiMate) in the local network.
    - **Opt-in network features (iOS and Android):** Git backup (the user's own repository and token), "Ask Claude" (the user's own Anthropic API key, sends only the chosen bean, gear and that bean's brews), and La Marzocco machines through the user's own La Marzocco account (their cloud, `lion.lamarzocco.io`; machine state, power and brew temperature only). All of them do nothing until set up and are never used in the background except the Git auto-sync the user turned on and, while La Marzocco is the chosen machine, its live dashboard connection.
    - **Camera (iOS):** only for bean photos and the label scan. Text recognition runs on the device (Vision); photos never leave the device except inside the user's own backup file.
-   - **Camera (Android):** BrewLog has no camera or storage permission: photos come from the system camera app or photo picker. The label scan runs Tesseract on the device (no Google services, no ML Kit, nothing uploaded).
+   - **Camera (Android):** BrewCurve has no camera or storage permission: photos come from the system camera app or photo picker. The label scan runs Tesseract on the device (no Google services, no ML Kit, nothing uploaded).
 2. **Offline-First & Local Sovereignty:**
    - All user data (brews, beans, gear, recipes) is stored locally on the user's device (SwiftData on iOS, atomic JSON on Android, IndexedDB on Web; settings in `UserDefaults` / `SharedPreferences` / `localStorage`).
 3. **Format Interchangeability:**
-   - A backup JSON exported from iOS **must** import flawlessly into Android and Web, and vice versa. The format is specified in `docs/data-formats.md` ("BrewLog backup").
+   - A backup JSON exported from iOS **must** import flawlessly into Android and Web, and vice versa. The format is specified in `docs/data-formats.md` ("BrewCurve backup").
    - Any model field added to one platform must have a safe default on the other platforms so older backups never crash newer app versions.
 4. **Mandatory Pre-Compilation Testing:**
    - Always write and run unit tests and linters **before** compiling binaries or finalizing tasks.
@@ -183,7 +183,7 @@ JAVA_HOME=/home/proelio/.local/share/jdk-17 ./scripts/build-apk.sh
 
 ## 5. How to Update Both Platforms Simultaneously ("Double-Barreled Protocol")
 
-When adding a brand-new feature to BrewLog across both platforms at once:
+When adding a brand-new feature to BrewCurve across both platforms at once:
 
 ```
                   Simultaneous Multi-Platform Protocol

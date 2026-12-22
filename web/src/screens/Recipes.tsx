@@ -240,7 +240,7 @@ export function RecipeEditor({ recipeId, duplicate }: { recipeId: string; duplic
             const lastTarget = [...draft.steps].reverse().find((s) => isPour(s.kind))?.target ?? 0
             set({ steps: [...draft.steps, { kind: 'pour', time: (last?.time ?? -30) + 30, target: Math.min(lastTarget + 50, draft.water) }] })
           }}><Plus size={16} />Add step</button>
-          <div className="small muted">Pour targets are cumulative scale weights. BrewLog pings a little before each target and chimes when each step starts.</div>
+          <div className="small muted">Pour targets are cumulative scale weights. BrewCurve pings a little before each target and chimes when each step starts.</div>
         </Card>
         <SectionHeader title="How it should taste" />
         <Card>

@@ -172,7 +172,7 @@ fun GearScreen(nav: NavHostController) {
                     HorizontalDivider(Modifier.padding(vertical = 6.dp))
                     LinkRow("Add custom gear", Icons.Filled.AddCircleOutline) { nav.navigate(Routes.equipment(Routes.NEW)) }
                 }
-                Text("Your grinder's scale (clicks, numbers, dial) lets BrewLog suggest exact grind changes. Filter flow speed and roast " +
+                Text("Your grinder's scale (clicks, numbers, dial) lets BrewCurve suggest exact grind changes. Filter flow speed and roast " +
                     "suitability are used in the analysis. Long-press an item to delete it.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(4.dp))
@@ -320,7 +320,7 @@ fun EquipmentEditorScreen(nav: NavHostController, itemId: String) {
             when (type) {
                 EquipmentType.BREWER -> item {
                     if (existing?.method == BrewMethod.ESPRESSO) {
-                        // An espresso machine has no pour-over method to pick; what matters is how BrewLog reaches it.
+                        // An espresso machine has no pour-over method to pick; what matters is how BrewCurve reaches it.
                         EspressoMachineSettingsCard()
                     } else {
                         SectionHeader("Brewer")
@@ -376,7 +376,7 @@ fun EquipmentEditorScreen(nav: NavHostController, itemId: String) {
                         }
                         Text("Starting point and µm per step calibrate the grind converter and show recipe grind sizes on this grinder.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Example: with a typical adjustment of 2, BrewLog suggests going from 24 to 22 clicks when your brew tastes sour and ran fast.",
+                        Text("Example: with a typical adjustment of 2, BrewCurve suggests going from 24 to 22 clicks when your brew tastes sour and ran fast.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
@@ -680,7 +680,7 @@ fun SettingsScreen(nav: NavHostController) {
                         }
                         is com.brewlog.app.data.AppUpdater.UpdateState.UpToDate -> {
                             Spacer(Modifier.height(8.dp))
-                            Text("BrewLog is up to date.", style = MaterialTheme.typography.bodySmall, color = GoodGreen)
+                            Text("BrewCurve is up to date.", style = MaterialTheme.typography.bodySmall, color = GoodGreen)
                         }
                         is com.brewlog.app.data.AppUpdater.UpdateState.Available -> {
                             Spacer(Modifier.height(10.dp))
@@ -722,7 +722,7 @@ fun SettingsScreen(nav: NavHostController) {
 
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "BrewLog has no accounts or ads. Network access is used exclusively for online recipes and app update checks. All brew data stays on this device.",
+                        "BrewCurve has no accounts or ads. Network access is used exclusively for online recipes and app update checks. All brew data stays on this device.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

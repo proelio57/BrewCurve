@@ -143,7 +143,7 @@ export class Repository {
   // Backup
 
   /**
-   * Everything as one JSON document, the BrewLog backup format shared by iOS, Android and web (docs/data-formats.md):
+   * Everything as one JSON document, the BrewCurve backup format shared by iOS, Android and web (docs/data-formats.md):
    * `{ app: "BrewLog", format: 1, exportedAt, data, samples: {brewId: [[t, w], …]}, machine: {brewId: [{t, p, c, f}, …]} }`.
    */
   async exportBackup(): Promise<string> {
@@ -157,11 +157,11 @@ export class Repository {
     for (const key of await dbKeys(MACHINE_PREFIX)) {
       machine[key.slice(MACHINE_PREFIX.length)] = parseMachineSamples(await dbGet(key))
     }
-    return JSON.stringify({ app: 'BrewLog', format: 1, exportedAt: new Date().toISOString(), data: this.data.get(), samples, machine })
+    return JSON.stringify({ app: 'BrewCurve', format: 1, exportedAt: new Date().toISOString(), data: this.data.get(), samples, machine })
   }
 
   /**
-   * Applies an imported file. BrewLog backups are merged: what isn't there yet (by id) is added, nothing is replaced.
+   * Applies an imported file. BrewCurve backups are merged: what isn't there yet (by id) is added, nothing is replaced.
    * The file is untrusted: everything is parsed, validated and limited.
    */
   async applyImport(parsed: ParsedImport, presetIds: Set<string>): Promise<ImportSummary> {
@@ -180,7 +180,7 @@ export class Repository {
       return result.summary
     }
     const raw = parsed.backup as { app?: unknown; data?: unknown; samples?: unknown; machine?: unknown }
-    const incoming = parseAppData(raw.app === 'BrewLog' ? raw.data : raw)
+    const incoming = parseAppData(raw.app === 'BrewCurve' ? raw.data : raw)
     const result = mergeAppData(current, incoming, presetIds)
     const store = async (prefix: string, map: unknown, parse: (v: unknown) => unknown[]) => {
       if (typeof map !== 'object' || map === null) return

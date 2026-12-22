@@ -39,7 +39,7 @@ export function Journal() {
             onSelect={(id) => setTab(id as 'journal' | 'stats')}
           />
         }
-        actions={<ImportButton className="icon-btn" label="Import a Beanconqueror or BrewLog backup" />}
+        actions={<ImportButton className="icon-btn" label="Import a Beanconqueror or BrewCurve backup" />}
       />
       <div className="content">
         {tab === 'stats' ? (

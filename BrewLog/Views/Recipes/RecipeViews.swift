@@ -48,7 +48,7 @@ struct RecipeListView: View {
                         let custom = saved.compactMap(\.recipe)
                         if !custom.isEmpty {
                             ShareLink(item: RecipeExport(recipes: custom),
-                                      preview: SharePreview("My BrewLog recipes")) {
+                                      preview: SharePreview("My BrewCurve recipes")) {
                                 Label("Share my recipes", systemImage: "square.and.arrow.up")
                             }
                         }
@@ -131,7 +131,7 @@ struct RecipePickerView: View {
     @State private var appeared = false
     @Environment(MachineManager.self) private var machine
     @Environment(\.modelContext) private var context
-    /// Espresso with a GaggiMate: a BrewLog recipe was chosen, ask whether to send it to the machine.
+    /// Espresso with a GaggiMate: a BrewCurve recipe was chosen, ask whether to send it to the machine.
     @State private var deletingProfile: MachineProfileSummary?
     @State private var detailRecipe: Recipe?
 
@@ -205,7 +205,7 @@ struct RecipePickerView: View {
             }
             Button("Cancel", role: .cancel) { deletingProfile = nil }
         } message: {
-            Text("The profile is removed from the machine. Recipes in BrewLog stay.")
+            Text("The profile is removed from the machine. Recipes in BrewCurve stay.")
         }
         .navigationTitle("Choose recipe")
         .navigationBarTitleDisplayMode(.inline)
@@ -536,7 +536,7 @@ struct RecipeEditorView: View {
             } header: {
                 Text("Steps")
             } footer: {
-                Text("Pour targets are cumulative scale weights. BrewLog pings a little before each target and chimes when each step starts.")
+                Text("Pour targets are cumulative scale weights. BrewCurve pings a little before each target and chimes when each step starts.")
             }
             Section("How it should taste") {
                 TextField("Taste description", text: $draft.tasteNotes, axis: .vertical).lineLimit(2...5)

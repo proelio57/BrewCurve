@@ -77,7 +77,7 @@ final class AppTour {
                                   text: "Temperature, pressure and mode, live from the machine. Flush and nudge the temperature here. Tap the gear to connect it."))
         } else {
             steps.append(TourStep(anchor: "brew.scaleCard", title: "Connect the scale",
-                                  text: "Tap here to connect your Bluetooth scale. Without one, BrewLog runs as a timer."))
+                                  text: "Tap here to connect your Bluetooth scale. Without one, BrewCurve runs as a timer."))
         }
         steps += [
             TourStep(anchor: "brew.recipe", title: "Pick a recipe",
@@ -86,8 +86,8 @@ final class AppTour {
                      text: espresso ? "Set the dose; the yield follows the recipe's ratio."
                                     : "Set the coffee; the water and every pour scale with it."),
             TourStep(anchor: "brew.start", title: espresso ? "Pull the shot" : "Start brewing",
-                     text: espresso ? "Tap Pull shot and start the machine. BrewLog weighs the shot and stops it at the yield."
-                                    : "Put the brewer on the scale and tap Start. BrewLog shows every pour, pings at the target and counts down to the next one."),
+                     text: espresso ? "Tap Pull shot and start the machine. BrewCurve weighs the shot and stops it at the yield."
+                                    : "Put the brewer on the scale and tap Start. BrewCurve shows every pour, pings at the target and counts down to the next one."),
             TourStep(anchor: nil, title: "After every brew",
                      text: "Rate how it tasted and get a tip for next time, like “grind 2 clicks finer”. Every brew lands in the Journal, your bags in Beans, your gear and backups in Gear."),
         ]

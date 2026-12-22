@@ -528,7 +528,7 @@ fun BeanEditorScreen(nav: NavHostController, beanId: String) {
 }
 
 /**
- * Photo of the bag and label scan: system camera app or photo picker, so BrewLog needs no camera or storage
+ * Photo of the bag and label scan: system camera app or photo picker, so BrewCurve needs no camera or storage
  * permission. The label text is read with Tesseract on the phone, nothing is uploaded.
  */
 @Composable

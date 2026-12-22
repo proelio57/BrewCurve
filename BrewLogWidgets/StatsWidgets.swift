@@ -89,7 +89,7 @@ private struct StatsWidgetView: View {
                     .font(.caption).lineLimit(1)
             } else {
                 Text("Coffee stats").font(.headline)
-                Text("Open BrewLog once, then brew.").font(.caption).lineLimit(2)
+                Text("Open BrewCurve once, then brew.").font(.caption).lineLimit(2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -112,7 +112,7 @@ private struct StatsWidgetView: View {
                         .compactMap { $0 }.joined(separator: " · "))
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             } else {
-                Text("Open BrewLog once to see your stats here.").font(.caption).foregroundStyle(.secondary)
+                Text("Open BrewCurve once to see your stats here.").font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
         }
@@ -121,7 +121,7 @@ private struct StatsWidgetView: View {
 
     private var large: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("BrewLog", systemImage: "cup.and.saucer.fill")
+            Label("BrewCurve", systemImage: "cup.and.saucer.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(accent)
             if let stats {
@@ -140,7 +140,7 @@ private struct StatsWidgetView: View {
                     }
                 }
             } else {
-                Text("Open BrewLog once to see your stats here.").font(.subheadline).foregroundStyle(.secondary)
+                Text("Open BrewCurve once to see your stats here.").font(.subheadline).foregroundStyle(.secondary)
             }
             if let bean = entry.snapshot?.bean {
                 Divider()

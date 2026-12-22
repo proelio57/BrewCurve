@@ -282,7 +282,7 @@ function Suggestions({ brew, analysis }: { brew: Brew; analysis: BrewAnalysis })
         )}
         {next != null && brew.grinderSpec && brew.feedback.length > 0 && (
           <div className="row small accent" style={{ gap: 6 }}>
-            <Sparkles size={16} />Next time BrewLog will pre-fill {formatGrind(brew.grinderSpec, next)} for {brew.beanId ? 'this bean' : 'this recipe'}.
+            <Sparkles size={16} />Next time BrewCurve will pre-fill {formatGrind(brew.grinderSpec, next)} for {brew.beanId ? 'this bean' : 'this recipe'}.
           </div>
         )}
       </Card>

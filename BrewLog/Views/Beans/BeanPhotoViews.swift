@@ -275,7 +275,7 @@ struct BeanPhotoSection: View {
         }
     }
 
-    private static let cameraDenied = "BrewLog may not use the camera. Allow it in Settings → BrewLog → Camera, or choose a photo instead."
+    private static let cameraDenied = "BrewCurve may not use the camera. Allow it in Settings → BrewCurve → Camera, or choose a photo instead."
 
     private func openCamera() {
         guard CameraPicker.isAvailable, !showCamera else { return }

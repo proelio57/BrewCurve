@@ -222,7 +222,7 @@ struct OnboardingView: View {
                 .frame(width: 112, height: 112)
                 .accessibilityHidden(true)
             VStack(spacing: 8) {
-                Text("Welcome to BrewLog").font(.largeTitle.bold())
+                Text("Welcome to BrewCurve").font(.largeTitle.bold())
                 Text("Brew better pour-overs with live guidance from your scale and simple tips after every cup.")
                     .font(.body)
                     .foregroundStyle(.secondary)
@@ -292,7 +292,7 @@ struct OnboardingView: View {
     private var goalsStep: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                header("What do you want to brew?", "Pick one or both. BrewLog sets up the Brew tab and the next questions for it.")
+                header("What do you want to brew?", "Pick one or both. BrewCurve sets up the Brew tab and the next questions for it.")
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                     SelectableTile(title: "Pour-over", subtitle: "V60, Switch, flat bottom: guided pours with the scale",
                                    symbol: "drop.fill", isSelected: brewsPourOver) {
@@ -374,7 +374,7 @@ struct OnboardingView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header("Connect your espresso machine",
-                       "BrewLog can record pressure, temperature and the shot from these machines. Yours isn't listed? Skip: the scale times the shot.")
+                       "BrewCurve can record pressure, temperature and the shot from these machines. Yours isn't listed? Skip: the scale times the shot.")
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                     ForEach(MachineKind.connectable + [.demo, .none]) { kind in
                         SelectableTile(title: kind == .none ? "Not connected" : kind.displayName,
@@ -500,7 +500,7 @@ struct OnboardingView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header("Which filter papers do you use?",
-                       "Paper flow speed changes drawdown time, so BrewLog uses it in your tips.")
+                       "Paper flow speed changes drawdown time, so BrewCurve uses it in your tips.")
                 if !shapes.isEmpty { SectionHeader(title: "Fits your brewer") }
                 filterGrid(matching)
                 if !others.isEmpty {
@@ -562,7 +562,7 @@ struct OnboardingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header("Which grinder do you use?",
-                       "BrewLog learns your grinder's scale, so tips can say exactly how many clicks to change.")
+                       "BrewCurve learns your grinder's scale, so tips can say exactly how many clicks to change.")
                 VStack(spacing: 0) {
                     ForEach(grinderPresets) { preset in
                         grinderRow(name: preset.name, detail: preset.grinder.map(grinderDetail) ?? "", key: preset.name)
@@ -646,7 +646,7 @@ struct OnboardingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header("Got a bag of beans open?",
-                       "Optional. Roast level and roast date help BrewLog explain sour or flat cups. You can also add beans after a brew.")
+                       "Optional. Roast level and roast date help BrewCurve explain sour or flat cups. You can also add beans after a brew.")
                 Card {
                     VStack(alignment: .leading, spacing: 14) {
                         TextField("Coffee name, e.g. Ethiopia Guji", text: $beanName)
@@ -687,13 +687,13 @@ struct OnboardingView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header("Connect your scale",
-                       "BrewLog works with Bluetooth scales (BOOKOO Themis Mini, Timemore Black Mirror Dot, Decent Scale). Switch it on and tap below. No scale? The timer works on its own.")
+                       "BrewCurve works with Bluetooth scales (BOOKOO Themis Mini, Timemore Black Mirror Dot, Decent Scale). Switch it on and tap below. No scale? The timer works on its own.")
                 ScaleStatusCard()
                 Card {
                     Toggle(isOn: $scale.isDemo) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Demo scale").font(.body.weight(.medium))
-                            Text("Simulated pours to try BrewLog without a scale").font(.caption).foregroundStyle(.secondary)
+                            Text("Simulated pours to try BrewCurve without a scale").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }

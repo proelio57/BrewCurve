@@ -422,7 +422,7 @@ private fun SuggestionsCard(brew: Brew, analysis: BrewAnalysis) {
         Text(analysis.headline, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         if (brew.feedback.isEmpty()) {
             Spacer(Modifier.height(6.dp))
-            Text("Choose how it tasted above. BrewLog compares your taste with the pour data and suggests what to change.",
+            Text("Choose how it tasted above. BrewCurve compares your taste with the pour data and suggests what to change.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val visible = if (showAll) analysis.suggestions else analysis.suggestions.take(3)
@@ -457,7 +457,7 @@ private fun SuggestionsCard(brew: Brew, analysis: BrewAnalysis) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.AutoAwesome, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(6.dp))
-                Text("Next time BrewLog will pre-fill ${spec.format(next)} for ${if (brew.beanId == null) "this recipe" else "this bean"}.",
+                Text("Next time BrewCurve will pre-fill ${spec.format(next)} for ${if (brew.beanId == null) "this recipe" else "this bean"}.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
         }

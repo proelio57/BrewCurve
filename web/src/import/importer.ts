@@ -10,7 +10,7 @@ import { GaggiMateProfileImport } from '../machine/gaggimateProfileImport'
 import { decodeRecipes } from './recipeFile'
 import { isZip } from './zip'
 
-// Port of DataImporter.swift: one "Import" for recipe files, Beanconqueror backups and BrewLog backups.
+// Port of DataImporter.swift: one "Import" for recipe files, Beanconqueror backups and BrewCurve backups.
 // The file type is detected from the contents. Pure functions on AppData, so they're easy to test.
 
 export interface ImportSummary {
@@ -68,7 +68,7 @@ export async function parseImport(bytes: Uint8Array): Promise<ParsedImport> {
     return { kind: 'recipes', recipes: GaggiMateProfileImport.recipes(value) }
   }
   // BrewLog backup: {app: "BrewLog", data, samples} or the bare app data (older Android exports).
-  if (isObj(value) && (value.app === 'BrewLog' || Array.isArray(value.brews) || Array.isArray(value.beans))) {
+  if (isObj(value) && (value.app === 'BrewCurve' || Array.isArray(value.brews) || Array.isArray(value.beans))) {
     return { kind: 'brewlog', backup: value }
   }
   return { kind: 'recipes', recipes: decodeRecipes(value) }
@@ -203,7 +203,7 @@ export function importBeanconqueror(data: AppData, backup: BeanconquerorBackup, 
   return { data: { ...data, equipment, beans, brews }, summary }
 }
 
-/** Merges a BrewLog backup: adds what isn't there yet (by id), keeps everything that is. */
+/** Merges a BrewCurve backup: adds what isn't there yet (by id), keeps everything that is. */
 export function mergeAppData(data: AppData, incoming: AppData, presetIds: Set<string>): { data: AppData; summary: ImportSummary; newBrewIds: Set<string> } {
   const summary = emptySummary()
   const has = <T extends { id: string }>(list: T[]) => new Set(list.map((x) => x.id))

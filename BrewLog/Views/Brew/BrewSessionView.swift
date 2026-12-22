@@ -330,10 +330,10 @@ struct BrewSessionView: View {
     private var preparingHint: String {
         if session.isEspresso {
             if session.appStopsShot {
-                return "Press Ready to tare. BrewLog follows the machine and stops the shot at \(session.recipe.water.grams)."
+                return "Press Ready to tare. BrewCurve follows the machine and stops the shot at \(session.recipe.water.grams)."
             }
             if session.followsMachine {
-                return "Press Ready to tare. BrewLog follows the machine: the timer starts and stops with the pump."
+                return "Press Ready to tare. BrewCurve follows the machine: the timer starts and stops with the pump."
             }
             return session.usesScale ? "Press Ready to tare, then start the shot. The timer starts with the first drops or when you tap Start."
                                      : "No scale connected. Press Ready, then tap Start when you start the shot."

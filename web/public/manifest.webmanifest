@@ -1,6 +1,6 @@
 {
-  "name": "BrewLog",
-  "short_name": "BrewLog",
+  "name": "BrewCurve",
+  "short_name": "BrewCurve",
   "description": "Pour-over brewing companion with live scale guidance and taste feedback.",
   "start_url": "./",
   "scope": "./",

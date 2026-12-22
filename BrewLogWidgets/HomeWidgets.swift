@@ -91,7 +91,7 @@ private struct StatusWidgetView: View {
             } else if let brew = snapshot?.lastBrew {
                 Label("\(brew.recipeName) · \(brew.date.formatted(.relative(presentation: .named)))", systemImage: "drop.fill")
             } else {
-                Label("BrewLog", systemImage: "drop.fill")
+                Label("BrewCurve", systemImage: "drop.fill")
             }
         }
     }
@@ -132,7 +132,7 @@ private struct StatusWidgetView: View {
                     .lineLimit(1)
             }
             if snapshot?.bean == nil && snapshot?.lastBrew == nil {
-                Text("BrewLog").font(.headline)
+                Text("BrewCurve").font(.headline)
                 Text("Open the app once to see your beans here.").font(.caption).lineLimit(2)
             }
         }
@@ -143,13 +143,13 @@ private struct StatusWidgetView: View {
 
     private var small: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label("BrewLog", systemImage: "drop.fill")
+            Label("BrewCurve", systemImage: "drop.fill")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(accent)
             if let bean = snapshot?.bean {
                 beanBlock(bean)
             } else if snapshot == nil {
-                Text("Open BrewLog once to see your beans and last brew here.")
+                Text("Open BrewCurve once to see your beans and last brew here.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

@@ -541,7 +541,7 @@ fun RecipeEditorScreen(nav: NavHostController, recipeId: String, duplicate: Bool
                         },
                         enabled = steps.size < 30,
                     ) { Text("Add step") }
-                    Text("Pour targets are cumulative scale weights. BrewLog pings a little before each target and chimes when each step starts.",
+                    Text("Pour targets are cumulative scale weights. BrewCurve pings a little before each target and chimes when each step starts.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

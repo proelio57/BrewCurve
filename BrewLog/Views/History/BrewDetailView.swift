@@ -271,7 +271,7 @@ struct BrewDetailView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(analysis.headline).font(.headline)
                     if brew.feedback.isEmpty {
-                        Text("Choose how it tasted above. BrewLog compares your taste with the pour data and suggests what to change.")
+                        Text("Choose how it tasted above. BrewCurve compares your taste with the pour data and suggests what to change.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                     let visible = showAllSuggestions ? analysis.suggestions : Array(analysis.suggestions.prefix(3))
@@ -286,7 +286,7 @@ struct BrewDetailView: View {
                         .font(.subheadline.weight(.semibold))
                     }
                     if let next = analysis.suggestedGrind, let spec = brew.grinderSpec, !brew.feedback.isEmpty {
-                        Label("Next time BrewLog will pre-fill \(spec.format(next)) for \(brew.bean == nil ? "this recipe" : "this bean").",
+                        Label("Next time BrewCurve will pre-fill \(spec.format(next)) for \(brew.bean == nil ? "this recipe" : "this bean").",
                               systemImage: "wand.and.stars")
                             .font(.caption)
                             .foregroundStyle(Color.accentColor)
