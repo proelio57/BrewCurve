@@ -65,6 +65,7 @@ export function BrewSetupScreen() {
   const startBrew = () => {
     const config = {
       recipe,
+      recipeDose: s.recipe.dose,
       dose: s.dose,
       waterTemp: s.waterTemp,
       beanId: bean?.id ?? null,

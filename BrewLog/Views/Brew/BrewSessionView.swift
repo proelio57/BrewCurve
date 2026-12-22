@@ -106,7 +106,7 @@ struct BrewSessionView: View {
             } else {
                 // Waiting for the first pour everything is prepared: only the plan matters then.
                 if session.isEspresso || session.phase != .armed { preparationCard }
-                RecipePlan(steps: session.recipe.steps)
+                RecipePlan(steps: session.recipe.steps, dose: session.recipe.dose, recipeDose: config.recipeDose)
             }
             if session.stopRequested && session.phase == .brewing { StopNowBanner() }
             controls
@@ -305,7 +305,7 @@ struct BrewSessionView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(armedTitle).font(.title3.bold())
                         if let first = session.recipe.steps.first {
-                            Text(first.headline + (first.note.map { ". \($0)" } ?? ""))
+                            Text(first.headline)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
@@ -318,7 +318,7 @@ struct BrewSessionView: View {
                 }
             }
         case .brewing, .finished:
-            ActiveStepCard(session: session)
+            ActiveStepCard(session: session, recipeDose: config.recipeDose)
         }
     }
 
@@ -630,10 +630,59 @@ private struct DoseCard: View {
     }
 }
 
+// MARK: - Recipe text
+
+/// Whether today's amounts differ from the ones the recipe (and its notes) was written with.
+enum RecipeAdjustment {
+    static func isAdjusted(dose: Double, recipeDose: Double) -> Bool {
+        recipeDose > 0 && abs(dose - recipeDose) > 0.05
+    }
+}
+
+/// Under the instruction: its amount follows today's dose.
+private struct AdjustedBadge: View {
+    let dose: Double
+
+    var body: some View {
+        Label("Adjusted to your \(dose.grams1)", systemImage: "slider.horizontal.3")
+            .font(.caption2.weight(.bold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(Color.accentColor)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Color.accentColor.opacity(0.16), in: Capsule())
+    }
+}
+
+/// The recipe's own words, set apart as a quote so they aren't mistaken for the instruction.
+private struct RecipeNote: View {
+    let text: String
+    let dose: Double
+    let recipeDose: Double
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Capsule().fill(Color.secondary.opacity(0.35)).frame(width: 2)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
+                Text(text).font(.footnote).italic().foregroundStyle(.secondary).lineLimit(3)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var title: String {
+        RecipeAdjustment.isAdjusted(dose: dose, recipeDose: recipeDose) ? "Recipe text, for \(recipeDose.grams1)" : "Recipe text"
+    }
+}
+
 // MARK: - Active step card
 
 private struct ActiveStepCard: View {
     let session: BrewSession
+    let recipeDose: Double
 
     var body: some View {
         let recipe = session.recipe
@@ -657,7 +706,11 @@ private struct ActiveStepCard: View {
                     }
                     if let current {
                         Label(current.headline, systemImage: current.kind.symbol)
-                            .font(.title3.bold())
+                            .font(.title2.bold())
+                            .minimumScaleFactor(0.8)
+                        if RecipeAdjustment.isAdjusted(dose: recipe.dose, recipeDose: recipeDose), current.kind.isPour {
+                            AdjustedBadge(dose: recipe.dose)
+                        }
                         if let valve = current.valve {
                             Text(valve == .open ? "Valve open" : "Valve closed")
                                 .font(.caption.weight(.bold))
@@ -665,7 +718,7 @@ private struct ActiveStepCard: View {
                                 .background((valve == .open ? Color.green : Color.orange).opacity(0.18), in: Capsule())
                         }
                         if let note = current.note {
-                            Text(note).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                            RecipeNote(text: note, dose: recipe.dose, recipeDose: recipeDose)
                         }
                     }
                     if session.usesScale, let target = session.activeTarget {
@@ -794,9 +847,26 @@ private struct CountdownRing: View {
 /// that is left on the screen; a long recipe scrolls inside the card.
 private struct RecipePlan: View {
     let steps: [RecipeStep]
+    let dose: Double
+    let recipeDose: Double
     private static let padding: CGFloat = 8
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if RecipeAdjustment.isAdjusted(dose: dose, recipeDose: recipeDose) {
+                Label("Amounts adjusted to your \(dose.grams1). Notes in italics are the recipe's text for \(recipeDose.grams1).",
+                      systemImage: "slider.horizontal.3")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .padding(.horizontal, 4)
+            }
+            rows
+        }
+    }
+
+    private var rows: some View {
         GeometryReader { proxy in
             let row = max((proxy.size.height - 2 * Self.padding) / CGFloat(max(steps.count, 1)), 46)
             // Hardly any room (small phone, espresso with its checklist): better nothing than half a row.
@@ -838,7 +908,7 @@ private struct RecipePlan: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(step.headline).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                 if tall, let note = step.note {
-                    Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    Text(note).font(.caption).italic().foregroundStyle(.secondary).lineLimit(2)
                 }
             }
             Spacer(minLength: 8)

@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -214,7 +215,7 @@ fun LiveBrewScreen(nav: NavHostController) {
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(snapshot.phase, snapshot.elapsed.toLong(), snapshot.currentStepIndex) {
         if (snapshot.phase == BrewPhase.BREWING) {
-            com.brewlog.app.brewing.BrewNotificationManager.show(context, config, snapshot)
+            com.brewlog.app.brewing.BrewNotificationManager.show(context, session.recipe, snapshot)
         } else {
             com.brewlog.app.brewing.BrewNotificationManager.dismiss(context)
         }
@@ -265,7 +266,7 @@ fun LiveBrewScreen(nav: NavHostController) {
             BrewPhase.DOSING -> DoseCard(snapshot.weight, session.plannedDose, snapshot.doseStatus, intoBrewer = !session.isEspresso)
             BrewPhase.PREPARING -> PreparingCard(snapshot.usesScale, session)
             BrewPhase.ARMED -> ArmedCard(snapshot, session.recipe.steps.firstOrNull(), session)
-            else -> ActiveStepCard(snapshot, session)
+            else -> ActiveStepCard(snapshot, session, config.recipeDose)
         }
         if (snapshot.phase == BrewPhase.BREWING || snapshot.phase == BrewPhase.FINISHED) {
             // The charts take the room that is left, so the screen never runs past its edges.
@@ -283,7 +284,7 @@ fun LiveBrewScreen(nav: NavHostController) {
             if (session.isEspresso || snapshot.phase != BrewPhase.ARMED) {
                 PreparationList(config, session.recipe, snapshot.weighedDose ?: config.dose)
             }
-            RecipePlan(session.recipe.steps, Modifier.weight(1f))
+            RecipePlan(session.recipe.steps, session.recipe.dose, config.recipeDose, Modifier.weight(1f))
         }
         Controls(
             snapshot,
@@ -816,7 +817,7 @@ private fun ArmedCard(snapshot: BrewSnapshot, first: RecipeStep?, session: BrewS
                 }
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 if (first != null) {
-                    Text(first.headline + (first.note?.let { ". $it" } ?: ""), style = MaterialTheme.typography.bodyMedium,
+                    Text(first.headline, style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (snapshot.usesScale) {
@@ -834,7 +835,7 @@ private fun ArmedCard(snapshot: BrewSnapshot, first: RecipeStep?, session: BrewS
 }
 
 @Composable
-private fun ActiveStepCard(snapshot: BrewSnapshot, session: BrewSession) {
+private fun ActiveStepCard(snapshot: BrewSnapshot, session: BrewSession, recipeDose: Double) {
     val recipe = session.recipe
     // In the seconds before the next pour the scale already tracks its target,
     // so the instruction shows that pour too instead of the finished one.
@@ -869,7 +870,8 @@ private fun ActiveStepCard(snapshot: BrewSnapshot, session: BrewSession) {
                                 modifier = Modifier.clip(RoundedCornerShape(50)).background((if (open) GoodGreen else WarnOrange).copy(alpha = 0.18f))
                                     .padding(horizontal = 8.dp, vertical = 3.dp))
                         }
-                        current.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3) }
+                        if (isAdjusted(session.recipe.dose, recipeDose) && current.kind.isPour) AdjustedBadge(session.recipe.dose)
+                        current.note?.let { RecipeNote(it, session.recipe.dose, recipeDose) }
                     }
                     val target = snapshot.activeTarget
                     if (snapshot.usesScale && target != null) {
@@ -976,7 +978,48 @@ private fun PreparationList(config: BrewConfig, recipe: com.brewlog.app.domain.R
  * is left on the screen; a long recipe scrolls inside the card.
  */
 @Composable
-private fun RecipePlan(steps: List<RecipeStep>, modifier: Modifier = Modifier) {
+private fun RecipePlan(steps: List<RecipeStep>, dose: Double, recipeDose: Double, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (isAdjusted(dose, recipeDose)) {
+            Text("Amounts adjusted to your ${dose.grams1()}. Notes in italics are the recipe's text for ${recipeDose.grams1()}.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp))
+        }
+        PlanRows(steps, Modifier.weight(1f))
+    }
+}
+
+/** Whether today's amounts differ from the ones the recipe (and its notes) was written with. */
+private fun isAdjusted(dose: Double, recipeDose: Double) = recipeDose > 0 && kotlin.math.abs(dose - recipeDose) > 0.05
+
+/** Under the instruction: its amount follows today's dose. */
+@Composable
+private fun AdjustedBadge(dose: Double) {
+    Text("Adjusted to your ${dose.grams1()}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+            .padding(horizontal = 8.dp, vertical = 3.dp))
+}
+
+/** The recipe's own words, set apart as a quote so they aren't mistaken for the instruction. */
+@Composable
+private fun RecipeNote(text: String, dose: Double, recipeDose: Double) {
+    val bar = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+    Column(
+        Modifier.drawBehind {
+            drawLine(bar, androidx.compose.ui.geometry.Offset(1.dp.toPx(), 0f), androidx.compose.ui.geometry.Offset(1.dp.toPx(), size.height),
+                strokeWidth = 2.dp.toPx())
+        }.padding(start = 10.dp),
+    ) {
+        Text(if (isAdjusted(dose, recipeDose)) "Recipe text, for ${recipeDose.grams1()}" else "Recipe text",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+        Text(text, style = MaterialTheme.typography.bodySmall, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
+    }
+}
+
+@Composable
+private fun PlanRows(steps: List<RecipeStep>, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         // Hardly any room (small phone, espresso with its checklist): better nothing than half a row.
         if (maxHeight < 60.dp || steps.isEmpty()) return@BoxWithConstraints
@@ -1006,7 +1049,7 @@ private fun RecipePlan(steps: List<RecipeStep>, modifier: Modifier = Modifier) {
                         Text(step.headline, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         val note = step.effectiveNote
                         if (note != null && row >= 62.dp) {
-                            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            Text(note, style = MaterialTheme.typography.bodySmall, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                     }

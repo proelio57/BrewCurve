@@ -319,6 +319,15 @@ enum class AccentChoice(val raw: String, val title: String, val light: Long, val
     }
 }
 
+/** How the brew cues sound (Settings → Sound & haptics). */
+enum class SoundTheme(val raw: String, val title: String) {
+    CHIME("chime", "Chime"),
+    MARIMBA("marimba", "Marimba"),
+    BOWL("bowl", "Singing bowl"),
+    SOFT("soft", "Soft"),
+    DIGITAL("digital", "Digital"),
+}
+
 data class AppSettings(
     val autoStartThreshold: Double = 1.5,
     val pingLeadMode: PingLeadMode = PingLeadMode.AUTO,
@@ -327,6 +336,7 @@ data class AppSettings(
     val soundEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val soundVolume: Double = 0.8,
+    val soundTheme: SoundTheme = SoundTheme.CHIME,
     val silentModeSound: Boolean = true,
     val countdownTicks: Boolean = false,
     /** With a scale, a brew starts by weighing the beans (can be skipped). */

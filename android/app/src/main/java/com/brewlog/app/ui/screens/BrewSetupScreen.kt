@@ -172,6 +172,7 @@ fun BrewSetupScreen(nav: NavHostController) {
             grindValue = if (selectedGrinder == null) null else setup.grindValue,
             grindText = setup.grindText,
             water = waters.firstOrNull { it.id == setup.waterId },
+            recipeDose = setup.recipe.dose,
         )
         container.activeBrew = config to BrewSession(
             config.recipe, container.scale, { container.settings.current }, container::cue,

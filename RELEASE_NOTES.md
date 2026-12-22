@@ -8,6 +8,10 @@ iOS
 • Best cup: the curve of your best rated brew with the same recipe and beans (4 stars or more) is drawn next to the live one, and in the review
 • Quick weigh: keep the coffee as the dose and see the live ratio while pouring; the buttons moved to the bottom
 • Bigger Tare buttons on the Brew tab, in the scale sheet and when weighing milk
+• While brewing, the instruction and the recipe's own text are clearly apart: the amount to pour is marked as adjusted to your dose, the text below as written for the recipe's dose
+• Five sounds to choose from: Chime, Marimba, Singing bowl, Soft and Digital (Settings)
+• Live Activity redesigned in your accent color: weight against target, "Stop pouring", step count, the next step with countdown, and the ratio at the end
+• Voice prompts no longer read out the old amount from the recipe text after the right one
 
 Android
 • Live brew: Tare, Skip, Back and the other secondary actions are big buttons now, easy to hit with wet hands
@@ -15,7 +19,12 @@ Android
 • Best cup: the curve of your best rated brew with the same recipe and beans (4 stars or more) is drawn next to the live one, and in the review
 • Quick weigh: keep the coffee as the dose and see the live ratio while pouring; the buttons moved to the bottom
 • Bigger Tare buttons on the Brew tab and in the scale sheet
+• While brewing, the instruction and the recipe's own text are clearly apart: the amount to pour is marked as adjusted to your dose, the text below as written for the recipe's dose
+• Five sounds to choose from: Chime, Marimba, Singing bowl, Soft and Digital (Settings)
+• Voice prompts and the brew notification no longer name amounts that do not match your dose
 
 Web
 • Live brew: Tare, Skip and the other secondary actions are big buttons now
 • Before the pour, the recipe's steps fill the free space as a list with times, targets and notes
+• While brewing, the instruction and the recipe's own text are clearly apart: the amount to pour is marked as adjusted to your dose, the text below as written for the recipe's dose
+• Five sounds to choose from: Chime, Marimba, Singing bowl, Soft and Digital (Settings)

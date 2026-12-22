@@ -44,6 +44,8 @@ data class BrewConfig(
     val grindValue: Double?,
     val grindText: String,
     val water: Equipment? = null,
+    /** The dose the recipe was written for; its notes still name those amounts. */
+    val recipeDose: Double = 0.0,
 )
 
 /** Simple manual dependency container, created once per process. */

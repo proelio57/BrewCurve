@@ -179,13 +179,13 @@ function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewS
             </span>
             <div>
               <div className="headline">{espresso ? (session.followsMachine ? 'Start the shot' : 'Ready for the shot') : snapshot.usesScale ? 'Start pouring' : 'Ready when you are'}</div>
-              {first && <div className="small muted">{stepHeadline(first)}{first.note ? `. ${first.note}` : ''}</div>}
+              {first && <div className="small muted">{stepHeadline(first)}</div>}
               {snapshot.usesScale && <div className="small accent" style={{ fontWeight: 600 }}>{snapshot.zeroConfirmed ? (session.followsMachine ? 'Timer starts with the pump' : 'Timer starts automatically') : 'Taring…'}</div>}
             </div>
           </div>
         </Card>
       )}
-      {(snapshot.phase === 'brewing' || snapshot.phase === 'finished') && <ActiveStep snapshot={snapshot} session={session} />}
+      {(snapshot.phase === 'brewing' || snapshot.phase === 'finished') && <ActiveStep snapshot={snapshot} session={session} recipeDose={config.recipeDose ?? 0} />}
 
       {snapshot.phase === 'brewing' || snapshot.phase === 'finished'
         ? <>
@@ -194,7 +194,7 @@ function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewS
         </>
         : <Preparation config={config} recipe={session.recipe} dose={snapshot.weighedDose ?? config.dose} />}
 
-      {!(snapshot.phase === 'brewing' || snapshot.phase === 'finished') ? <RecipePlan steps={session.recipe.steps} /> : <div className="steps-strip">
+      {!(snapshot.phase === 'brewing' || snapshot.phase === 'finished') ? <RecipePlan steps={session.recipe.steps} dose={session.recipe.dose} recipeDose={config.recipeDose ?? 0} /> : <div className="steps-strip">
         {session.recipe.steps.map((step, index) => {
           const brewing = snapshot.phase === 'brewing' || snapshot.phase === 'finished'
           const current = snapshot.currentStepIndex
@@ -214,24 +214,24 @@ function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewS
       </div>}
 
       {snapshot.phase === 'rinsing' && <>
-        <div className="tiles"><ActionTile title="Skip rinsing" icon={SkipForward} onClick={() => session.rinseDone()} /></div>
+        <div className="action-row"><ActionTile title="Skip rinsing" icon={SkipForward} onClick={() => session.rinseDone()} /></div>
         <button className="btn-primary" onClick={() => session.rinseDone()}><CircleCheck size={20} />Rinsed</button>
       </>}
       {snapshot.phase === 'dosing' && <>
-        <div className="tiles">
+        <div className="action-row">
           <ActionTile title="Tare" icon={ArrowDownToLine} tinted onClick={() => session.tareDose()} />
           <ActionTile title="Skip weighing" icon={SkipForward} onClick={() => session.skipDosing()} />
         </div>
         <button className="btn-primary" onClick={() => session.ready()}><CircleCheck size={20} />Ready</button>
       </>}
       {snapshot.phase === 'preparing' && session.canWeighBeans && snapshot.weighedDose == null && (
-        <div className="tiles"><ActionTile title="Weigh the beans" icon={Scale} onClick={() => session.weighBeans()} /></div>
+        <div className="action-row"><ActionTile title="Weigh the beans" icon={Scale} onClick={() => session.weighBeans()} /></div>
       )}
       {snapshot.phase === 'preparing' && <button className="btn-primary" onClick={() => session.ready()}><CircleCheck size={20} />Ready</button>}
       {snapshot.phase === 'armed' && (espresso
         ? <button className="btn-primary" onClick={() => session.startShot()}><Play size={20} />{session.followsMachine ? `Start shot on ${machine.displayName}` : 'Start shot'}</button>
         : snapshot.usesScale
-          ? <div className="tiles"><ActionTile title="Start timer manually" icon={Play} onClick={() => session.startManually()} /></div>
+          ? <div className="action-row"><ActionTile title="Start timer manually" icon={Play} onClick={() => session.startManually()} /></div>
           : <button className="btn-primary" onClick={() => session.startManually()}><Play size={20} />Start timer</button>)}
       {snapshot.phase === 'brewing' && (
         <button className="btn-primary green" onClick={() => finishRef.current()}><Square size={18} fill="#fff" />{espresso ? 'Stop · shot done' : 'Finish · drawdown done'}</button>
@@ -319,7 +319,7 @@ function ShotTile({ label, value, detail }: { label: string; value: string; deta
   )
 }
 
-function ActiveStep({ snapshot, session }: { snapshot: BrewSnapshot; session: BrewSession }) {
+function ActiveStep({ snapshot, session, recipeDose }: { snapshot: BrewSnapshot; session: BrewSession; recipeDose: number }) {
   const recipe = session.recipe
   const current: RecipeStep | null = snapshot.currentStepIndex != null ? recipe.steps[snapshot.currentStepIndex] : null
   const next: RecipeStep | null = snapshot.nextStepIndex != null ? recipe.steps[snapshot.nextStepIndex] : null
@@ -339,7 +339,13 @@ function ActiveStep({ snapshot, session }: { snapshot: BrewSnapshot; session: Br
                   {current.valve === 'open' ? 'Valve open' : 'Valve closed'}
                 </span>
               )}
-              {current.note && <div className="small muted">{current.note}</div>}
+              {isAdjusted(recipe.dose, recipeDose) && isPour(current.kind) && <span className="badge" style={{ alignSelf: 'flex-start' }}>Adjusted to your {grams1(recipe.dose)}</span>}
+              {current.note && (
+                <div className="recipe-note">
+                  <div className="tiny muted">{isAdjusted(recipe.dose, recipeDose) ? `Recipe text, for ${grams1(recipeDose)}` : 'Recipe text'}</div>
+                  <div className="small muted"><i>{current.note}</i></div>
+                </div>
+              )}
             </>
           )}
           {snapshot.usesScale && target != null && (
@@ -432,8 +438,12 @@ function DoseCard({ weight, dose, status }: { weight: number; dose: number; stat
 }
 
 /** The recipe's steps before the brew, one below the other; the rows share the height that is left on the screen. */
-function RecipePlan({ steps }: { steps: RecipeStep[] }) {
+function RecipePlan({ steps, dose, recipeDose }: { steps: RecipeStep[]; dose: number; recipeDose: number }) {
   return (
+    <>
+    {isAdjusted(dose, recipeDose) && (
+      <div className="small muted">Amounts adjusted to your {grams1(dose)}. Notes in italics are the recipe's text for {grams1(recipeDose)}.</div>
+    )}
     <div className="plan">
       {steps.map((step, index) => {
         const Icon = STEP_ICONS[step.kind]
@@ -442,14 +452,20 @@ function RecipePlan({ steps }: { steps: RecipeStep[] }) {
             <span className="plan-icon"><Icon size={18} /></span>
             <div className="grow">
               <div style={{ fontWeight: 600 }}>{stepHeadline(step)}</div>
-              {step.note && <div className="small muted">{step.note}</div>}
+              {step.note && <div className="small muted"><i>{step.note}</i></div>}
             </div>
             <span className="tnum muted" style={{ fontWeight: 600 }}>{mmss(step.time)}</span>
           </div>
         )
       })}
     </div>
+    </>
   )
+}
+
+/** Whether today's amounts differ from the ones the recipe (and its notes) was written with. */
+function isAdjusted(dose: number, recipeDose: number): boolean {
+  return recipeDose > 0 && Math.abs(dose - recipeDose) > 0.05
 }
 
 /** A big secondary action above the main button (Tare, Skip …). */

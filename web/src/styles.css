@@ -149,7 +149,8 @@ textarea.input { resize: vertical; min-height: 72px; }
 .recommend { display: flex; gap: 8px; align-items: flex-start; padding: 10px; border-radius: 12px; background: var(--accent-soft); text-align: left; width: 100%; }
 
 /* Live brew */
-.tiles { display: flex; gap: 10px; }
+.recipe-note { border-left: 2px solid color-mix(in srgb, var(--muted) 40%, transparent); padding-left: 8px; }
+.action-row { display: flex; gap: 10px; }
 .action-tile { flex: 1; min-height: 68px; border-radius: 18px; background: var(--card); color: var(--text); font-weight: 600; font-size: 15px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
 .action-tile.tinted { background: var(--accent-soft); color: var(--accent); }

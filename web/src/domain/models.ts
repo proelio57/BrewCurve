@@ -374,6 +374,13 @@ export function machineCanControl(kind: MachineKind, isConnected: boolean): bool
 
 export type PingLeadMode = 'auto' | 'fixed'
 
+/** How the brew cues sound. */
+export const SOUND_THEMES = ['chime', 'marimba', 'bowl', 'soft', 'digital'] as const
+export type SoundTheme = (typeof SOUND_THEMES)[number]
+export const SOUND_THEME_NAMES: Record<SoundTheme, string> = {
+  chime: 'Chime', marimba: 'Marimba', bowl: 'Singing bowl', soft: 'Soft', digital: 'Digital',
+}
+
 export interface AppSettings {
   autoStartThreshold: number
   pingLeadMode: PingLeadMode
@@ -382,6 +389,7 @@ export interface AppSettings {
   soundEnabled: boolean
   hapticsEnabled: boolean
   soundVolume: number
+  soundTheme: SoundTheme
   silentModeSound: boolean
   countdownTicks: boolean
   /** With a scale, a brew starts by weighing the beans (can be skipped). */
@@ -421,6 +429,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   soundEnabled: true,
   hapticsEnabled: true,
   soundVolume: 0.8,
+  soundTheme: 'chime',
   silentModeSound: true,
   countdownTicks: false,
   weighBeansFirst: true,
