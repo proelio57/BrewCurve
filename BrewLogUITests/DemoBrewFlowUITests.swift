@@ -274,6 +274,16 @@ final class DemoBrewFlowUITests: XCTestCase {
         snapshot("16-recipe")
     }
 
+    /// The widgets' contents, drawn by the app (a test can't put widgets on the Home Screen).
+    func testWidgetGallery() throws {
+        for page in ["small", "medium", "large"] {
+            app.launchArguments = ["-widgetGallery", page]
+            app.launch()
+            XCTAssertTrue(app.staticTexts["Ultimate V60"].firstMatch.waitForExistence(timeout: 15))
+            snapshot("widgets-\(page)")
+        }
+    }
+
     func testSkipSetupToQuickWeigh() throws {
         launch(onboardingDone: false, prepare: false)
         let justWeigh = app.buttons["onboarding.justWeigh"]

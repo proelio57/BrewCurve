@@ -145,10 +145,12 @@ with the current blob sha (409/422 = someone else wrote in between → once more
 
 ## Widgets (iOS)
 
-The app writes `WidgetSnapshot` (last brew: recipe, date, rating, grind, ratio; current bean: name, roaster, roast
-date, remaining, bag weight; brews in the last 7 days) as JSON to the App Group's `UserDefaults` (key
+The app writes `WidgetSnapshot` (last and best rated brew: recipe, brewer, date, rating, dose, water, time, grind,
+ratio, weight curve in 0…1; current bean and up to 12 open bags: name, roaster, roast date, remaining, bag weight,
+process; what's set up on the Brew tab; brews of the last 120 days; accent color) as JSON to the App Group's `UserDefaults` (key
 `widget.snapshot`) when it goes to the background and after a brew is saved, and reloads the widgets only when it
-changed. The group id comes from `ALTAppGroups` / `BrewLogAppGroup` in Info.plist (`group.<app bundle id>`;
+changed. Fields added later are optional, so older snapshots still decode. Small copies of the bean photos are in the
+group's `widget-photos` folder. The group id comes from `ALTAppGroups` / `BrewLogAppGroup` in Info.plist (`group.<app bundle id>`;
 AltStore rewrites `ALTAppGroups` to the group it registered). Widget links: `brewlog://brew`, `brewlog://weigh`
 (Quick weigh), `brewlog://journal`, `brewlog://beans`.
 

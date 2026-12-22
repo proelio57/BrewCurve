@@ -16,6 +16,10 @@ iOS
 • Settings are grouped into fewer, clearer pages
 • The refractometer fields only show when you turn them on, in Settings → Brew assistant or in the setup. If you have logged a TDS reading before, they stay on
 • Fixed: the taste chips ran over "Rate in detail" in the review
+• Widgets redrawn in the new look, and each can be set up: hold it, then Edit Widget. Choose what it shows, its color and what a tap opens
+• New widget "Last cup": the pour curve and rating of your latest cup, or of your best one
+• Next brew, Beans left, Coffee stats and Quick start now also come in medium size
+• The small Quick start widget has one button, which you choose. The medium one has three
 
 Android
 • The app is called BrewCurve now. Your brews, beans, settings and backups stay as they are

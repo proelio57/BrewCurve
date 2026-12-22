@@ -94,13 +94,16 @@ struct BeanPhotoViewer: View {
 struct BeanPlaceholder: View {
     let roast: RoastLevel
 
-    static func tint(_ roast: RoastLevel) -> Color {
+    static func tint(_ roast: RoastLevel) -> Color { Palette.color(hex(roast)) }
+
+    /// 0xRRGGBB, also for the widgets.
+    static func hex(_ roast: RoastLevel) -> UInt32 {
         switch roast {
-        case .light: return Color(red: 0.86, green: 0.67, blue: 0.40)
-        case .mediumLight: return Color(red: 0.76, green: 0.53, blue: 0.29)
-        case .medium: return Color(red: 0.64, green: 0.42, blue: 0.22)
-        case .mediumDark: return Color(red: 0.47, green: 0.30, blue: 0.17)
-        case .dark: return Color(red: 0.31, green: 0.20, blue: 0.13)
+        case .light: return 0xDBAB66
+        case .mediumLight: return 0xC2874A
+        case .medium: return 0xA36B38
+        case .mediumDark: return 0x784D2B
+        case .dark: return 0x4F3321
         }
     }
 

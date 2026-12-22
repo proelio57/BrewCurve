@@ -1,27 +1,6 @@
 import SwiftUI
-import UIKit
 
-/// The app's colors next to the accent: every brewer, ingredient and taste has its own, the same on every screen.
-enum Palette {
-    static let honey = dynamic(0xC27A12, 0xF5B14C)
-    static let coral = dynamic(0xD65A3C, 0xFF8A6B)
-    static let rose = dynamic(0xCB4480, 0xF581AE)
-    static let plum = dynamic(0x8A56CE, 0xBE97F8)
-    static let sky = dynamic(0x2979CF, 0x6CB4FA)
-    static let lagoon = dynamic(0x158B8B, 0x4FD0C8)
-    static let leaf = dynamic(0x3A8F4E, 0x76CF88)
-    static let mocha = dynamic(0x94623A, 0xD09B70)
-    static let slate = dynamic(0x5C6B80, 0x9FB0C8)
-
-    private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? rgb(dark) : rgb(light) })
-    }
-
-    private static func rgb(_ hex: UInt32) -> UIColor {
-        UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-                blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-    }
-
+extension Palette {
     /// What an SF Symbol stands for in this app decides its color, so the same thing looks the same everywhere.
     static func tint(_ symbol: String) -> Color { symbols[symbol] ?? .accentColor }
 
@@ -43,15 +22,10 @@ enum Palette {
 }
 
 extension BrewMethod {
-    var tint: Color {
-        switch self {
-        case .v60: return Palette.honey
-        case .hybrid: return Palette.lagoon
-        case .kalita: return Palette.rose
-        case .universal: return Palette.sky
-        case .espresso: return Palette.mocha
-        }
-    }
+    /// How it is drawn, in the app and in the widgets.
+    var shape: BrewerShape { BrewerShape(rawValue: rawValue) ?? .universal }
+
+    var tint: Color { shape.tint }
 
     /// For tight spots such as the filter bar.
     var shortName: String {
@@ -125,15 +99,7 @@ extension BuyAgain {
 
 extension ProcessMethod {
     /// Backs beans without a photo, so the shelf isn't one shade of brown.
-    var tint: Color {
-        switch self {
-        case .washed: return Palette.sky
-        case .natural: return Palette.rose
-        case .honey: return Palette.honey
-        case .anaerobic: return Palette.plum
-        case .other: return Palette.leaf
-        }
-    }
+    var tint: Color { Palette.process(rawValue) }
 }
 
 // MARK: - Icons

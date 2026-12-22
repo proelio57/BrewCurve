@@ -36,28 +36,6 @@ struct BrewSparkline: View {
     }
 }
 
-/// Points in 0…1 (x to the right, y up).
-private struct CurveShape: Shape {
-    let points: [CGPoint]
-    let closed: Bool
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        guard points.count > 1, let first = points.first, let last = points.last else { return path }
-        func place(_ point: CGPoint) -> CGPoint {
-            CGPoint(x: rect.minX + point.x * rect.width, y: rect.maxY - point.y * rect.height)
-        }
-        path.move(to: place(first))
-        for point in points.dropFirst() { path.addLine(to: place(point)) }
-        if closed {
-            path.addLine(to: CGPoint(x: place(last).x, y: rect.maxY))
-            path.addLine(to: CGPoint(x: place(first).x, y: rect.maxY))
-            path.closeSubpath()
-        }
-        return path
-    }
-}
-
 enum SparklineCache {
     private final class Entry {
         let points: [CGPoint]
