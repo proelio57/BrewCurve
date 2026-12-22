@@ -149,6 +149,15 @@ textarea.input { resize: vertical; min-height: 72px; }
 .recommend { display: flex; gap: 8px; align-items: flex-start; padding: 10px; border-radius: 12px; background: var(--accent-soft); text-align: left; width: 100%; }
 
 /* Live brew */
+.tiles { display: flex; gap: 10px; }
+.action-tile { flex: 1; min-height: 68px; border-radius: 18px; background: var(--card); color: var(--text); font-weight: 600; font-size: 15px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+.action-tile.tinted { background: var(--accent-soft); color: var(--accent); }
+.action-tile:active { transform: scale(0.97); }
+.plan { flex: 1; display: flex; flex-direction: column; padding: 8px 16px; border-radius: 20px; background: var(--card); }
+.plan-row { flex: 1; min-height: 52px; display: flex; align-items: center; gap: 12px; position: relative; }
+.plan-row:not(:last-child)::after { content: ''; position: absolute; left: 16px; top: calc(50% + 17px); height: calc(100% - 34px); width: 2px; background: var(--accent); opacity: 0.3; }
+.plan-icon { width: 34px; height: 34px; border-radius: 17px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .live { padding: calc(8px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; min-height: 100dvh; }
 .readouts { display: flex; align-items: flex-end; justify-content: space-between; }
 .readout-label { font-size: 11px; font-weight: 600; color: var(--muted); }

@@ -119,6 +119,15 @@ fun BrewDetailScreen(nav: NavHostController, brewId: String, isNew: Boolean) {
     }
     val samples = remember(brewId) { repo.samples(brewId) }
     val machineSamples = remember(brewId) { repo.machineSamples(brewId) }
+    // The best other cup with this recipe and bean, to compare the curve with.
+    val bestCup = remember(brewId, data.brews) {
+        com.brewlog.app.analysis.BestCup.pick(data.brews, brew.recipeId, brew.beanId, brew.targetWater, excluding = brewId)
+    }
+    val bestCurve = remember(bestCup?.id, brew.targetWater) {
+        bestCup?.let {
+            com.brewlog.app.analysis.BestCup.curve(com.brewlog.app.analysis.WeightCleanup.despiked(repo.samples(it.id)), it.targetWater, brew.targetWater)
+        } ?: emptyList()
+    }
     val bean = data.beans.firstOrNull { it.id == brew.beanId }
     val analysis = brew.analyze(data.brews, bean, samples, container.presets, machineSamples)
 
@@ -172,7 +181,7 @@ fun BrewDetailScreen(nav: NavHostController, brewId: String, isNew: Boolean) {
                 item {
                     SectionHeader("Pour curve")
                     Spacer(Modifier.height(8.dp))
-                    BrewCard { BrewChart(samples, brew.recipe, height = 230.dp, showFlowRange = true, pressureSamples = machineSamples.map { PressureSample(it.t, it.p) }) }
+                    BrewCard { BrewChart(samples, brew.recipe, height = 230.dp, showFlowRange = true, pressureSamples = machineSamples.map { PressureSample(it.t, it.p) }, reference = bestCurve) }
                 }
             }
             if (brew.recipe?.method == BrewMethod.HYBRID) item { RecirculationCard(brew) }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Scale
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Stop
@@ -120,6 +123,14 @@ fun LiveBrewScreen(nav: NavHostController) {
     val currentPressure by container.pressure.pressure.collectAsStateWithLifecycle()
     var confirmDiscard by remember { mutableStateOf(false) }
     var showLandscape by remember { mutableStateOf(false) }
+    // The best cup so far with this recipe and bean, drawn next to the live curve.
+    val bestCurve = remember(session) {
+        val recipe = config.recipe
+        com.brewlog.app.analysis.BestCup.pick(container.repository.data.value.brews, recipe.id, config.beanId, recipe.water)?.let {
+            com.brewlog.app.analysis.BestCup.curve(
+                com.brewlog.app.analysis.WeightCleanup.despiked(container.repository.samples(it.id)), it.targetWater, recipe.water)
+        } ?: emptyList()
+    }
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
 
     fun close() {
@@ -227,7 +238,7 @@ fun LiveBrewScreen(nav: NavHostController) {
         onDispose { listener.disable() }
     }
     if (showLandscape) {
-        LandscapeChart(snapshot, session, container.machine, container.pressure) { showLandscape = false }
+        LandscapeChart(snapshot, session, container.machine, container.pressure, bestCurve) { showLandscape = false }
     }
 
     BackHandler {
@@ -259,7 +270,7 @@ fun LiveBrewScreen(nav: NavHostController) {
         if (snapshot.phase == BrewPhase.BREWING || snapshot.phase == BrewPhase.FINISHED) {
             // The charts take the room that is left, so the screen never runs past its edges.
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                LiveCharts(snapshot, session, height = maxHeight)
+                LiveCharts(snapshot, session, height = maxHeight, bestCup = bestCurve)
                 if (settings.landscapeChart) {
                     IconButton(onClick = { showLandscape = true }, modifier = Modifier.align(Alignment.TopEnd).size(32.dp)) {
                         Icon(Icons.Filled.Fullscreen, contentDescription = "Chart full screen")
@@ -268,9 +279,11 @@ fun LiveBrewScreen(nav: NavHostController) {
             }
             StepsStrip(config, session.recipe, snapshot)
         } else {
-            PreparationList(config, session.recipe, snapshot.weighedDose ?: config.dose)
-            StepsStrip(config, session.recipe, snapshot)
-            Spacer(Modifier.weight(1f))
+            // Waiting for the first pour everything is prepared: only the plan matters then.
+            if (session.isEspresso || snapshot.phase != BrewPhase.ARMED) {
+                PreparationList(config, session.recipe, snapshot.weighedDose ?: config.dose)
+            }
+            RecipePlan(session.recipe.steps, Modifier.weight(1f))
         }
         Controls(
             snapshot,
@@ -344,7 +357,7 @@ private fun Readouts(
     pressureBar: Double = 0.0,
 ) {
     val fontSize = if (pressureReady) 38.sp else 54.sp
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             Text("TIME", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(snapshot.elapsed.mmss(), fontSize = fontSize, fontWeight = FontWeight.SemiBold, style = tabular, maxLines = 1)
@@ -573,7 +586,8 @@ private fun HalfCard(title: String, value: String, unit: String, detail: String,
 
 /** The live charts in the height that is left: the pressure graph first with the pressure view. */
 @Composable
-private fun LiveCharts(snapshot: BrewSnapshot, session: BrewSession, height: androidx.compose.ui.unit.Dp) {
+private fun LiveCharts(snapshot: BrewSnapshot, session: BrewSession, height: androidx.compose.ui.unit.Dp,
+                       bestCup: List<com.brewlog.app.domain.WeightSample>) {
     val pressure = snapshot.machineSamples.map { PressureSample(it.t, it.p) }
     val chrome = 44.dp
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -584,10 +598,10 @@ private fun LiveCharts(snapshot: BrewSnapshot, session: BrewSession, height: and
             session.pressureFocus -> {
                 val plots = maxOf(height - chrome * 2, 100.dp)
                 PressureChart(pressure, session.recipe.pressure, currentTime = snapshot.elapsed, height = plots * 0.55f, emphasis = true)
-                BrewChart(snapshot.samples, session.recipe, currentTime = snapshot.elapsed, height = plots * 0.45f)
+                BrewChart(snapshot.samples, session.recipe, currentTime = snapshot.elapsed, height = plots * 0.45f, reference = bestCup)
             }
             else -> BrewChart(snapshot.samples, session.recipe, currentTime = snapshot.elapsed,
-                height = minOf(maxOf(height - chrome, 60.dp), 320.dp), pressureSamples = pressure)
+                height = minOf(maxOf(height - chrome, 60.dp), 320.dp), pressureSamples = pressure, reference = bestCup)
         }
     }
 }
@@ -602,6 +616,7 @@ private fun LandscapeChart(
     session: BrewSession,
     machine: com.brewlog.app.machine.MachineManager,
     monitor: com.brewlog.app.scale.PressureManager,
+    bestCup: List<com.brewlog.app.domain.WeightSample>,
     onClose: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -654,9 +669,9 @@ private fun LandscapeChart(
                                 PressureChart(samples, session.recipe.pressure, currentTime = snapshot.elapsed,
                                     height = plots * (if (session.pressureFocus) 0.6f else 0.4f), emphasis = session.pressureFocus)
                                 BrewChart(snapshot.samples, session.recipe, currentTime = snapshot.elapsed,
-                                    height = plots * (if (session.pressureFocus) 0.4f else 0.6f))
+                                    height = plots * (if (session.pressureFocus) 0.4f else 0.6f), reference = bestCup)
                             } else {
-                                BrewChart(snapshot.samples, session.recipe, currentTime = snapshot.elapsed, height = maxOf(h - 50.dp, 100.dp))
+                                BrewChart(snapshot.samples, session.recipe, currentTime = snapshot.elapsed, height = maxOf(h - 50.dp, 100.dp), reference = bestCup)
                             }
                         }
                     }
@@ -956,6 +971,54 @@ private fun PreparationList(config: BrewConfig, recipe: com.brewlog.app.domain.R
     }
 }
 
+/**
+ * The recipe's steps before the brew, one below the other: time, what to do and the note. The rows share the height that
+ * is left on the screen; a long recipe scrolls inside the card.
+ */
+@Composable
+private fun RecipePlan(steps: List<RecipeStep>, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        // Hardly any room (small phone, espresso with its checklist): better nothing than half a row.
+        if (maxHeight < 60.dp || steps.isEmpty()) return@BoxWithConstraints
+        val row = maxOf((maxHeight - 16.dp) / steps.size, 46.dp)
+        val line = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+        val surface = MaterialTheme.colorScheme.surface
+        LazyColumn(
+            Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(surface),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+        ) {
+            itemsIndexed(steps) { index, step ->
+                Row(Modifier.fillMaxWidth().height(row).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // The icons sit on one line from the first step to the last.
+                    Box(Modifier.width(34.dp).height(row), contentAlignment = Alignment.Center) {
+                        Column(Modifier.width(2.dp).height(row)) {
+                            Box(Modifier.weight(1f).fillMaxWidth().background(if (index == 0) Color.Transparent else line))
+                            Box(Modifier.weight(1f).fillMaxWidth().background(if (index == steps.lastIndex) Color.Transparent else line))
+                        }
+                        Box(
+                            Modifier.size(34.dp).clip(CircleShape).background(surface)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(step.kind.icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(step.headline, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        val note = step.effectiveNote
+                        if (note != null && row >= 62.dp) {
+                            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(step.time.mmss(), style = MaterialTheme.typography.titleSmall.merge(tabular),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun StepsStrip(config: BrewConfig, recipe: com.brewlog.app.domain.Recipe, snapshot: BrewSnapshot) {
     val listState = rememberLazyListState()
@@ -1026,45 +1089,38 @@ private fun Controls(
 ) {
     when (snapshot.phase) {
         BrewPhase.RINSING -> {
-            if (canTare) TareButton(onTare, Modifier.fillMaxWidth())
-            TextButton(onClick = onRinseDone, modifier = Modifier.fillMaxWidth()) {
-                Text("Skip rinsing", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TileRow {
+                if (canTare) TareTile(onTare)
+                ActionTile("Skip rinsing", Icons.Filled.SkipNext, Modifier.weight(1f), onClick = onRinseDone)
             }
             PrimaryButton("Rinsed", Icons.Filled.CheckCircle, onClick = onRinseDone)
         }
         BrewPhase.DOSING -> {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                TareButton(onTare)
-                TextButton(onClick = onSkipDosing) { Text("Skip weighing", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            TileRow {
+                TareTile(onTare)
+                ActionTile("Skip weighing", Icons.Filled.SkipNext, Modifier.weight(1f), onClick = onSkipDosing)
             }
             PrimaryButton("Ready", Icons.Filled.CheckCircle, onClick = onReady)
         }
         BrewPhase.PREPARING -> {
             if (canTare || canWeighBeans) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    if (canTare) TareButton(onTare)
-                    if (canWeighBeans) {
-                        TextButton(onClick = onWeighBeans) { Text("Weigh the beans", fontWeight = FontWeight.SemiBold) }
-                    }
+                TileRow {
+                    if (canTare) TareTile(onTare)
+                    if (canWeighBeans) ActionTile("Weigh the beans", Icons.Filled.Scale, Modifier.weight(1f), onClick = onWeighBeans)
                 }
             }
             PrimaryButton("Ready", Icons.Filled.CheckCircle, onClick = onReady)
         }
-        BrewPhase.ARMED -> if (espresso) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                if (canTare) TareButton(onTare)
-                BackButton(onBack)
+        BrewPhase.ARMED -> {
+            TileRow {
+                ActionTile("Back", Icons.AutoMirrored.Filled.KeyboardArrowLeft, Modifier.weight(1f), onClick = onBack)
+                if (canTare) TareTile(onTare)
+                if (!espresso && snapshot.usesScale) {
+                    ActionTile("Start timer", Icons.Filled.PlayArrow, Modifier.weight(1f), onClick = onStart)
+                }
             }
-            PrimaryButton("Start shot", Icons.Filled.PlayArrow, onClick = onStart)
-        } else if (snapshot.usesScale) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                TareButton(onTare)
-                BackButton(onBack)
-                TextButton(onClick = onStart) { Text("Start timer manually", fontWeight = FontWeight.SemiBold) }
-            }
-        } else {
-            BackButton(onBack)
-            PrimaryButton("Start timer", Icons.Filled.PlayArrow, onClick = onStart)
+            if (espresso) PrimaryButton("Start shot", Icons.Filled.PlayArrow, onClick = onStart)
+            else if (!snapshot.usesScale) PrimaryButton("Start timer", Icons.Filled.PlayArrow, onClick = onStart)
         }
         BrewPhase.BREWING -> StopButton(
             title = if (espresso) "Hold to stop · shot done" else "Hold to finish · drawdown done",
@@ -1074,24 +1130,15 @@ private fun Controls(
     }
 }
 
-/** Back to Ready, to weigh the beans again or put the brewer on again. */
+/** The secondary actions above the main button, equally wide. */
 @Composable
-private fun BackButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) {
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, modifier = Modifier.size(18.dp))
-        Text("Back", fontWeight = FontWeight.SemiBold)
-    }
-}
+private fun TileRow(content: @Composable RowScope.() -> Unit) =
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
 
 /** Zeroes the scale before the pour (the cup, the brewer, the portafilter); see `BrewSession.tare()`. */
 @Composable
-private fun TareButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onClick, modifier = modifier) {
-        Icon(Icons.Filled.VerticalAlignBottom, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text("Tare", fontWeight = FontWeight.SemiBold)
-    }
-}
+private fun RowScope.TareTile(onClick: () -> Unit) =
+    ActionTile("Tare", Icons.Filled.VerticalAlignBottom, Modifier.weight(1f), tinted = true, onClick = onClick)
 
 /** From 0.5 g off the plan the recipe follows what was weighed. */
 private fun rescaleNote(weight: Double, dose: Double): String =

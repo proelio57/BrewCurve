@@ -418,7 +418,7 @@ export function ScaleSheet({ onClose }: { onClose: () => void }) {
           <div className="row"><span className="grow muted">Weight</span><span className="tnum">{grams1(st.weight)}</span></div>
           {st.rejectedPackets > 0 && <div className="row"><span className="grow muted">Ignored invalid packets</span>{st.rejectedPackets}</div>}
           <div className="row">
-            <button className="btn" onClick={() => scale.tare()}>Tare</button>
+            <button className="btn tinted" style={{ minHeight: 48, padding: '0 22px' }} onClick={() => scale.tare()}>Tare</button>
             <button className="btn danger" onClick={() => void scale.disconnect()}>Disconnect</button>
           </div>
         </>

@@ -1,4 +1,4 @@
-import { CircleCheck, Droplet, Gauge, Play, Scale, Square, TriangleAlert, X } from 'lucide-react'
+import { ArrowDownToLine, CircleCheck, Droplet, Gauge, Play, Scale, SkipForward, Square, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { RESCALE_THRESHOLD, doseProgress, type DoseStatus } from '../brewing/dosing'
 import { goBack, live, machine, navigate, pressure, repository, scale, settings, wakeLock, type BrewConfig } from '../app'
@@ -194,7 +194,7 @@ function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewS
         </>
         : <Preparation config={config} recipe={session.recipe} dose={snapshot.weighedDose ?? config.dose} />}
 
-      <div className="steps-strip">
+      {!(snapshot.phase === 'brewing' || snapshot.phase === 'finished') ? <RecipePlan steps={session.recipe.steps} /> : <div className="steps-strip">
         {session.recipe.steps.map((step, index) => {
           const brewing = snapshot.phase === 'brewing' || snapshot.phase === 'finished'
           const current = snapshot.currentStepIndex
@@ -211,28 +211,27 @@ function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewS
             </div>
           )
         })}
-      </div>
+      </div>}
 
-      <div className="grow" />
       {snapshot.phase === 'rinsing' && <>
-        <button className="link muted" style={{ alignSelf: 'center', padding: 12 }} onClick={() => session.rinseDone()}>Skip rinsing</button>
+        <div className="tiles"><ActionTile title="Skip rinsing" icon={SkipForward} onClick={() => session.rinseDone()} /></div>
         <button className="btn-primary" onClick={() => session.rinseDone()}><CircleCheck size={20} />Rinsed</button>
       </>}
       {snapshot.phase === 'dosing' && <>
-        <div className="row" style={{ justifyContent: 'center', gap: 24 }}>
-          <button className="link" style={{ padding: 12 }} onClick={() => session.tareDose()}>Tare</button>
-          <button className="link muted" style={{ padding: 12 }} onClick={() => session.skipDosing()}>Skip weighing</button>
+        <div className="tiles">
+          <ActionTile title="Tare" icon={ArrowDownToLine} tinted onClick={() => session.tareDose()} />
+          <ActionTile title="Skip weighing" icon={SkipForward} onClick={() => session.skipDosing()} />
         </div>
         <button className="btn-primary" onClick={() => session.ready()}><CircleCheck size={20} />Ready</button>
       </>}
       {snapshot.phase === 'preparing' && session.canWeighBeans && snapshot.weighedDose == null && (
-        <button className="link" style={{ alignSelf: 'center', padding: 12 }} onClick={() => session.weighBeans()}>Weigh the beans</button>
+        <div className="tiles"><ActionTile title="Weigh the beans" icon={Scale} onClick={() => session.weighBeans()} /></div>
       )}
       {snapshot.phase === 'preparing' && <button className="btn-primary" onClick={() => session.ready()}><CircleCheck size={20} />Ready</button>}
       {snapshot.phase === 'armed' && (espresso
         ? <button className="btn-primary" onClick={() => session.startShot()}><Play size={20} />{session.followsMachine ? `Start shot on ${machine.displayName}` : 'Start shot'}</button>
         : snapshot.usesScale
-          ? <button className="link" style={{ alignSelf: 'center', padding: 12 }} onClick={() => session.startManually()}>Start timer manually</button>
+          ? <div className="tiles"><ActionTile title="Start timer manually" icon={Play} onClick={() => session.startManually()} /></div>
           : <button className="btn-primary" onClick={() => session.startManually()}><Play size={20} />Start timer</button>)}
       {snapshot.phase === 'brewing' && (
         <button className="btn-primary green" onClick={() => finishRef.current()}><Square size={18} fill="#fff" />{espresso ? 'Stop · shot done' : 'Finish · drawdown done'}</button>
@@ -430,6 +429,32 @@ function DoseCard({ weight, dose, status }: { weight: number; dose: number; stat
       </div>
     </Card>
   )
+}
+
+/** The recipe's steps before the brew, one below the other; the rows share the height that is left on the screen. */
+function RecipePlan({ steps }: { steps: RecipeStep[] }) {
+  return (
+    <div className="plan">
+      {steps.map((step, index) => {
+        const Icon = STEP_ICONS[step.kind]
+        return (
+          <div key={index} className="plan-row">
+            <span className="plan-icon"><Icon size={18} /></span>
+            <div className="grow">
+              <div style={{ fontWeight: 600 }}>{stepHeadline(step)}</div>
+              {step.note && <div className="small muted">{step.note}</div>}
+            </div>
+            <span className="tnum muted" style={{ fontWeight: 600 }}>{mmss(step.time)}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** A big secondary action above the main button (Tare, Skip …). */
+function ActionTile({ title, icon: Icon, tinted, onClick }: { title: string; icon: LucideIcon; tinted?: boolean; onClick: () => void }) {
+  return <button className={`action-tile ${tinted ? 'tinted' : ''}`} onClick={onClick}><Icon size={24} />{title}</button>
 }
 
 function Preparation({ config, recipe, dose }: { config: BrewConfig; recipe: Recipe; dose: number }) {

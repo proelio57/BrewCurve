@@ -363,11 +363,7 @@ private fun DeviceRow(name: String, icon: ImageVector, live: Boolean, value: Str
             color = if (live) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary)
         if (onTare != null) {
             Spacer(Modifier.width(8.dp))
-            androidx.compose.material3.FilledTonalButton(
-                onClick = onTare,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 2.dp),
-                modifier = Modifier.height(30.dp),
-            ) { Text("Tare", style = MaterialTheme.typography.labelMedium) }
+            TareChip(onTare)
         }
     }
 }

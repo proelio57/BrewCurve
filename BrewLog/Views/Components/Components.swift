@@ -266,33 +266,76 @@ struct MenuPickerRow: View {
 
 // MARK: - Method badge
 
-/// A small Tare button for every place that shows the scale's weight outside of a brew (Brew tab, scale sheet).
-/// `compact` is the icon only, for tight tiles.
+/// The Tare button for every place that shows the scale's weight outside of a brew (Brew tab, scale sheet): 44 pt high,
+/// so it is easy to hit with wet hands.
 struct TareChip: View {
-    var compact = false
     var action: () -> Void
+    @State private var taps = 0
 
     var body: some View {
         Button {
             action()
+            taps += 1
             Haptics.tap()
         } label: {
-            Group {
-                if compact {
-                    Image(systemName: "arrow.down.to.line").font(.caption.weight(.bold)).frame(width: 26, height: 26)
-                } else {
-                    Label("Tare", systemImage: "arrow.down.to.line")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                }
-            }
-            .background(Color.accentColor.opacity(0.15), in: Capsule())
-            .foregroundStyle(Color.accentColor)
+            Label("Tare", systemImage: "arrow.down.to.line")
+                .symbolEffect(.bounce, value: taps)
+                .font(.subheadline.weight(.semibold))
+                .fixedSize()
+                .padding(.horizontal, 18)
+                .frame(minHeight: 44)
+                .background(Color.accentColor.opacity(0.16), in: Capsule())
+                .foregroundStyle(Color.accentColor)
+                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableButtonStyle())
         .accessibilityLabel("Tare the scale")
         .accessibilityIdentifier("scale.tare")
+    }
+}
+
+/// A big secondary action next to the main button of a screen (Tare, Back, Skip …): icon over title, equally wide in a
+/// row. `tinted` marks the one used most.
+struct ActionTile: View {
+    let title: String
+    let symbol: String
+    var tinted = false
+    let action: () -> Void
+    @State private var taps = 0
+
+    var body: some View {
+        Button {
+            action()
+            taps += 1
+        } label: {
+            VStack(spacing: 5) {
+                Image(systemName: symbol)
+                    .font(.title3.weight(.semibold))
+                    .symbolEffect(.bounce, value: taps)
+                    .frame(height: 24)
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 68)
+            .background(tinted ? Color.accentColor.opacity(0.18) : Color(.secondarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .foregroundStyle(tinted ? Color.accentColor : Color.primary)
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(PressableButtonStyle())
+    }
+}
+
+/// Gives a little while pressed, so a tap is felt right away.
+struct PressableButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
@@ -612,11 +655,4 @@ private struct EqualWidthRow: Layout {
                           anchor: .center, proposal: ProposedViewSize(width: width, height: bounds.height))
         }
     }
-}
-
-/// A label style picked at runtime.
-struct AnyLabelStyle: LabelStyle {
-    private let make: (Configuration) -> AnyView
-    init<S: LabelStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
-    func makeBody(configuration: Configuration) -> some View { make(configuration) }
 }
