@@ -144,9 +144,7 @@ struct ScaleCard: View {
         Card {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
-                    Image(systemName: "scalemass.fill")
-                        .font(.title3)
-                        .foregroundStyle(Color.accentColor)
+                    IconTile(symbol: "scalemass.fill", size: 40)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(scale.isReady ? scale.displayName : "Scale")
                             .font(.headline)
@@ -172,7 +170,9 @@ struct ScaleCard: View {
                         VStack(alignment: .leading, spacing: 0) {
                             HStack(alignment: .firstTextBaseline, spacing: 3) {
                                 Text(String(format: "%.1f", scale.weight))
-                                    .font(.system(size: 34, weight: .semibold, design: .rounded))
+                                    .font(.system(size: 38, weight: .bold, design: .rounded))
+                                    .contentTransition(.numericText(value: scale.weight))
+                                    .animation(.snappy(duration: 0.2), value: scale.weight)
                                 Text("g").font(.title3).foregroundStyle(.secondary)
                             }
                             .monospacedDigit()

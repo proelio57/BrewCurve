@@ -3,6 +3,7 @@ import Foundation
 enum SettingsKey {
     /// Beans tab: tiles (true) or the list.
     static let beansAsTiles = "beansAsTiles"
+    static let finishedBeansFolded = "beans.finishedFolded"
     static let demoScale = "demoScale"
     static let autoStartThreshold = "autoStartThreshold"
     static let pingLeadMode = "pingLeadMode"
@@ -51,6 +52,8 @@ enum SettingsKey {
     static let shotStopLag = "shotStopLag"
     /// Learn the stop lead from each shot the app stops (`StopLagLearner`).
     static let shotStopLearn = "shotStopLearn"
+    /// Shows the TDS fields and the extraction tools. Not registered as a default: unset means never asked.
+    static let refractometer = "refractometer"
     static let brewMode = "brewMode"
     /// Minutes after a brew until the reminder to review it; 0 = off.
     static let reviewReminder = "reviewReminder"

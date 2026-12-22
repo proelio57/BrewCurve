@@ -13,14 +13,14 @@ struct GearListView: View {
             List {
                 Section {
                     Button { router.present(.onboarding) } label: {
-                        Label("Setup assistant", systemImage: "wand.and.stars")
+                        TileLabel(title: "Setup assistant", symbol: "wand.and.stars")
                     }
                     .accessibilityIdentifier("gear.setupAssistant")
                     Button { router.startTour() } label: {
-                        Label("Tour of the Brew tab", systemImage: "hand.point.up.left.fill")
+                        TileLabel(title: "Tour of the Brew tab", symbol: "hand.point.up.left.fill")
                     }
                     .accessibilityIdentifier("gear.tour")
-                    NavigationLink { SettingsView() } label: { Label("Settings", systemImage: "gearshape") }
+                    NavigationLink { SettingsView() } label: { TileLabel(title: "Settings", symbol: "gearshape") }
                 }
                 ToolsSection()
                 ForEach(GearGroup.all) { group in
@@ -78,9 +78,12 @@ private struct EquipmentRow: View {
     let item: Equipment
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: item.isEspressoMachine ? "cup.and.heat.waves.fill" : item.type.symbol)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 28)
+            // Brewers as their drawing, the rest with its icon.
+            if let method = item.method, item.type == .brewer {
+                BrewerTile(method: method, size: 44)
+            } else {
+                IconTile(symbol: item.type.symbol, size: 38)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)
                 if !item.subtitle.isEmpty {

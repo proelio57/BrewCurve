@@ -52,7 +52,7 @@ struct SettingsView: View {
                 }
             }
             Section("Brewing") {
-                SettingsLink(title: "Brew assistant", symbol: "bell", summary: "Pings, ticks, rinsing, weighing the beans") {
+                SettingsLink(title: "Brew assistant", symbol: "bell", summary: "Pings, rinsing, weighing, refractometer") {
                     SettingsBrewView()
                 }
                 SettingsLink(title: "Sound, haptics & voice", symbol: "speaker.wave.2",
@@ -113,9 +113,7 @@ private struct SettingsLink<Destination: View>: View {
             destination()
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: symbol)
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 26)
+                IconTile(symbol: symbol, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                     if let summary {
@@ -411,6 +409,7 @@ struct SettingsBrewView: View {
     @AppStorage(SettingsKey.finishPing) private var finishPing = true
     @AppStorage(SettingsKey.keepAwake) private var keepAwake = true
     @AppStorage(SettingsKey.reviewReminder) private var reviewReminder = 30
+    @AppStorage(SettingsKey.refractometer) private var refractometer = false
 
     var body: some View {
         Form {
@@ -467,6 +466,15 @@ struct SettingsBrewView: View {
                 Text("Review")
             } footer: {
                 Text("A notification after the brew if you haven't rated it yet. Tap it to open the brew.")
+            }
+
+            Section {
+                Toggle("I have a refractometer", isOn: $refractometer)
+                    .accessibilityIdentifier("settings.refractometer")
+            } header: {
+                Text("Extraction")
+            } footer: {
+                Text("Adds a field for the TDS reading to each brew, the extraction to the stats and a calculator to the tools.")
             }
         }
         .navigationTitle("Brew assistant")

@@ -72,7 +72,12 @@ struct BrewSessionView: View {
         } message: {
             Text("Standby, and the smart plug if you set one up. Settings → Shot → After an espresso changes this.")
         }
-        .fullScreenCover(isPresented: $showLandscapeChart) { LandscapeChartView(session: session, bestCup: bestCup, isPresented: $showLandscapeChart) }
+        .overlay {
+            if showLandscapeChart, savedBrew == nil {
+                LandscapeChartView(session: session, bestCup: bestCup, isPresented: $showLandscapeChart)
+            }
+        }
+        .statusBarHidden(showLandscapeChart && savedBrew == nil)
         // Turning the phone during a brew opens the charts full screen (Settings → Landscape chart).
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
             guard landscapeChart, !showLandscapeChart, savedBrew == nil,
@@ -100,7 +105,10 @@ struct BrewSessionView: View {
             stepCard
             if session.phase == .brewing || session.phase == .finished {
                 // The charts take the room that is left, so the screen never runs past its edges.
-                GeometryReader { proxy in liveCharts(height: proxy.size.height) }
+                GeometryReader { proxy in
+                    // Not drawn twice while the full-screen chart shows them.
+                    if !showLandscapeChart { liveCharts(height: proxy.size.height) }
+                }
                     .frame(minHeight: 80)
                 stepsStrip
             } else {
@@ -173,13 +181,10 @@ struct BrewSessionView: View {
         }
     }
 
-    /// Turns the screen first, then shows the full-screen chart without the slide-up, so it doesn't appear
-    /// in portrait and turn afterwards.
+    /// The full-screen chart turns itself into place, the brew screen below stays as it is.
     private func openLandscapeChart() {
-        OrientationLock.set(.landscape, rotateTo: .landscape)
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) { showLandscapeChart = true }
+        Haptics.tap()
+        showLandscapeChart = true
     }
 
     private var header: some View {

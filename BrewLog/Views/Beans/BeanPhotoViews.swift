@@ -3,10 +3,11 @@ import SwiftUI
 import PhotosUI
 import UIKit
 
-/// A bean's photo, or a drawn bean tinted by the roast level when there is none.
+/// A bean's photo, or a drawn bag when there is none.
 struct BeanThumbnail: View {
     let photo: Data?
     let roast: RoastLevel
+    var process: ProcessMethod = .other
     var size: CGFloat = 44
     /// Tapping a real photo opens it full screen.
     var zoomable = false
@@ -34,7 +35,7 @@ struct BeanThumbnail: View {
             if let photo, let image = BeanPhotoCache.image(for: photo) {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                BeanPlaceholder(roast: roast)
+                BeanBagArt(roast: roast, process: process)
             }
         }
         .frame(width: size, height: size)
@@ -183,6 +184,7 @@ struct CameraPicker: UIViewControllerRepresentable {
 struct BeanPhotoSection: View {
     @Binding var photo: Data?
     let roast: RoastLevel
+    var process: ProcessMethod = .other
     /// Called with what the label scan found.
     let onScan: (LabelParser.Result) -> Void
 
@@ -198,7 +200,7 @@ struct BeanPhotoSection: View {
     var body: some View {
         Section {
             HStack(spacing: 14) {
-                BeanThumbnail(photo: photo, roast: roast, size: 76)
+                BeanThumbnail(photo: photo, roast: roast, process: process, size: 104, zoomable: true)
                 VStack(alignment: .leading, spacing: 8) {
                     Menu {
                         if CameraPicker.isAvailable {

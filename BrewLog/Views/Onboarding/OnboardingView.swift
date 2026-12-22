@@ -24,6 +24,7 @@ struct OnboardingView: View {
 
     @State private var step: Step = .welcome
     /// What you want to brew: pour-over, espresso or both. Shapes the brewer list, the Brew tab's mode and the tour.
+    @AppStorage(SettingsKey.refractometer) private var refractometer = false
     @State private var brewsPourOver = false
     @State private var brewsEspresso = false
     @State private var showTour = true
@@ -270,10 +271,7 @@ struct OnboardingView: View {
 
     private func feature(_ symbol: String, _ title: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: symbol)
-                .font(.title3)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 30)
+            IconTile(symbol: symbol, size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.headline)
                 Text(text).font(.subheadline).foregroundStyle(.secondary)
@@ -307,6 +305,19 @@ struct OnboardingView: View {
                         Haptics.tap()
                     }
                 }
+                Toggle(isOn: $refractometer) {
+                    HStack(spacing: 12) {
+                        IconTile(symbol: "drop.degreesign", size: 38)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("I have a refractometer").font(.subheadline.weight(.semibold))
+                            Text("Adds the TDS reading and extraction").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .tint(.accentColor)
+                .padding(14)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .accessibilityIdentifier("onboarding.refractometer")
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Either way you get").font(.headline)
                     feature("list.bullet.rectangle.portrait.fill", "A journal", "Every brew with its curve, grind, beans and rating.")
