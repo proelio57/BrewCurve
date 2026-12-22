@@ -1,12 +1,13 @@
 import { ChartLine, Check, ChevronLeft, Circle, CircleCheck, Coffee, Droplet, FileText, Gauge, Leaf, Scale, SlidersHorizontal, Sparkles, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
-import { espressoSetup, machine, navigate, repository, scale, settings, setup } from '../app'
+import { espressoSetup, machine, navigate, repository, scale, settings, setup, showsRefractometer } from '../app'
 import { useStore } from '../data/store'
 import { BREWER_PRESETS, FILTER_PRESETS, GRINDER_PRESETS, makeEquipment, specFor, type EquipmentPreset } from '../domain/library'
 import { FLOW_NAMES, GRIND_UNIT_NAMES, ROAST_LEVELS, ROAST_NAMES, formatGrind, newBean, suggestMachineKind, type Equipment, type GrindUnit, type RoastLevel } from '../domain/models'
 import { METHOD_NAMES } from '../domain/recipe'
 import { LIMITS, sanitized } from '../domain/validation'
-import { Card, Chip, SectionHeader, TextInput, Toggle } from '../ui/components'
+import { Card, Chip, SectionHeader, TextInput, Toggle, iconTint } from '../ui/components'
+import { IconTile } from '../ui/art'
 import { GrindInput, ScaleCard, ScaleSheet } from './BrewSetup'
 
 type Step = 'welcome' | 'brewer' | 'filter' | 'grinder' | 'beans' | 'scale' | 'done'
@@ -182,7 +183,7 @@ export function Onboarding() {
 function Feature({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
   return (
     <div className="feature" style={{ alignSelf: 'stretch' }}>
-      <Icon size={26} className="accent" style={{ flexShrink: 0 }} />
+      <IconTile icon={Icon} tint={iconTint(Icon)} size={40} />
       <div><div style={{ fontWeight: 600 }}>{title}</div><div className="small muted">{text}</div></div>
     </div>
   )
@@ -256,12 +257,15 @@ function ListRow({ name, detail, selected, onClick }: { name: string; detail: st
 
 function ScaleStep({ onOpen }: { onOpen: () => void }) {
   const st = useStore(scale.state)
+  useStore(settings)
   return (
     <>
       <StepHeader title="Connect your scale" subtitle="BrewCurve works with Bluetooth scales (BOOKOO Themis Mini, Timemore Dot, Decent Scale). Switch it on and tap below. No scale? The timer works on its own." />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <ScaleCard onClick={onOpen} />
         <Card><Toggle label="Demo scale" detail="Simulated pours to try BrewCurve without a scale" checked={st.isDemo} onChange={(v) => scale.setDemo(v)} /></Card>
+        <Card><Toggle label="I have a refractometer" detail="Shows the TDS fields and the extraction of your brews" checked={showsRefractometer()}
+          onChange={(v) => settings.change((s) => ({ ...s, refractometer: v }))} /></Card>
         <div className="small muted">You can connect any time from the Brew tab. On iPhone, Bluetooth needs the free Bluefy browser.</div>
       </div>
     </>

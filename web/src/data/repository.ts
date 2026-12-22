@@ -157,7 +157,7 @@ export class Repository {
     for (const key of await dbKeys(MACHINE_PREFIX)) {
       machine[key.slice(MACHINE_PREFIX.length)] = parseMachineSamples(await dbGet(key))
     }
-    return JSON.stringify({ app: 'BrewCurve', format: 1, exportedAt: new Date().toISOString(), data: this.data.get(), samples, machine })
+    return JSON.stringify({ app: 'BrewLog', format: 1, exportedAt: new Date().toISOString(), data: this.data.get(), samples, machine })
   }
 
   /**
@@ -180,7 +180,7 @@ export class Repository {
       return result.summary
     }
     const raw = parsed.backup as { app?: unknown; data?: unknown; samples?: unknown; machine?: unknown }
-    const incoming = parseAppData(raw.app === 'BrewCurve' ? raw.data : raw)
+    const incoming = parseAppData(raw.app === 'BrewLog' ? raw.data : raw)
     const result = mergeAppData(current, incoming, presetIds)
     const store = async (prefix: string, map: unknown, parse: (v: unknown) => unknown[]) => {
       if (typeof map !== 'object' || map === null) return

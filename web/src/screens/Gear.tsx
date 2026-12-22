@@ -3,7 +3,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import { cue, goBack, navigate, recipeFeed, repository, scale, settings } from '../app'
+import { cue, goBack, navigate, recipeFeed, repository, scale, settings, showsRefractometer } from '../app'
 import { useStore } from '../data/store'
 import { fmt1, formatDate } from '../domain/format'
 import { ALL_PRESETS, makeEquipment } from '../domain/library'
@@ -74,14 +74,14 @@ export function GearScreen() {
 
         <SectionHeader title="Tools" />
         <Card>
-          <button className="row" onClick={() => navigate('/tools/extraction')}>
+          {showsRefractometer() && <><button className="row" onClick={() => navigate('/tools/extraction')}>
             <Droplet size={20} className="accent" />
             <div className="grow" style={{ textAlign: 'left' }}>
               <div style={{ fontWeight: 500 }}>Extraction calculator</div>
               <div className="small muted">TDS & extraction yield on the SCA control chart</div>
             </div>
           </button>
-          <div className="divider" />
+          <div className="divider" /></>}
           <button className="row" onClick={() => navigate('/tools/water')}>
             <Droplets size={20} className="accent" />
             <div className="grow" style={{ textAlign: 'left' }}>
@@ -250,8 +250,8 @@ export function SettingsScreen() {
         <SectionHeader title="Scale" />
         <Card>
           <button className="row" onClick={() => setShowScale(true)}>
-            <span className="grow" style={{ textAlign: 'left' }}>Bluetooth scale (BOOKOO, Timemore, Decent)</span>
-            <span className="muted">{scaleState.isDemo ? 'Demo' : CONNECTION_LABELS[scaleState.connection]}</span>
+            <span style={{ textAlign: "left", flex: "1 1 50%" }}>Bluetooth scale <span className="small muted" style={{ display: "block" }}>BOOKOO, Timemore, Decent</span></span>
+            <span className="muted small" style={{ textAlign: "right", flex: "0 1 auto", maxWidth: "50%" }}>{scaleState.isDemo ? 'Demo' : CONNECTION_LABELS[scaleState.connection]}</span>
           </button>
           <Toggle label="Demo scale (simulated pours)" checked={scaleState.isDemo} onChange={(v) => scale.setDemo(v)} />
         </Card>
@@ -298,6 +298,7 @@ export function SettingsScreen() {
           <Toggle label="Weigh the beans first" checked={s.weighBeansFirst} onChange={(v) => change({ weighBeansFirst: v })} />
           <Toggle label="Rinse the paper" checked={s.rinsePaper} onChange={(v) => change({ rinsePaper: v })} />
           <Toggle label="Chime at target brew time" checked={s.finishPing} onChange={(v) => change({ finishPing: v })} />
+          <Toggle label="I have a refractometer" detail="Shows the TDS fields, extraction and its calculator" checked={showsRefractometer()} onChange={(v) => change({ refractometer: v })} />
           <Toggle label="Keep screen on while brewing" checked={s.keepAwake} onChange={(v) => change({ keepAwake: v })} />
           <div className="small muted">Automatic buffer = your pour rate × reaction time + 1 g, so you hear the ping early enough to stop right on target. Increase the reaction time if you often overpour. With a scale connected, a brew starts by weighing the beans (you can skip it).</div>
         </Card>
