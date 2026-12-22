@@ -189,7 +189,7 @@ function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewS
 
       {snapshot.phase === 'brewing' || snapshot.phase === 'finished'
         ? <>
-          <BrewChart samples={snapshot.samples} recipe={session.recipe} currentTime={snapshot.elapsed} height={showMachine ? 120 : 160} />
+          <BrewChart samples={snapshot.samples} recipe={session.recipe} currentTime={snapshot.elapsed} height={showMachine ? 120 : Math.min(Math.max(window.innerHeight - 510, 160), 340)} />
           {session.hasPressure && <MachineChart samples={snapshot.machineSamples} targetPressure={session.recipe.pressure} currentTime={snapshot.elapsed} height={90} />}
         </>
         : <Preparation config={config} recipe={session.recipe} dose={snapshot.weighedDose ?? config.dose} />}
@@ -213,6 +213,7 @@ function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewS
         })}
       </div>}
 
+      {(snapshot.phase === 'brewing' || snapshot.phase === 'finished') && <div className="grow" />}
       {snapshot.phase === 'rinsing' && <>
         <div className="action-row"><ActionTile title="Skip rinsing" icon={SkipForward} onClick={() => session.rinseDone()} /></div>
         <button className="btn-primary" onClick={() => session.rinseDone()}><CircleCheck size={20} />Rinsed</button>
