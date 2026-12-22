@@ -16,7 +16,7 @@
   --radius: 20px;
   --tabbar: 64px;
   color-scheme: light dark;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: ui-rounded, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -154,7 +154,8 @@ textarea.input { resize: vertical; min-height: 72px; }
 .action-tile { flex: 1; min-height: 68px; border-radius: 18px; background: var(--card); color: var(--text); font-weight: 600; font-size: 15px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
 .action-tile.tinted { background: var(--accent-soft); color: var(--accent); }
-.action-tile:active { transform: scale(0.97); }
+.action-tile, .btn-primary, .btn, .chip, .best-button { transition: transform 0.4s cubic-bezier(0.3, 2.2, 0.5, 1); }
+.action-tile:active, .btn-primary:active, .btn:active, .chip:active, .best-button:active { transform: scale(0.94); transition-duration: 0.08s; }
 .plan { flex: 1; display: flex; flex-direction: column; padding: 8px 16px; border-radius: 20px; background: var(--card); }
 .plan-row { flex: 1; min-height: 52px; display: flex; align-items: center; gap: 12px; position: relative; }
 .plan-row:not(:last-child)::after { content: ''; position: absolute; left: 16px; top: calc(50% + 17px); height: calc(100% - 34px); width: 2px; background: var(--accent); opacity: 0.3; }
@@ -312,3 +313,29 @@ textarea.input { resize: vertical; min-height: 72px; }
 .aspect button span { flex: 1; height: 12px; border-radius: 6px; background: var(--fill); }
 .aspect button.on span { background: var(--accent); }
 .aspect .value { width: 20px; text-align: right; font-weight: 600; }
+
+/* Playful: carafe, splash, stars and beans */
+.carafe { position: relative; width: 104px; height: 118px; flex-shrink: 0; }
+.carafe svg { display: block; }
+.carafe .level { transition: transform 0.15s linear; }
+.carafe .glass { fill: var(--text); }
+.carafe .coffee { fill: #fff; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.4)); }
+.carafe .wave { fill: currentColor; animation: wave 1.6s linear infinite; }
+.carafe .wave.back { opacity: 0.45; animation-duration: 2.3s; animation-direction: reverse; }
+@keyframes wave { to { transform: translateX(-88px); } }
+.splash { position: absolute; left: 50%; top: 14px; pointer-events: none; }
+.splash i { position: absolute; width: 7px; height: 10px; border-radius: 50%; background: currentColor; animation: splash 0.75s ease-out both; }
+@keyframes splash { 45% { transform: translate(calc(var(--x) * 0.6), var(--y)); opacity: 1; } to { transform: translate(var(--x), 18px); opacity: 0; } }
+.star-slot .pop { animation: pop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes pop { from { transform: scale(0.6) rotate(-14deg); } }
+.star-rating { position: relative; }
+.bean-burst { position: absolute; left: 50%; top: 50%; z-index: 5; pointer-events: none; }
+.bean-burst i { position: absolute; width: 12px; height: 17px; border-radius: 50%; opacity: 0; animation: bean 1.5s ease-out;
+  background: linear-gradient(100deg, #a5683c 44%, #5a3319 45% 55%, #a5683c 56%); }
+@keyframes bean { 0% { opacity: 1; transform: none; } 40% { opacity: 1; transform: translate(calc(var(--x) * 0.6), var(--y)) rotate(calc(var(--r) * 0.5)); }
+  100% { opacity: 0; transform: translate(var(--x), 230px) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) {
+  .carafe .wave, .star-slot .pop { animation: none; }
+  .splash, .bean-burst { display: none; }
+  .action-tile:active, .btn-primary:active, .btn:active, .chip:active, .best-button:active { transform: none; }
+}

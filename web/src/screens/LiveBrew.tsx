@@ -327,6 +327,12 @@ function ActiveStep({ snapshot, session, recipeDose }: { snapshot: BrewSnapshot;
   const flashColor = snapshot.flash === 'target' ? 'var(--good)' : snapshot.flash === 'nextStep' ? 'var(--accent)' : snapshot.flash === 'finish' ? 'var(--info)' : 'transparent'
   const target = snapshot.activeTarget
   const CurrentIcon = current ? STEP_ICONS[current.kind] : Droplet
+  // How full the carafe is: the current pour on the scale. Without a scale, how far the brew is along.
+  const level = !snapshot.usesScale ? snapshot.elapsed / Math.max(recipe.targetTime, 1)
+    : target != null ? (snapshot.weight - snapshot.activePourBase) / Math.max(target - snapshot.activePourBase, 1)
+      : snapshot.weight / Math.max(recipe.water, 1)
+  const color = !snapshot.usesScale || target == null ? 'var(--accent)'
+    : snapshot.overpour != null ? 'var(--warn)' : snapshot.weight >= target - snapshot.pingLead ? 'var(--good)' : 'var(--accent)'
   return (
     <Card className="flash" style={{ ['--flash' as string]: flashColor }}>
       <div className="row">
@@ -351,7 +357,6 @@ function ActiveStep({ snapshot, session, recipeDose }: { snapshot: BrewSnapshot;
           )}
           {snapshot.usesScale && target != null && (
             <>
-              <PourProgress weight={snapshot.weight} base={snapshot.activePourBase} target={target} pingAt={target - snapshot.pingLead} />
               {snapshot.overpour != null
                 ? <span className="row small" style={{ color: 'var(--warn)', fontWeight: 600, gap: 4 }}><TriangleAlert size={16} />Over by {Math.trunc(snapshot.overpour)} g</span>
                 : snapshot.weight >= target - snapshot.pingLead
@@ -360,50 +365,55 @@ function ActiveStep({ snapshot, session, recipeDose }: { snapshot: BrewSnapshot;
             </>
           )}
         </div>
-        <CountdownRing progress={snapshot.countdownProgress} remaining={snapshot.timeToNextStep}
-          overtime={next ? null : snapshot.elapsed - recipe.targetTime}
+        <Carafe level={level} flow={snapshot.usesScale ? snapshot.flowRate : 0} color={color} splash={snapshot.flash === 'target'}
+          remaining={snapshot.timeToNextStep} overtime={next ? null : snapshot.elapsed - recipe.targetTime}
           label={next ? (isPour(next.kind) && next.target != null ? `→ ${Math.trunc(next.target)} g` : STEP_TITLES[next.kind]) : 'Drawdown'} />
       </div>
     </Card>
   )
 }
 
-function PourProgress({ weight, base, target, pingAt }: { weight: number; base: number; target: number; pingAt: number }) {
-  const span = Math.max(target - base, 1)
-  const fraction = Math.min(Math.max((weight - base) / span, 0), 1)
-  const pingFraction = Math.min(Math.max((pingAt - base) / span, 0), 1)
-  const color = weight > target + 2 ? 'var(--warn)' : weight >= pingAt ? 'var(--good)' : 'var(--accent)'
+/** Fills with the current pour, with small waves; the countdown to the next step stands inside. Drops jump at the target. */
+function Carafe({ level, flow, color, remaining, overtime, label, splash }:
+  { level: number; flow: number; color: string; remaining: number | null; overtime: number | null; label: string; splash: boolean }) {
+  const fill = Math.min(Math.max(level, 0), 1)
+  const surface = 116 - fill * 90
+  const over = remaining == null && overtime != null && overtime >= 0
+  const time = remaining != null ? mmss(Math.ceil(remaining)) : overtime == null ? null : overtime >= 0 ? `+${mmss(overtime)}` : mmss(Math.ceil(-overtime))
+  const height = 0.35 + Math.min(Math.max(flow, 0), 12) * 0.08
   return (
-    <div className="progress" aria-label="Pour progress">
-      <div className="fill" style={{ width: `${fraction * 100}%`, background: color }} />
-      <div className="marker" style={{ left: `calc(${pingFraction * 100}% - 1px)` }} />
+    <div className="carafe" role="img" aria-label={`Next: ${label}${time ? `, ${time}` : ''}`}>
+      <svg width={104} height={118} viewBox="0 0 112 126">
+        <defs><clipPath id="carafe"><path d={CARAFE} /></clipPath></defs>
+        <path d={CARAFE} fill="var(--fill)" />
+        {fill > 0.005 && (
+          <g clipPath="url(#carafe)" style={{ color }}>
+            <g className="level" style={{ transform: `translateY(${surface}px)` }}>
+              <g style={{ transform: `translateY(-3px) scaleY(${height})` }}><path className="wave back" d={WAVE} /></g>
+              <g style={{ transform: `scaleY(${height})` }}><path className="wave" d={WAVE} /></g>
+              <rect x={0} y={3} width={112} height={126} fill="currentColor" />
+            </g>
+          </g>
+        )}
+        <path d="M27 10h58" stroke={remaining != null && remaining <= 5 ? 'var(--warn)' : 'var(--muted)'} strokeWidth={5} strokeLinecap="round" />
+        {/* Dark text on the glass, white text where the coffee stands. */}
+        {([['glass', 0, surface], ['coffee', surface, 126 - surface]] as const).map(([part, y, height]) => (
+          <g key={part} clipPath={`url(#${part})`} className={part} textAnchor="middle" fontWeight={700}>
+            <clipPath id={part}><rect x={0} y={y} width={112} height={height} /></clipPath>
+            {time && <text className="tnum" x={56} y={80} fontSize={24} style={over && part === 'glass' ? { fill: 'var(--warn)' } : undefined}>{time}</text>}
+            <text x={56} y={97} fontSize={13}>{label}</text>
+          </g>
+        ))}
+      </svg>
+      {splash && <span className="splash" style={{ color }}>{SPLASH.map((x) => <i key={x} style={{ ['--x' as string]: `${x}px`, ['--y' as string]: `${-34 - ((x * x) % 37)}px` }} />)}</span>}
     </div>
   )
 }
 
-function CountdownRing({ progress, remaining, overtime, label }: { progress: number; remaining: number | null; overtime: number | null; label: string }) {
-  const r = 40
-  const c = 2 * Math.PI * r
-  const color = remaining != null && remaining <= 5 ? 'var(--warn)' : 'var(--accent)'
-  return (
-    <div style={{ position: 'relative', width: 96, height: 96, flexShrink: 0 }}>
-      <svg width={96} height={96} viewBox="0 0 96 96">
-        <circle cx={48} cy={48} r={r} fill="none" stroke="var(--fill)" strokeWidth={8} />
-        <circle cx={48} cy={48} r={r} fill="none" stroke={color} strokeWidth={8} strokeLinecap="round"
-          strokeDasharray={`${c * progress} ${c}`} transform="rotate(-90 48 48)" />
-      </svg>
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-        {remaining != null && <span className="tnum" style={{ fontWeight: 700, fontSize: 20 }}>{mmss(Math.ceil(remaining))}</span>}
-        {remaining == null && overtime != null && (
-          <span className="tnum" style={{ fontWeight: 700, fontSize: 20, color: overtime >= 0 ? 'var(--warn)' : undefined }}>
-            {overtime >= 0 ? `+${mmss(overtime)}` : mmss(Math.ceil(-overtime))}
-          </span>
-        )}
-        <span className="tiny muted" style={{ fontWeight: 600 }}>{label}</span>
-      </div>
-    </div>
-  )
-}
+const CARAFE = 'M30 10h52l-4 24c14 10 22 26 22 44 0 24-12 38-22 38H34c-10 0-22-14-22-38 0-18 8-34 22-44z'
+/** Two wavelengths wider than the carafe, so moving it by one looks endless. */
+const WAVE = 'M-88 0q22-8 44 0t44 0 44 0 44 0 44 0 44 0V12H-88z'
+const SPLASH = [-46, -30, -17, -5, 8, 21, 34, 48]
 
 function preparingHint(session: BrewSession, usesScale: boolean): string {
   if (session.isEspresso) {

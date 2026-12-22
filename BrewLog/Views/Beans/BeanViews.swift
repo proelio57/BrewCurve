@@ -15,7 +15,7 @@ struct BeanListView: View {
             Group {
                 if beans.isEmpty {
                     ContentUnavailableView {
-                        Label("No beans yet", systemImage: "leaf")
+                        Label("The shelf is empty", systemImage: "leaf")
                     } description: {
                         Text("Add the coffees you're brewing to track freshness, remaining weight and the best grind for each.")
                     } actions: {

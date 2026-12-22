@@ -3,6 +3,8 @@
      subjects. Write a line under every platform it applies to: a line that is the same for several platforms is
      shown once ("iOS & Android", "All platforms"), so identical lines are never repeated. -->
 iOS
+• A carafe fills up while you pour, with the countdown inside; it turns green with a small splash at the target. It replaces the ring and the progress bar
+• A slightly more playful look: rounded type, buttons that spring back, and a few coffee beans for a five-star cup. Everything stands still with Reduce Motion
 • Ratings moved to the top of the review, with half stars and optional scores for aroma, sweetness, acidity, body and aftertaste
 • "Got the best out of it" is separate from the stars now, so a well brewed but unexciting coffee can be rated as just that
 • Rate the coffee itself: standout, solid or nothing special, and whether you'd buy it again; shown in your bean list
@@ -18,6 +20,8 @@ iOS
 • Voice prompts no longer read out the old amount from the recipe text after the right one
 
 Android
+• A carafe fills up while you pour, with the countdown inside; it turns green with a small splash at the target. It replaces the ring and the progress bar
+• A slightly more playful look: rounded type, buttons that spring back, and a few coffee beans for a five-star cup. Everything stands still when animations are turned off
 • Ratings moved to the top of the review, with half stars and optional scores for aroma, sweetness, acidity, body and aftertaste
 • "Got the best out of it" is separate from the stars now, so a well brewed but unexciting coffee can be rated as just that
 • Rate the coffee itself: standout, solid or nothing special, and whether you'd buy it again; shown in your bean list
@@ -32,6 +36,8 @@ Android
 • Voice prompts and the brew notification no longer name amounts that do not match your dose
 
 Web
+• A carafe fills up while you pour, with the countdown inside; it turns green with a small splash at the target. It replaces the ring and the progress bar
+• A slightly more playful look: buttons that spring back and a few coffee beans for a five-star cup. Everything stands still with reduced motion
 • Ratings moved to the top of the review, with half stars and optional scores for aroma, sweetness, acidity, body and aftertaste
 • "Got the best out of it" is separate from the stars now, so a well brewed but unexciting coffee can be rated as just that
 • Rate the coffee itself: standout, solid or nothing special, and whether you'd buy it again; shown in your bean list

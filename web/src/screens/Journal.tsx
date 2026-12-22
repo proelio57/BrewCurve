@@ -47,8 +47,8 @@ export function Journal() {
         ) : brews.length === 0 ? (
           <EmptyState
             icon={Coffee}
-            title="No brews yet"
-            message="Every brew you finish is saved here with its pour curve, rating and suggestions."
+            title="No coffee here yet"
+            message="Time for the first one. Every brew you finish is saved here with its pour curve, rating and suggestions."
             action={<ImportButton className="btn tinted" label="Import from Beanconqueror" />}
           />
         ) : (

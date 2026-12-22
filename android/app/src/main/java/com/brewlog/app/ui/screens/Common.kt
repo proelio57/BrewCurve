@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.brewlog.app.domain.clamped
+import com.brewlog.app.ui.components.springy
 
 /** Screen with a top app bar (optional back button) on the grouped background. */
 @Composable
@@ -105,10 +106,12 @@ fun CardList(padding: PaddingValues, content: LazyListScope.() -> Unit) {
 @Composable
 fun PrimaryButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier,
                   color: Color = MaterialTheme.colorScheme.primary, enabled: Boolean = true, onClick: () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().height(56.dp),
+        interactionSource = source,
+        modifier = modifier.springy(source).fillMaxWidth().height(56.dp),
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White),
     ) {
@@ -127,9 +130,11 @@ fun PrimaryButton(text: String, icon: ImageVector? = null, modifier: Modifier = 
 @Composable
 fun ActionTile(title: String, icon: ImageVector, modifier: Modifier = Modifier, tinted: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     androidx.compose.material3.Surface(
         onClick = onClick,
-        modifier = modifier.height(68.dp),
+        interactionSource = source,
+        modifier = modifier.springy(source).height(68.dp),
         shape = RoundedCornerShape(18.dp),
         color = if (tinted) colors.primary.copy(alpha = 0.18f) else colors.surface,
         contentColor = if (tinted) colors.primary else colors.onSurface,
@@ -150,9 +155,11 @@ fun ActionTile(title: String, icon: ImageVector, modifier: Modifier = Modifier, 
 /** Tare wherever the scale's weight is shown outside of a brew: 48 dp high, easy to hit with wet hands. */
 @Composable
 fun TareChip(onClick: () -> Unit) {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     androidx.compose.material3.FilledTonalButton(
         onClick = onClick,
-        modifier = Modifier.height(48.dp),
+        interactionSource = source,
+        modifier = Modifier.springy(source).height(48.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp),
     ) {
         Icon(Icons.Filled.VerticalAlignBottom, null, Modifier.size(18.dp))

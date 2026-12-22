@@ -98,9 +98,10 @@ import com.brewlog.app.ui.components.ScaleIcon
 import com.brewlog.app.ui.components.SectionHeader
 import com.brewlog.app.ui.theme.GoodGreen
 import com.brewlog.app.ui.theme.WarnOrange
+import com.brewlog.app.ui.theme.RoundedFont
 import kotlin.math.max
 
-private val tabular = TextStyle(fontFeatureSettings = "tnum")
+private val tabular = TextStyle(fontFamily = RoundedFont, fontFeatureSettings = "tnum")
 
 @Composable
 fun BrewSetupScreen(nav: NavHostController) {

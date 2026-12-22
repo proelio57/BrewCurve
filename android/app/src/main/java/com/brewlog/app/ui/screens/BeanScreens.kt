@@ -108,7 +108,7 @@ fun BeanListScreen(nav: NavHostController) {
     ) { padding ->
         if (beans.isEmpty()) {
             Box(Modifier.padding(padding)) {
-                EmptyState("No beans yet", "Add the coffees you're brewing to track freshness, remaining weight and the best grind for each.",
+                EmptyState("The shelf is empty", "Add the coffees you're brewing to track freshness, remaining weight and the best grind for each.",
                     Icons.Filled.Eco) { Button(onClick = { nav.navigate(Routes.bean(Routes.NEW)) }) { Text("Add beans") } }
             }
             return@BrewScreen

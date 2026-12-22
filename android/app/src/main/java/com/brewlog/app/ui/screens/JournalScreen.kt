@@ -173,8 +173,8 @@ fun JournalScreen(nav: NavHostController) {
         if (brews.isEmpty()) {
             Box(Modifier.padding(padding)) {
                 EmptyState(
-                    title = "No brews yet",
-                    message = "Every brew you finish is saved here with its pour curve, rating and suggestions.",
+                    title = "No coffee here yet",
+                    message = "Time for the first one. Every brew you finish is saved here with its pour curve, rating and suggestions.",
                     icon = Icons.Filled.Coffee,
                     action = {
                         Button(onClick = { showImportDialog = true }) {

@@ -35,7 +35,7 @@ export function BeanList() {
     <div className="screen with-tabs">
       <TopBar title="Beans" actions={<button className="icon-btn" aria-label="Add beans" onClick={() => navigate('/bean/new')}><Plus size={24} /></button>} />
       {beans.length === 0 ? (
-        <EmptyState icon={Leaf} title="No beans yet" message="Add the coffees you're brewing to track freshness, remaining weight and the best grind for each."
+        <EmptyState icon={Leaf} title="The shelf is empty" message="Add the coffees you're brewing to track freshness, remaining weight and the best grind for each."
           action={<button className="btn tinted" onClick={() => navigate('/bean/new')}>Add beans</button>} />
       ) : (
         <div className="content">

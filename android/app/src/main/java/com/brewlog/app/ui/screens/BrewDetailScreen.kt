@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.automirrored.filled.ShowChart
@@ -68,6 +69,7 @@ import com.brewlog.app.domain.mmss
 import com.brewlog.app.domain.roundHalfAway
 import com.brewlog.app.domain.sanitized
 import com.brewlog.app.ui.Routes
+import com.brewlog.app.ui.components.BeanBurst
 import com.brewlog.app.ui.components.AspectRow
 import com.brewlog.app.ui.components.BeanVerdictChips
 import com.brewlog.app.ui.components.BestOutOfItButton
@@ -319,6 +321,7 @@ private fun CupRatingCard(brew: Brew) {
     val repo = LocalContainer.current.repository
     val haptics = LocalContainer.current.haptics
     var details by remember(brew.id) { mutableStateOf(brew.tasteScores.isNotEmpty()) }
+    var celebrations by remember { mutableStateOf(0) }
     fun toggle(item: TasteFeedback) {
         repo.updateBrew(brew.id) { current -> toggleFeedback(current, item) }
         haptics.tap()
@@ -327,7 +330,15 @@ private fun CupRatingCard(brew: Brew) {
     Spacer(Modifier.height(8.dp))
     BrewCard {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            StarRating(brew.score) { value -> repo.updateBrew(brew.id) { it.withScore(value) }; haptics.tap() }
+            Box(contentAlignment = Alignment.Center) {
+                StarRating(brew.score) { value ->
+                    repo.updateBrew(brew.id) { it.withScore(value) }
+                    haptics.tap()
+                    if (value == 5.0) celebrations += 1
+                }
+                // Bigger than the stars, without taking up room.
+                BeanBurst(celebrations, Modifier.matchParentSize().wrapContentSize(unbounded = true).size(250.dp, 170.dp))
+            }
             Text(
                 if (brew.score > 0) "${StarScore.text(brew.score)} · ${StarScore.word(brew.score)}" else StarScore.word(0.0),
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,

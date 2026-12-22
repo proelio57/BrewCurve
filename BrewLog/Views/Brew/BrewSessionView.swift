@@ -683,6 +683,7 @@ private struct RecipeNote: View {
 private struct ActiveStepCard: View {
     let session: BrewSession
     let recipeDose: Double
+    @State private var splashes = 0
 
     var body: some View {
         let recipe = session.recipe
@@ -722,16 +723,11 @@ private struct ActiveStepCard: View {
                         }
                     }
                     if session.usesScale, let target = session.activeTarget {
-                        PourProgressBar(weight: session.weight, base: session.activePourBase,
-                                        target: target, pingAt: target - session.pingLead)
                         pourStatus(target: target)
                     }
                 }
                 Spacer(minLength: 0)
-                CountdownRing(progress: session.countdownProgress,
-                              remaining: session.timeToNextStep,
-                              overtime: next == nil ? session.elapsed - recipe.targetTime : nil,
-                              nextLabel: next.map { shortLabel($0) } ?? (session.isEspresso ? "Yield" : "Drawdown"))
+                carafe(next: next)
             }
         }
         .overlay(
@@ -739,6 +735,38 @@ private struct ActiveStepCard: View {
                 .strokeBorder(flashColor, lineWidth: session.flash == nil ? 0 : 3)
         )
         .animation(.easeOut(duration: 0.3), value: session.flash)
+        .onChange(of: session.flash) { _, flash in
+            if flash == .target { splashes += 1 }
+        }
+    }
+
+    private func carafe(next: RecipeStep?) -> some View {
+        let overtime = next == nil ? session.elapsed - session.recipe.targetTime : nil
+        let time = session.timeToNextStep.map { $0.rounded(.up).mmss }
+            ?? overtime.map { $0 >= 0 ? "+\($0.mmss)" : (-$0).rounded(.up).mmss }
+        return CarafeView(level: level, flow: session.usesScale && session.phase == .brewing ? session.flowRate : 0,
+                          color: carafeColor,
+                          hurry: (session.timeToNextStep ?? 99) <= 5,
+                          time: time, timeIsOver: (overtime ?? -1) >= 0,
+                          label: next.map { shortLabel($0) } ?? (session.isEspresso ? "Yield" : "Drawdown"),
+                          splash: splashes)
+    }
+
+    /// How full: the current pour on the scale. Without a scale, how far the brew is along.
+    private var level: Double {
+        guard session.usesScale else {
+            return session.recipe.targetTime > 0 ? session.elapsed / session.recipe.targetTime : 0
+        }
+        guard let target = session.activeTarget else {
+            return session.recipe.water > 0 ? session.weight / session.recipe.water : 0
+        }
+        return (session.weight - session.activePourBase) / max(target - session.activePourBase, 1)
+    }
+
+    private var carafeColor: Color {
+        guard session.usesScale, let target = session.activeTarget else { return .accentColor }
+        if session.overpour != nil { return .orange }
+        return session.weight >= target - session.pingLead ? .green : .accentColor
     }
 
     private var flashColor: Color {
@@ -771,75 +799,6 @@ private struct ActiveStepCard: View {
     private func shortLabel(_ step: RecipeStep) -> String {
         if step.kind.isPour, let target = step.target { return "→ \(Int(target)) g" }
         return step.kind.title
-    }
-}
-
-private struct PourProgressBar: View {
-    let weight: Double
-    let base: Double
-    let target: Double
-    let pingAt: Double
-
-    var body: some View {
-        GeometryReader { geo in
-            let span = max(target - base, 1)
-            let fraction = min(max((weight - base) / span, 0), 1.15)
-            let pingFraction = min(max((pingAt - base) / span, 0), 1)
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color(.tertiarySystemFill))
-                Capsule()
-                    .fill(weight > target + 2 ? Color.orange.gradient : (weight >= pingAt ? Color.green.gradient : Color.accentColor.gradient))
-                    .frame(width: geo.size.width * min(fraction, 1))
-                Rectangle()
-                    .fill(Color.primary.opacity(0.5))
-                    .frame(width: 2, height: 16)
-                    .offset(x: geo.size.width * pingFraction - 1)
-            }
-        }
-        .frame(height: 12)
-        .animation(.linear(duration: 0.1), value: weight)
-    }
-}
-
-private struct CountdownRing: View {
-    let progress: Double
-    let remaining: TimeInterval?
-    let overtime: TimeInterval?
-    let nextLabel: String
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(Color(.tertiarySystemFill), lineWidth: 8)
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(ringColor.gradient, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.1), value: progress)
-            VStack(spacing: 0) {
-                if let remaining {
-                    Text(remaining.rounded(.up).mmss)
-                        .font(.title3.weight(.bold))
-                        .monospacedDigit()
-                } else if let overtime {
-                    Text(overtime >= 0 ? "+\(overtime.mmss)" : (-overtime).rounded(.up).mmss)
-                        .font(.title3.weight(.bold))
-                        .monospacedDigit()
-                        .foregroundStyle(overtime >= 0 ? Color.orange : Color.primary)
-                }
-                Text(nextLabel)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .padding(10)
-        }
-        .frame(width: 96, height: 96)
-    }
-
-    private var ringColor: Color {
-        if let remaining, remaining <= 5 { return .orange }
-        return .accentColor
     }
 }
 

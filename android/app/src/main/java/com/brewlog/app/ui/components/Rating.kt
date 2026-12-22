@@ -2,6 +2,9 @@
 
 package com.brewlog.app.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,10 +35,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +56,7 @@ import com.brewlog.app.domain.TasteAspect
 import com.brewlog.app.domain.TasteFeedback
 import com.brewlog.app.ui.theme.GoodGreen
 import com.brewlog.app.ui.theme.StarOrange
+import kotlin.math.sin
 
 private fun starIcon(index: Int, score: Double) = when {
     index <= score -> Icons.Filled.Star
@@ -58,20 +67,37 @@ private fun starIcon(index: Int, score: Double) = when {
 /** Five stars in half steps: tap the left half of a star for the half. The same value again clears the rating. */
 @Composable
 fun StarRating(score: Double, onChange: (Double) -> Unit) {
+    // The filled stars hop, one after the other, when a new score is tapped.
+    val hop = remember { Animatable(1f) }
+    var tapped by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tapped) {
+        if (tapped == 0) return@LaunchedEffect
+        hop.snapTo(0f)
+        hop.animateTo(1f, tween(450, easing = LinearEasing))
+    }
     Row {
         for (i in 1..5) {
             Box(Modifier.size(50.dp), contentAlignment = Alignment.Center) {
                 Icon(
                     starIcon(i, score), contentDescription = null,
                     tint = if (i - 0.5 <= score) StarOrange else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(40.dp).graphicsLayer {
+                        val t = if (i - 0.5 <= score) (hop.value * 1.6f - i * 0.12f).coerceIn(0f, 1f) else 0f
+                        val jump = sin(t * Math.PI).toFloat()
+                        translationY = -7.dp.toPx() * jump
+                        scaleX = 1 + 0.15f * jump
+                        scaleY = scaleX
+                    },
                 )
                 Row(Modifier.size(50.dp)) {
                     for (value in listOf(i - 0.5, i.toDouble())) {
                         Box(
                             Modifier.weight(1f).fillMaxHeight()
                                 .semantics { contentDescription = "${StarScore.text(value)} stars" }
-                                .clickable(remember { MutableInteractionSource() }, indication = null) { onChange(if (score == value) 0.0 else value) },
+                                .clickable(remember { MutableInteractionSource() }, indication = null) {
+                                    tapped += 1
+                                    onChange(if (score == value) 0.0 else value)
+                                },
                         )
                     }
                 }

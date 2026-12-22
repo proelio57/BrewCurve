@@ -90,6 +90,7 @@ struct TasteProfileView: View {
 struct StarRating: View {
     @Binding var score: Double
     var size: CGFloat = 34
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 4) {
@@ -97,6 +98,7 @@ struct StarRating: View {
                 Image(systemName: StarsLabel.symbol(index, score: score))
                     .font(.system(size: size))
                     .foregroundStyle(Double(index) - 0.5 <= score ? Color.orange : Color.secondary.opacity(0.4))
+                    .symbolEffect(.bounce, value: reduceMotion || Double(index) - 0.5 > score ? 0 : score)
                     .frame(width: size + 14, height: size + 14)
                     .overlay {
                         HStack(spacing: 0) {
@@ -363,10 +365,21 @@ struct ActionTile: View {
 /// Gives a little while pressed, so a tap is felt right away.
 struct PressableButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .opacity(configuration.isPressed ? 0.8 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+        Springy(configuration: configuration)
+    }
+
+    /// Gives way quickly and springs back. Only dims with Reduce Motion.
+    private struct Springy: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            configuration.label
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.94 : 1)
+                .opacity(configuration.isPressed ? 0.85 : 1)
+                .animation(configuration.isPressed ? .easeOut(duration: 0.08) : .spring(response: 0.35, dampingFraction: 0.45),
+                           value: configuration.isPressed)
+        }
     }
 }
 

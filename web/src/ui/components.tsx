@@ -80,14 +80,31 @@ function StarIcon({ index, score, size }: { index: number; score: number; size: 
 }
 
 /** Five stars in half steps: tap the left half of a star for the half. The same value again clears the rating. */
+/** Coffee beans for a five-star cup. */
+function BeanBurst() {
+  return (
+    <span className="bean-burst" aria-hidden>
+      {Array.from({ length: 20 }, (_, i) => (
+        <i key={i} style={{ ['--x' as string]: `${Math.round(((i * 0.618) % 1) * 300 - 150)}px`, ['--y' as string]: `${Math.round(-40 - ((i * 0.755) % 1) * 110)}px`, ['--r' as string]: `${Math.round(((i * 0.57) % 1) * 500 - 250)}deg` }} />
+      ))}
+    </span>
+  )
+}
+
 export function StarRating({ rating, onChange }: { rating: number; onChange: (rating: number) => void }) {
+  const [bursts, setBursts] = useState(0)
+  const choose = (value: number) => {
+    if (value === 5) setBursts((n) => n + 1)
+    onChange(value)
+  }
   return (
     <div className="star-rating">
+      {bursts > 0 && <BeanBurst key={bursts} />}
       {[1, 2, 3, 4, 5].map((i) => (
         <div key={i} className="star-slot">
-          <StarIcon index={i} score={rating} size={36} />
+          <span key={i - 0.5 <= rating ? rating : 0} className={i - 0.5 <= rating ? 'pop' : ''} style={{ lineHeight: 0 }}><StarIcon index={i} score={rating} size={36} /></span>
           {[i - 0.5, i].map((value) => (
-            <button key={value} aria-label={`${value} stars`} aria-pressed={rating === value} onClick={() => onChange(rating === value ? 0 : value)} />
+            <button key={value} aria-label={`${value} stars`} aria-pressed={rating === value} onClick={() => choose(rating === value ? 0 : value)} />
           ))}
         </div>
       ))}

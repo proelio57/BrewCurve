@@ -5,12 +5,16 @@ import SwiftUI
 struct RatingCard: View {
     @Bindable var brew: Brew
     @State private var showDetails = false
+    @State private var celebrations = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader(title: "This cup")
                 Card { cup }
+                    .overlay(alignment: .top) {
+                        ParticleBurst(kind: .beans, trigger: celebrations).frame(width: 340, height: 380).offset(y: -150)
+                    }
             }
             if let bean = brew.bean {
                 VStack(alignment: .leading, spacing: 8) {
@@ -18,6 +22,11 @@ struct RatingCard: View {
                     Card { BeanVerdictEditor(bean: bean) }
                 }
             }
+        }
+        // The beans fly over the neighbouring cards.
+        .zIndex(1)
+        .onChange(of: brew.score) { _, score in
+            if score == 5 { celebrations += 1 }
         }
         .onAppear { showDetails = !brew.tasteScoresRaw.isEmpty }
     }

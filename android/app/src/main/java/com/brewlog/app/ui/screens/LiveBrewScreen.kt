@@ -9,7 +9,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -66,8 +64,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -94,6 +90,7 @@ import com.brewlog.app.domain.scaleReadout
 import com.brewlog.app.ui.Routes
 import com.brewlog.app.ui.components.BrewCard
 import com.brewlog.app.ui.components.BrewChart
+import com.brewlog.app.ui.components.Carafe
 import com.brewlog.app.ui.components.PressureChart
 import com.brewlog.app.ui.components.color
 import com.brewlog.app.analysis.PressureFocus
@@ -102,11 +99,12 @@ import com.brewlog.app.domain.PressureSample
 import com.brewlog.app.ui.components.icon
 import com.brewlog.app.ui.theme.GoodGreen
 import com.brewlog.app.ui.theme.WarnOrange
+import com.brewlog.app.ui.theme.RoundedFont
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.ceil
 
-private val tabular = TextStyle(fontFeatureSettings = "tnum")
+private val tabular = TextStyle(fontFamily = RoundedFont, fontFeatureSettings = "tnum")
 
 @Composable
 fun LiveBrewScreen(nav: NavHostController) {
@@ -848,6 +846,8 @@ private fun ActiveStepCard(snapshot: BrewSnapshot, session: BrewSession, recipeD
         BrewCue.FINISH -> MaterialTheme.colorScheme.secondary
         else -> Color.Transparent
     }
+    var splashes by remember { mutableStateOf(0) }
+    LaunchedEffect(snapshot.flash) { if (snapshot.flash == BrewCue.TARGET) splashes += 1 }
     Box(Modifier.border(if (snapshot.flash != null) 3.dp else 0.dp, flashColor, RoundedCornerShape(20.dp))) {
         BrewCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -875,7 +875,6 @@ private fun ActiveStepCard(snapshot: BrewSnapshot, session: BrewSession, recipeD
                     }
                     val target = snapshot.activeTarget
                     if (snapshot.usesScale && target != null) {
-                        PourProgressBar(snapshot.weight, snapshot.activePourBase, target, target - snapshot.pingLead)
                         val over = snapshot.overpour
                         when {
                             over != null -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -893,55 +892,42 @@ private fun ActiveStepCard(snapshot: BrewSnapshot, session: BrewSession, recipeD
                     }
                 }
                 Spacer(Modifier.width(12.dp))
-                CountdownRing(
-                    progress = snapshot.countdownProgress.toFloat(),
-                    remaining = snapshot.timeToNextStep,
-                    overtime = if (next == null) snapshot.elapsed - recipe.targetTime else null,
+                val remaining = snapshot.timeToNextStep
+                val overtime = if (next == null) snapshot.elapsed - recipe.targetTime else null
+                val pourTarget = snapshot.activeTarget
+                Carafe(
+                    level = carafeLevel(snapshot, recipe),
+                    flow = if (snapshot.usesScale && snapshot.phase == BrewPhase.BREWING) snapshot.flowRate else 0.0,
+                    color = when {
+                        !snapshot.usesScale || pourTarget == null -> MaterialTheme.colorScheme.primary
+                        snapshot.overpour != null -> WarnOrange
+                        snapshot.weight >= pourTarget - snapshot.pingLead -> GoodGreen
+                        else -> MaterialTheme.colorScheme.primary
+                    },
+                    hurry = remaining != null && remaining <= 5,
+                    time = when {
+                        remaining != null -> ceil(remaining).mmss()
+                        overtime == null -> null
+                        overtime >= 0 -> "+${overtime.mmss()}"
+                        else -> ceil(-overtime).mmss()
+                    },
+                    timeIsOver = remaining == null && overtime != null && overtime >= 0,
                     label = next?.let { step -> val t = step.target; if (step.kind.isPour && t != null) "→ ${t.toInt()} g" else step.kind.title } ?: if (session.isEspresso) "Yield" else "Drawdown",
+                    splash = splashes,
                 )
             }
         }
     }
 }
 
-@Composable
-private fun PourProgressBar(weight: Double, base: Double, target: Double, pingAt: Double) {
-    val span = maxOf(target - base, 1.0)
-    val fraction = ((weight - base) / span).coerceIn(0.0, 1.0).toFloat()
-    val pingFraction = ((pingAt - base) / span).coerceIn(0.0, 1.0).toFloat()
-    val color = when {
-        weight > target + 2 -> WarnOrange
-        weight >= pingAt -> GoodGreen
-        else -> MaterialTheme.colorScheme.primary
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(16.dp), contentAlignment = Alignment.CenterStart) {
-        Box(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant))
-        Box(Modifier.fillMaxWidth(fraction).height(12.dp).clip(RoundedCornerShape(50)).background(color))
-        Box(Modifier.offset(x = maxWidth * pingFraction - 1.dp).width(2.dp).height(16.dp)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)))
-    }
-}
-
-@Composable
-private fun CountdownRing(progress: Float, remaining: Double?, overtime: Double?, label: String) {
-    val track = MaterialTheme.colorScheme.surfaceVariant
-    val ringColor = if (remaining != null && remaining <= 5) WarnOrange else MaterialTheme.colorScheme.primary
-    Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize().padding(4.dp)) {
-            val stroke = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round)
-            drawArc(track, 0f, 360f, useCenter = false, style = stroke)
-            drawArc(ringColor, -90f, 360f * progress, useCenter = false, style = stroke)
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            when {
-                remaining != null -> Text(ceil(remaining).mmss(), fontWeight = FontWeight.Bold, fontSize = 20.sp, style = tabular)
-                overtime != null -> Text(if (overtime >= 0) "+${overtime.mmss()}" else ceil(-overtime).mmss(), fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp, style = tabular, color = if (overtime >= 0) WarnOrange else MaterialTheme.colorScheme.onSurface)
-            }
-            Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
-    }
+/** How full the carafe is: the current pour on the scale. Without a scale, how far the brew is along. */
+private fun carafeLevel(snapshot: BrewSnapshot, recipe: com.brewlog.app.domain.Recipe): Float {
+    val target = snapshot.activeTarget
+    return when {
+        !snapshot.usesScale -> snapshot.elapsed / maxOf(recipe.targetTime, 1.0)
+        target != null -> (snapshot.weight - snapshot.activePourBase) / maxOf(target - snapshot.activePourBase, 1.0)
+        else -> snapshot.weight / maxOf(recipe.water, 1.0)
+    }.toFloat()
 }
 
 @Composable

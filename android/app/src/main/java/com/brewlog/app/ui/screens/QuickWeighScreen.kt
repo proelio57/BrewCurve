@@ -62,6 +62,7 @@ import com.brewlog.app.scale.monotonicMillis
 import com.brewlog.app.ui.components.BrewCard
 import com.brewlog.app.ui.components.BrewChart
 import com.brewlog.app.ui.theme.GoodGreen
+import com.brewlog.app.ui.theme.RoundedFont
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.abs
@@ -204,11 +205,11 @@ fun QuickWeighScreen(onClose: () -> Unit) {
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(model.weight.scaleReadout(), fontSize = 88.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"), maxLines = 1)
+            Text(model.weight.scaleReadout(), fontSize = 88.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFamily = RoundedFont, fontFeatureSettings = "tnum"), maxLines = 1)
             Text("grams · ${fmt1(maxOf(model.flow, 0.0))} g/s", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(model.elapsed.mmss(), fontSize = 44.sp, fontWeight = FontWeight.Medium, style = TextStyle(fontFeatureSettings = "tnum"))
+            Text(model.elapsed.mmss(), fontSize = 44.sp, fontWeight = FontWeight.Medium, style = TextStyle(fontFamily = RoundedFont, fontFeatureSettings = "tnum"))
             Text(
                 when {
                     model.isRunning -> "Timer running"
@@ -258,7 +259,7 @@ private fun RatioRow(model: QuickWeighModel, ready: Boolean, onTap: () -> Unit) 
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(QuickRatio.text(model.weight, coffee) ?: "1:–", fontSize = 30.sp, fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary, style = TextStyle(fontFeatureSettings = "tnum"))
+                color = MaterialTheme.colorScheme.primary, style = TextStyle(fontFamily = RoundedFont, fontFeatureSettings = "tnum"))
             IconButton(onClick = { model.coffee = null; onTap() }) {
                 Icon(Icons.Filled.Close, contentDescription = "Remove the coffee dose", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
