@@ -546,7 +546,9 @@ enum BrewAnalyzer {
 
         // MARK: Suggestions: every number as a signal, 0.5 where it starts to stand out (Shared/advice.json has the weights)
         let starts = pours.filter { $0.step.time > 0 }.compactMap(\.startDelta)
-        let offPlan: Double = starts.isEmpty ? 0 : starts.reduce(0) { $0 + abs($1) } / Double(starts.count)
+        var offPlan = 0.0
+        for start in starts { offPlan += abs(start) }
+        if !starts.isEmpty { offPlan /= Double(starts.count) }
         let roast = roastIndex ?? 2
         let light: Double = roast == 0 ? 1 : roast == 1 ? 0.7 : 0
         let dark: Double = roast == 4 ? 1 : roast == 3 ? 0.7 : 0
@@ -568,10 +570,15 @@ enum BrewAnalyzer {
             signals["flowSlow"] = ramp(1 - flow / recipe.flowMin, 0, 0.3)
         }
         signals["pourTiming"] = ramp(offPlan, 3, 11)
-        signals["bloomPoor"] = max(bloomRatio.map { ramp(2.1 - $0, 0, 0.6) } ?? 0, bloomDuration.map { ramp(30 - $0, 0, 10) } ?? 0)
+        var smallBloom = 0.0, shortBloom = 0.0
+        if let bloomRatio { smallBloom = ramp(2.1 - bloomRatio, 0, 0.6) }
+        if let bloomDuration { shortBloom = ramp(30 - bloomDuration, 0, 10) }
+        signals["bloomPoor"] = max(smallBloom, shortBloom)
         if temp > 0 {
-            signals["tempLow"] = max(ramp(recipe.temperature - temp, 1, 4), roast <= 1 ? ramp(94 - temp, 0, 4) : 0)
-            signals["tempHigh"] = max(ramp(temp - recipe.temperature, 1, 4), roast >= 3 ? ramp(temp, 91, 95) : 0)
+            let coolForRoast: Double = roast <= 1 ? ramp(94 - temp, 0, 4) : 0
+            let hotForRoast: Double = roast >= 3 ? ramp(temp, 91, 95) : 0
+            signals["tempLow"] = max(ramp(recipe.temperature - temp, 1, 4), coolForRoast)
+            signals["tempHigh"] = max(ramp(temp - recipe.temperature, 1, 4), hotForRoast)
         }
         signals["hotWater"] = temp > 0 ? ramp(temp, 97, 99) : 1
         signals["coolWater"] = temp > 0 ? ramp(90 - temp, 0, 4) : 1
@@ -629,10 +636,12 @@ enum BrewAnalyzer {
             case "grind-coarser":
                 return input.grindWords(coarser: true, steps: timeVeryOff ? 2 : 1, why: "Coarser coffee gives less away and drains faster: less bitter, less harsh.")
             case "temp-up":
-                let target = min(max(temp + 3, light > 0 && temp < 92 ? 94 : 0), 100).rounded(.down)
+                let least: Double = light > 0 && temp < 92 ? 94 : 0
+                let target: Double = min(max(temp + 3, least), 100).rounded(.down)
                 return .init("Use hotter water: \(Int(target)) °C", "Heat dissolves more sweetness and aroma, without changing the flow.", waterTemp: target)
             case "temp-down":
-                let target = max(min(temp - 3, dark > 0 && temp > 93 ? 90 : 100), 80).rounded(.down)
+                let most: Double = dark > 0 && temp > 93 ? 90 : 100
+                let target: Double = max(min(temp - 3, most), 80).rounded(.down)
                 return .init("Use cooler water: \(Int(target)) °C",
                              dark > 0 ? "Dark roasts dissolve easily and turn harsh when the water is too hot." : "Cooler water leaves more of the bitter part behind.",
                              waterTemp: target)

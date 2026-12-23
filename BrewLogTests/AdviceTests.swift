@@ -91,8 +91,11 @@ final class AdviceTests: XCTestCase {
         XCTAssertGreaterThan(cases.count, 100)
         for c in cases {
             let analysis = BrewAnalyzer.analyze(try input(c))
-            let tips = analysis.suggestions.map {
-                "\($0.key) \($0.priority) | \($0.title) | \($0.key == "history" ? "" : $0.detail) | \($0.evidence.joined(separator: "; "))"
+            let tips = analysis.suggestions.map { tip -> String in
+                // The date in the detail of "history" reads differently on every platform.
+                let detail = tip.key == "history" ? "" : tip.detail
+                let evidence = tip.evidence.joined(separator: "; ")
+                return "\(tip.key) \(tip.priority) | \(tip.title) | \(detail) | \(evidence)"
             }
             XCTAssertEqual(tips, c.tips, c.name)
             XCTAssertEqual(analysis.headline, c.headline, c.name)

@@ -169,15 +169,21 @@ enum EspressoAnalyzer {
         let dark: Double = roast == 4 ? 1 : roast == 3 ? 0.7 : 0
         let better = input.betterBefore()
         let fast = ramp(-timeDelta, 1, 2 * timeTolerance - 1)
-        let lowPressure = pressure.map { ramp(targetPressure - $0.peak, 1, 3) } ?? 0
+        var lowPressure = 0.0
+        if let pressure { lowPressure = ramp(targetPressure - pressure.peak, 1, 3) }
         var signals = taste.merging(input.learnedSignals()) { $1 }
         signals["timeShort"] = fast
         signals["timeLong"] = ramp(timeDelta, 1, 2 * timeTolerance - 1)
         signals["tooOpen"] = max(fast, lowPressure)
-        signals["channel"] = max(pressure.map { ramp($0.suddenDrop, 1, 3) } ?? 0, drops.map { ramp(4.5 - $0, 0, 3) } ?? 0)
-        signals["heatOff"] = measured.map { ramp(abs($0 - temp), 1, 3) } ?? 0
-        signals["tempLow"] = max(ramp(recipe.temperature - heat, 0, 4), roast <= 1 ? ramp(94 - heat, 0, 4) : 0)
-        signals["tempHigh"] = max(ramp(heat - recipe.temperature, 0, 4), roast >= 3 ? ramp(heat, 90, 94) : 0)
+        var fell = 0.0, early = 0.0
+        if let pressure { fell = ramp(pressure.suddenDrop, 1, 3) }
+        if let drops { early = ramp(4.5 - drops, 0, 3) }
+        signals["channel"] = max(fell, early)
+        if let measured { signals["heatOff"] = ramp(abs(measured - temp), 1, 3) }
+        let coolForRoast: Double = roast <= 1 ? ramp(94 - heat, 0, 4) : 0
+        let hotForRoast: Double = roast >= 3 ? ramp(heat, 90, 94) : 0
+        signals["tempLow"] = max(ramp(recipe.temperature - heat, 0, 4), coolForRoast)
+        signals["tempHigh"] = max(ramp(heat - recipe.temperature, 0, 4), hotForRoast)
         signals["hotWater"] = ramp(heat, 95, 97)
         signals["coolWater"] = ramp(88 - heat, 0, 3)
         if ratio > 0 {

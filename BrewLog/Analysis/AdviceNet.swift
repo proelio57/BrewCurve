@@ -57,17 +57,23 @@ enum AdviceNet {
             let score = even(sum)
             let key = tip.key ?? tip.tip
             let index = best.firstIndex { $0.key == key }
-            if score < table.show || score <= (index.map { best[$0].score } ?? 0) { continue }
-            let because = parts.map { (name: $0.key, part: even($0.value)) }
-                .sorted { $0.part == $1.part ? $0.name < $1.name : $0.part > $1.part }
-                .map(\.name)
-            let ranked = Ranked(tip: tip.tip, key: key, score: score, because: because)
+            var toBeat = 0.0
+            if let index { toBeat = best[index].score }
+            if score < table.show || score <= toBeat { continue }
+            let strongest = parts.mapValues(even).sorted { a, b -> Bool in
+                if a.value != b.value { return a.value > b.value }
+                return a.key < b.key
+            }
+            let ranked = Ranked(tip: tip.tip, key: key, score: score, because: strongest.map { $0.key })
             if let index { best[index] = ranked } else { best.append(ranked) }
         }
-        return best.map { Ranked(tip: $0.tip, key: $0.key, score: min($0.score, 100), because: $0.because) }
-            .enumerated()
-            .sorted { $0.element.score == $1.element.score ? $0.offset < $1.offset : $0.element.score > $1.element.score }
-            .map(\.element)
+        for index in best.indices { best[index].score = min(best[index].score, 100) }
+        // Equal points keep the order of the table.
+        let ordered = best.enumerated().sorted { a, b -> Bool in
+            if a.element.score != b.element.score { return a.element.score > b.element.score }
+            return a.offset < b.offset
+        }
+        return ordered.map { $0.element }
     }
 
     /// The words of one tip.
@@ -165,15 +171,21 @@ extension AnalysisInput {
         let flat = word(.flat, min(low(.aroma), notSweet))
         let tasted = max(sour, bitter, astringent, weak, strong, flat, notSweet)
         let wordless = feedback.isEmpty && tasted == 0
-        let quiet = wordless && score > 0 ? ramp(4 - score, 0, 1) : 0
-        let alike = elsewhere.filter { !$0.isDisjoint(with: feedback) }.count
+        let quiet: Double = wordless && score > 0 ? ramp(4 - score, 0, 1) : 0
+        let untasted: Double = wordless && score == 0 ? 1 : 0
+        let harsh: Double = max(bitter, astringent)
+        var sameElsewhere = 0.0
+        if elsewhere.count >= 3 {
+            let alike = elsewhere.filter { !$0.isDisjoint(with: feedback) }.count
+            sameElsewhere = ramp(Double(alike) / Double(elsewhere.count), 0.3, 0.7)
+        }
         return [
             "sour": sour, "bitter": bitter, "astringent": astringent, "weak": weak, "strong": strong, "flat": flat, "notSweet": notSweet,
-            "uneven": min(sour, max(bitter, astringent)),
+            "uneven": min(sour, harsh),
             "quiet": quiet,
             "negative": max(tasted, quiet),
-            "untasted": (wordless && score == 0).signal,
-            "sameElsewhere": elsewhere.count >= 3 ? ramp(Double(alike) / Double(elsewhere.count), 0.3, 0.7) : 0,
+            "untasted": untasted,
+            "sameElsewhere": sameElsewhere,
         ]
     }
 
@@ -188,9 +200,11 @@ extension AnalysisInput {
             var steps: [Double] = []
             for (newer, older) in zip(brews, brews.dropFirst()) {
                 guard let a = value(older), let b = value(newer), a != 0, b != 0, abs(b - a) >= least else { continue }
-                steps.append((b > a ? 1 : -1) * (newer.rating - older.rating))
+                let gained: Double = newer.rating - older.rating
+                steps.append(b > a ? gained : -gained)
             }
-            let gain = steps.isEmpty ? 0 : steps.reduce(0, +) / Double(steps.count) / 1.5
+            let sum: Double = steps.reduce(0, +)
+            let gain: Double = steps.isEmpty ? 0 : sum / Double(steps.count) / 1.5
             signals[up] = ramp(gain, 0, 1)
             signals[down] = ramp(-gain, 0, 1)
         }
@@ -209,7 +223,9 @@ extension AnalysisInput {
             if top.map({ past.rating > $0.rating }) ?? true { top = past }
         }
         guard let best = top, best.grindValue != grinder.currentValue else { return nil }
-        return (best, score > 0 ? ramp((best.rating > 0 ? best.rating : 5) - score, 0, 0.8) : 1)
+        guard score > 0 else { return (best, 1) }
+        let stars: Double = best.rating > 0 ? best.rating : 5
+        return (best, ramp(stars - score, 0, 0.8))
     }
 
     /// The grind that lands on the planned time, read off this bean's brews at other grinds (nil: not enough to tell).
@@ -220,20 +236,31 @@ extension AnalysisInput {
             if let grind = past.grindValue { points.append((grind, past.totalTime)) }
         }
         points.append((value, totalTime))
-        let x = points.reduce(0) { $0 + $1.grind } / Double(points.count)
-        let y = points.reduce(0) { $0 + $1.time } / Double(points.count)
-        let spread = points.reduce(0) { $0 + ($1.grind - x) * ($1.grind - x) }
+        var x = 0.0, y = 0.0, spread = 0.0, slope = 0.0
+        for point in points {
+            x += point.grind
+            y += point.time
+        }
+        x /= Double(points.count)
+        y /= Double(points.count)
+        for point in points {
+            let away = point.grind - x
+            spread += away * away
+            slope += away * (point.time - y)
+        }
         guard spread >= 1e-6 else { return nil }
-        let slope = points.reduce(0) { $0 + ($1.grind - x) * ($1.time - y) } / spread
-        let secondsPerStep = (spec.finerIsLower ? -slope : slope) * spec.adjustStep
+        slope /= spread
+        let secondsPerStep: Double = (spec.finerIsLower ? -slope : slope) * spec.adjustStep
         // Finer has to be slower, by a believable amount.
         guard secondsPerStep >= 1, secondsPerStep <= 40 else { return nil }
         let needed = (recipe.targetTime - totalTime) / secondsPerStep
         let steps = min(abs(needed), 3)
         guard steps >= 0.5, (needed > 0) != coarser else { return nil }
-        let signed = steps * spec.adjustStep * (coarser == spec.finerIsLower ? 1 : -1)
-        let target = max(0, ((value + signed) / spec.step).rounded() * spec.step)
-        return target == value ? nil : (target, secondsPerStep)
+        let move: Double = steps * spec.adjustStep
+        let raw: Double = coarser == spec.finerIsLower ? value + move : value - move
+        let target: Double = max(0, (raw / spec.step).rounded() * spec.step)
+        guard target != value else { return nil }
+        return (target, secondsPerStep)
     }
 
     /// Reasons that read the same for filter and espresso.
@@ -273,7 +300,8 @@ extension AnalysisInput {
         }
         var target: Double
         var evidence: [String] = []
-        if let known = betterBefore()?.brew.grindValue, known != value, (spec.finerIsLower ? known > value : known < value) == coarser {
+        func isCoarser(_ a: Double) -> Bool { spec.finerIsLower ? a > value : a < value }
+        if let known = betterBefore()?.brew.grindValue, known != value, isCoarser(known) == coarser {
             target = known
             evidence = ["Your best cup of this bean was there"]
         } else if let between = BrewAnalyzer.bracketed(coarser: coarser, current: value, grinder: grinder,
@@ -284,7 +312,8 @@ extension AnalysisInput {
             target = timed.target
             evidence = ["\(spec.formatDelta(spec.adjustStep)) make about \(Int(timed.secondsPerStep.rounded())) s with this bean"]
         } else {
-            target = spec.adjusted(value, coarser: coarser, multiplier: score >= 4.3 && steps == 1 ? 0.5 : steps)
+            let good = score >= 4.3 && steps == 1
+            target = spec.adjusted(value, coarser: coarser, multiplier: good ? 0.5 : steps)
         }
         if target == value { target = spec.adjusted(value, coarser: coarser) }
         return .init("Grind \(direction): \(spec.format(target))",
