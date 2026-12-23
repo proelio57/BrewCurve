@@ -15,6 +15,15 @@ struct BrewConfig: Identifiable {
     var water: Equipment? = nil
     let grindValue: Double?
     let grindText: String
+
+    /// The brewer to draw: the chosen one, or the kind the recipe is for.
+    var brewerMethod: BrewMethod { brewer?.method ?? recipe.method }
+
+    /// Its name, nil for a recipe for any pour-over without a brewer chosen.
+    var brewerLabel: String? {
+        if let name = brewer?.name, !name.isEmpty { return name }
+        return recipe.method == .universal ? nil : recipe.method.displayName
+    }
 }
 
 /// The Brew tab: a Filter | Espresso switch at the top, each mode with its own remembered setup.

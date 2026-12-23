@@ -217,10 +217,12 @@ fun IconTile(icon: ImageVector, tint: Color = Palette.tint(icon), size: Dp = 30.
 
 private val CoffeeBrown = Color(0xFF8C5430)
 private val Crema = Color(0xFFDB9E5C)
+private val RinseWater = Color(0xFF6BB8EB)
+private val RinseSurface = Color(0xFFC2E6FF)
 
-/** The brewer as a small drawing with coffee in it, filling up when it appears. */
+/** The brewer as a small drawing with coffee (or [water], for rinsing) in it, filling up when it appears. */
 @Composable
-fun BrewerArt(method: BrewMethod, modifier: Modifier = Modifier, level: Float = 0.6f, size: Dp = 56.dp) {
+fun BrewerArt(method: BrewMethod, modifier: Modifier = Modifier, level: Float = 0.6f, size: Dp = 56.dp, water: Boolean = false) {
     var filled by rememberSaveable { mutableStateOf(!ValueAnimator.areAnimatorsEnabled()) }
     LaunchedEffect(Unit) { filled = true }
     val amount by animateFloatAsState(if (filled) level else 0f, spring(0.62f, 45f), label = "level")
@@ -229,7 +231,7 @@ fun BrewerArt(method: BrewMethod, modifier: Modifier = Modifier, level: Float = 
     Canvas(modifier.size(size)) {
         // Drawn on a 100 × 100 grid.
         scale(this.size.width / 100f, this.size.height / 100f, Offset.Zero) {
-            if (method.isEspresso) drawEspressoCup(tint, line, amount) else drawPourOver(method, tint, line, amount)
+            if (method.isEspresso) drawEspressoCup(tint, line, amount) else drawPourOver(method, tint, line, amount, water)
         }
     }
 }
@@ -248,13 +250,14 @@ fun BrewerTile(method: BrewMethod, level: Float = 0.6f, size: Dp = 58.dp) {
 private fun DrawScope.box(color: Color, x: Float, y: Float, width: Float, height: Float, radius: Float) =
     drawRoundRect(color, Offset(x, y), Size(width, height), CornerRadius(radius, radius))
 
-private fun DrawScope.fillWithCoffee(vessel: Path, level: Float, top: Float, bottom: Float) = clipPath(vessel) {
+private fun DrawScope.fillWithCoffee(vessel: Path, level: Float, top: Float, bottom: Float, water: Boolean = false) = clipPath(vessel) {
     val surface = bottom - (bottom - top) * level.coerceIn(0f, 1.08f)
-    drawRect(CoffeeBrown, Offset(0f, surface), Size(100f, 100f))
-    drawRect(Crema, Offset(0f, surface), Size(100f, 3.5f))
+    if (level <= 0f) return@clipPath
+    drawRect(if (water) RinseWater else CoffeeBrown, Offset(0f, surface), Size(100f, 100f))
+    drawRect(if (water) RinseSurface else Crema, Offset(0f, surface), Size(100f, 3.5f))
 }
 
-private fun DrawScope.drawPourOver(method: BrewMethod, tint: Color, line: Color, level: Float) {
+private fun DrawScope.drawPourOver(method: BrewMethod, tint: Color, line: Color, level: Float, water: Boolean) {
     val flat = method == BrewMethod.KALITA
     val dripper = Path().apply {
         if (flat) { moveTo(20f, 9f); lineTo(80f, 9f); lineTo(68f, 42f); lineTo(32f, 42f) }
@@ -282,7 +285,7 @@ private fun DrawScope.drawPourOver(method: BrewMethod, tint: Color, line: Color,
         close()
     }
     drawPath(glass, line.copy(alpha = 0.13f))
-    fillWithCoffee(glass, level, 60f, 94f)
+    fillWithCoffee(glass, level, 60f, 94f, water)
     drawPath(glass, line.copy(alpha = 0.3f), style = Stroke(2.4f, join = StrokeJoin.Round))
 }
 

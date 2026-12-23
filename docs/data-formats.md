@@ -38,6 +38,7 @@ recipe. All values are validated and clamped on import (see `RecipeValidation.sw
 | `steps[].time` | – | seconds from start |
 | `steps[].target` | – | cumulative grams on the scale (pours and blooms) |
 | `steps[].valve` | – | `open` / `closed` (Hario Switch) |
+| `steps[].pour` | – | `circular` / `straight`: how to pour, shown as an animation. Without it the note decides ("center pour", "slow circles"), otherwise circular |
 | `pressure` | – | Espresso only: peak pressure in bar (e.g. 9, turbo shots 6) |
 
 **Espresso recipes** use `"method": "espresso"`, `water` = yield in the cup, `targetTime` = shot time,
