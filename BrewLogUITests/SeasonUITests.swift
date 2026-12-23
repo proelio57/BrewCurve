@@ -28,7 +28,12 @@ final class SeasonUITests: XCTestCase {
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
-        field.typeText(name)
+        field.typeText(name + "\n")
+        // A new bean counts as roasted today, which is too fresh to be suggested.
+        let roastDate = app.switches["Roast date known"]
+        for _ in 0..<4 where !(roastDate.exists && roastDate.isHittable) { app.swipeUp(velocity: .slow) }
+        roastDate.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(roastDate.value as? String, "0", "the roast date is off")
         app.navigationBars.buttons["Save"].firstMatch.tap()
         XCTAssertTrue(button(containing: name).waitForExistence(timeout: 8))
     }
