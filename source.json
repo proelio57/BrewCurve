@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "3.3.2",
+          "buildVersion": "269",
+          "date": "2026-12-23T12:53:09Z",
+          "localizedDescription": "• The setup no longer names the Decent Scale: BrewCurve can't read that scale",
+          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.3.2/BrewCurve.ipa",
+          "size": 15139629,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "3.3.0",
           "buildVersion": "262",
           "date": "2026-12-23T10:54:51Z",
@@ -33,11 +42,11 @@
           "NSLocalNetworkUsageDescription": "BrewCurve connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "3.3.0",
-      "versionDate": "2026-12-23T10:54:51Z",
-      "versionDescription": "• The screen before the pour shows your brewer big, with coffee, grind and water below it\n• While pouring, a small animation shows how: in circles, or straight in the middle. Circles when the recipe says nothing; the recipe editor can set it per step\n• 3-2-1 before every step like start lights: yellow, orange, red, then all green\n• Frozen: a switch for beans in the freezer. The roast date no longer counts, and the tile gets an icy edge\n• Beans rest for two weeks after roasting: \"Ready in 9 days\" on tiles, in the picker and on the Brew tab, and the day they are ready on the bean\n• \"For today\" only suggests beans that have rested for two weeks; beans that just got there come first\n• The hat now sits on the corner of the page title, so the first letter stays readable\n• Tips and widgets go by the same rule: in its prime from two to six weeks off roast\n• The Live Activity is there as soon as you tap Start brew: which brewer to take, what to do now, and the beans while you weigh them\n• With the hat on, page titles are as large as before, and the Journal wears one too\n• AltStore shows the new app icon",
-      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.3.0/BrewCurve.ipa",
-      "size": 15138949
+      "version": "3.3.2",
+      "versionDate": "2026-12-23T12:53:09Z",
+      "versionDescription": "• The setup no longer names the Decent Scale: BrewCurve can't read that scale",
+      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.3.2/BrewCurve.ipa",
+      "size": 15139629
     }
   ],
   "news": []
