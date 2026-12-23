@@ -9,11 +9,11 @@ key good brewcurve brewcurve & key other brewcurve brewcurve & key own secret mi
 cert() { keytool -exportcert -keystore "$tmp/$1.p12" -storepass "$2" -alias "$3" 2>/dev/null | sha256sum | cut -d' ' -f1; }
 cert good brewcurve brewcurve > "$tmp/android/signing-cert.sha256"
 fail=0; props="$tmp/android/keystore.properties"
-# name, expected exit status, expected text, then the environment
+# name, expected exit status, expected text, then the environment (nothing is taken over from the release run)
 check() {
   local name=$1 want=$2 text=$3 out status=0; shift 3
   rm -rf "$props" "$tmp/android/keystore"
-  out=$(env -u KEYSTORE_BASE64 -u KEYSTORE_PASSWORD -u KEY_ALIAS -u KEY_PASSWORD "$@" bash "$run" setup 2>&1) || status=$?
+  out=$(env -u REQUIRE_KEY -u KEYSTORE_BASE64 -u KEYSTORE_PASSWORD -u KEY_ALIAS -u KEY_PASSWORD "$@" bash "$run" setup 2>&1) || status=$?
   if [ "$status" != "$want" ] || [[ "$out" != *"$text"* ]]; then echo "FAIL: $name: $status $out"; fail=1; fi
   if [ "$status" != 0 ] && [ -e "$props" ]; then echo "FAIL: $name: left a key behind"; fail=1; fi
 }
