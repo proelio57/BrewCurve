@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The Christmas look, the bag for today, choosing beans, and leaving a brew.
@@ -38,6 +39,27 @@ final class SeasonUITests: XCTestCase {
         }
         app.navigationBars.buttons["Save"].firstMatch.tap()
         XCTAssertTrue(button(containing: name).waitForExistence(timeout: 8))
+    }
+
+    /// How tall the letters of a tab's title are on the screen, in points (24 to 31 in full size, 13 to 20 when the bar shrinks them).
+    /// Counted in the screenshot, because the system doesn't list a title view of the app's own among the elements.
+    private func titleHeight(_ tab: String) throws -> CGFloat {
+        let bar = app.navigationBars[tab]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        let screen = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
+        let scale = CGFloat(screen.width) / app.frame.width
+        let area = CGRect(x: 16 * scale, y: bar.frame.minY * scale, width: 130 * scale, height: bar.frame.height * scale)
+        let part = try XCTUnwrap(screen.cropping(to: area.integral))
+        let width = part.width, height = part.height
+        var gray = [UInt8](repeating: 255, count: width * height)
+        try gray.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                                  space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.draw(part, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        // The letters are black; the darkest red of the hat is brighter.
+        let rows = (0..<height).filter { row in gray[(row * width)..<((row + 1) * width)].contains { $0 < 45 } }
+        return CGFloat(rows.count) / scale
     }
 
     func testChristmasAndBeansForToday() throws {
@@ -86,13 +108,13 @@ final class SeasonUITests: XCTestCase {
             app.tabBars.buttons[tab].tap()
             sleep(1)
             snapshot("x6-\(tab)")
-            XCTAssertGreaterThan(app.staticTexts[tab].firstMatch.frame.height, 36, "\(tab) is as large as without the hat")
+            XCTAssertGreaterThan(try titleHeight(tab), 22, "\(tab) is as large as without the hat")
         }
 
         // Frozen: the roast date no longer counts, and the tile is in ice.
         app.tabBars.buttons["Beans"].tap()
         button(containing: "Blackberry Dust").tap()
-        app.navigationBars.buttons["Edit"].firstMatch.tap()
+        app.buttons["bean.edit"].firstMatch.tap()
         let frozen = app.switches["Frozen"]
         for _ in 0..<4 where !(frozen.exists && frozen.isHittable) { app.swipeUp(velocity: .slow) }
         frozen.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
