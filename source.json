@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "3.4.0",
+          "buildVersion": "279",
+          "date": "2026-12-23T19:32:03Z",
+          "localizedDescription": "• Switching tabs no longer flickers\n• Settings show the build number next to the version\n• Tabs fade into each other\n• Tabs slide in the direction of the chosen tab",
+          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.4.0/BrewCurve.ipa",
+          "size": 15140369,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "3.3.2",
           "buildVersion": "269",
           "date": "2026-12-23T12:53:09Z",
@@ -42,11 +51,11 @@
           "NSLocalNetworkUsageDescription": "BrewCurve connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "3.3.2",
-      "versionDate": "2026-12-23T12:53:09Z",
-      "versionDescription": "• The setup no longer names the Decent Scale: BrewCurve can't read that scale",
-      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.3.2/BrewCurve.ipa",
-      "size": 15139629
+      "version": "3.4.0",
+      "versionDate": "2026-12-23T19:32:03Z",
+      "versionDescription": "• Switching tabs no longer flickers\n• Settings show the build number next to the version\n• Tabs fade into each other\n• Tabs slide in the direction of the chosen tab",
+      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.4.0/BrewCurve.ipa",
+      "size": 15140369
     }
   ],
   "news": []
