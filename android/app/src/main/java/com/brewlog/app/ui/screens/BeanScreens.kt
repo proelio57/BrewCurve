@@ -2,6 +2,8 @@
 
 package com.brewlog.app.ui.screens
 
+import com.brewlog.app.ui.components.iceFrame
+import androidx.compose.material.icons.filled.AcUnit
 import com.brewlog.app.ui.components.RestLine
 import com.brewlog.app.domain.BeanAge
 import androidx.compose.material.icons.filled.HourglassBottom
@@ -270,7 +272,8 @@ private fun BeanTile(bean: Bean, ratings: List<Double>, modifier: Modifier, onCl
     Box(modifier) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surface)
-                .combinedClickable(onClick = onClick, onLongClick = { menu = true }),
+                .combinedClickable(onClick = onClick, onLongClick = { menu = true })
+                .then(if (bean.isFrozen && !bean.isArchived) Modifier.iceFrame() else Modifier),
         ) {
             Box {
                 BeanPicture(bean.id, bean.roastLevel, bean.process, Modifier.fillMaxWidth().height(128.dp).alpha(if (bean.isArchived) 0.7f else 1f))
@@ -280,15 +283,16 @@ private fun BeanTile(bean: Bean, ratings: List<Double>, modifier: Modifier, onCl
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)).padding(horizontal = 8.dp, vertical = 5.dp)) { BeanVerdictIcons(bean) }
                 }
                 val days = bean.daysOffRoast()
-                if (!bean.isArchived && days != null) {
-                    val phase = BeanAge.phase(days)
+                if (!bean.isArchived && (days != null || bean.isFrozen)) {
+                    val phase = days?.let(BeanAge::phase)
                     Row(Modifier.align(Alignment.BottomStart).padding(8.dp).clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)).padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         if (phase == BeanAge.Phase.RESTING) {
                             Icon(Icons.Filled.HourglassBottom, null, Modifier.padding(end = 4.dp).size(13.dp), tint = Palette.honey)
                         }
-                        Text(BeanAge.short(days), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                        if (bean.isFrozen) Icon(Icons.Filled.AcUnit, null, Modifier.padding(end = 4.dp).size(13.dp), tint = Palette.sky)
+                        Text(days?.let(BeanAge::short) ?: "Frozen", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
                             color = if (phase == BeanAge.Phase.OLD) WarnOrange else MaterialTheme.colorScheme.onSurface)
                     }
                 }
@@ -323,7 +327,7 @@ private fun BeanTile(bean: Bean, ratings: List<Double>, modifier: Modifier, onCl
 @Composable
 private fun BeanRow(bean: Bean, ratings: List<Double>, onClick: () -> Unit) {
     val brewCount = ratings.size
-    BrewCard(onClick = onClick) {
+    BrewCard(if (bean.isFrozen && !bean.isArchived) Modifier.clip(RoundedCornerShape(20.dp)).iceFrame() else Modifier, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             com.brewlog.app.ui.components.BeanThumbnail(bean.id, bean.roastLevel, size = 64.dp, zoomable = true)
             Spacer(Modifier.width(12.dp))
@@ -336,7 +340,7 @@ private fun BeanRow(bean: Bean, ratings: List<Double>, onClick: () -> Unit) {
         if (origin.isNotEmpty()) Text(origin, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val days = bean.daysOffRoast()
         if (bean.isArchived) BeanRatingLine(ratings) else Text(
-            listOfNotNull(days?.let(BeanAge::text), bean.remaining.grams() + " left", "$brewCount brews").joinToString(" · "),
+            listOfNotNull(bean.ageText, bean.remaining.grams() + " left", "$brewCount brews").joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
             color = if (days != null && BeanAge.phase(days) == BeanAge.Phase.OLD) WarnOrange else MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -366,6 +370,7 @@ fun BeanEditorScreen(nav: NavHostController, beanId: String) {
     var bagWeight by remember { mutableStateOf<Double?>(existing?.bagWeight ?: 250.0) }
     var remaining by remember { mutableStateOf<Double?>(existing?.remaining ?: 250.0) }
     var archived by remember { mutableStateOf(existing?.isArchived ?: false) }
+    var frozen by remember { mutableStateOf(existing?.isFrozen ?: false) }
     var verdict by remember { mutableStateOf(existing?.verdict) }
     var buyAgain by remember { mutableStateOf(existing?.buyAgain) }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -389,6 +394,7 @@ fun BeanEditorScreen(nav: NavHostController, beanId: String) {
             bagWeight = (bagWeight ?: 0.0).clamped(0.0, InputLimits.MAX_BAG_WEIGHT),
             remaining = (remaining ?: 0.0).clamped(0.0, InputLimits.MAX_BAG_WEIGHT),
             isArchived = archived,
+            frozenAt = if (frozen) base.frozenAt ?: System.currentTimeMillis() else null,
             verdict = verdict,
             buyAgain = buyAgain,
         )
@@ -466,7 +472,17 @@ fun BeanEditorScreen(nav: NavHostController, beanId: String) {
                         OutlinedButton(onClick = { showDatePicker = true }) { Text(roastDate?.let { formatDate(it) } ?: "Set date") }
                         if (roastDate != null) TextButton(onClick = { roastDate = null }) { Text("Clear") }
                     }
-                    roastDate?.takeIf { !archived }?.let { RestLine(it, Modifier.padding(vertical = 8.dp)) }
+                    roastDate?.takeIf { !archived && !frozen }?.let { RestLine(it, Modifier.padding(vertical = 8.dp)) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.AcUnit, null, Modifier.size(18.dp), tint = Palette.sky)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Frozen", Modifier.weight(1f))
+                        Switch(checked = frozen, onCheckedChange = { frozen = it })
+                    }
+                    if (frozen) {
+                        Text("Frozen beans hardly age, so the roast date doesn't count.", Modifier.padding(bottom = 8.dp),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Text("Roast level and age are used in the analysis. Light roasts need hotter water, beans that haven't rested extract unevenly, and old beans taste flat.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

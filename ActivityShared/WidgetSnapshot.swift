@@ -41,6 +41,7 @@ struct WidgetSnapshot: Codable, Equatable {
         var roastColor: UInt32? = nil
         /// File name of its photo in the App Group (see `SharedStore.photo`).
         var photo: String? = nil
+        var isFrozen: Bool? = nil
 
         /// About how many more cups the bag makes at the last dose.
         var cupsLeft: Int? {

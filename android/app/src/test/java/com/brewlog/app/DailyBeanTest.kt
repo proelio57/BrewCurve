@@ -58,6 +58,9 @@ class DailyBeanTest {
         assertEquals(listOf("ready", "prime"), found.map { it.bean.id })
         assertEquals(listOf("Rested 14 days, ready now", "You haven't tried it yet"), found.first().reasons)
         assertTrue(picks(listOf(bean("a", 2), bean("b", 9)), emptyList()).isEmpty())
+        // Frozen: the roast date says nothing.
+        val frozen = picks(listOf(bean("a", 2).copy(frozenAt = ago(1)), bean("b", 90).copy(frozenAt = ago(60))), emptyList())
+        assertEquals(List(2) { listOf("You haven't tried it yet") }, frozen.map { it.reasons })
     }
 
     @Test fun hurriesWithOldBeans() {

@@ -37,6 +37,7 @@ data class WidgetSnapshot(
         val bagWeight: Double,
         /** Dose of this bean's last brew, for "cups left". */
         var lastDose: Double? = null,
+        val isFrozen: Boolean = false,
     ) {
         /** About how many more cups the bag makes at the last dose. */
         val cupsLeft: Int?
@@ -197,10 +198,11 @@ data class WidgetSnapshot(
                     BeanInfo(
                         name = it.name,
                         roaster = it.roaster,
-                        roastDate = it.roastDate,
+                        roastDate = if (it.isFrozen) null else it.roastDate,
                         remaining = it.remaining,
                         bagWeight = it.bagWeight,
                         lastDose = beanLastBrew?.dose,
+                        isFrozen = it.isFrozen,
                     )
                 },
                 next = next,

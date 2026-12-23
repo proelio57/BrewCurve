@@ -2,7 +2,6 @@
 
 package com.brewlog.app.ui.screens
 
-import com.brewlog.app.domain.BeanAge
 import com.brewlog.app.ui.components.BrewerArt
 import com.brewlog.app.ui.components.IconTile
 import com.brewlog.app.ui.components.Palette
@@ -274,7 +273,7 @@ fun BrewSetupScreen(nav: NavHostController) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                listOfNotNull(selectedBean.roastLevel.displayName, selectedBean.daysOffRoast()?.let(BeanAge::text),
+                                listOfNotNull(selectedBean.roastLevel.displayName, selectedBean.ageText,
                                     selectedBean.remaining.grams() + " left").joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

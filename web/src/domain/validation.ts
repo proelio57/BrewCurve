@@ -192,6 +192,7 @@ export function parseBean(raw: unknown): Bean | null {
     bagWeight: num(raw.bagWeight, 0, LIMITS.maxBagWeight, 250),
     remaining: num(raw.remaining, 0, LIMITS.maxBagWeight, 250),
     isArchived: bool(raw.isArchived, false),
+    frozenAt: raw.frozenAt == null ? null : Math.min(time(raw.frozenAt), Date.now()),
     verdict: optOneOf(raw.verdict, BEAN_VERDICTS),
     buyAgain: optOneOf(raw.buyAgain, BUY_AGAIN),
     createdAt: time(raw.createdAt),

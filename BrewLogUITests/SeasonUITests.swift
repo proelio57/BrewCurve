@@ -89,6 +89,23 @@ final class SeasonUITests: XCTestCase {
             XCTAssertGreaterThan(app.staticTexts[tab].firstMatch.frame.height, 36, "\(tab) is as large as without the hat")
         }
 
+        // Frozen: the roast date no longer counts, and the tile is in ice.
+        app.tabBars.buttons["Beans"].tap()
+        button(containing: "Blackberry Dust").tap()
+        app.navigationBars.buttons["Edit"].firstMatch.tap()
+        let frozen = app.switches["Frozen"]
+        for _ in 0..<4 where !(frozen.exists && frozen.isHittable) { app.swipeUp(velocity: .slow) }
+        frozen.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        sleep(1)
+        snapshot("x8-frozen-editor")
+        app.navigationBars.buttons["Save"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Frozen"].firstMatch.waitForExistence(timeout: 5))
+        snapshot("x8-frozen-detail")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(button(containing: "Frozen").waitForExistence(timeout: 5))
+        sleep(1)
+        snapshot("x8-frozen-tile")
+
         // Closing a running brew asks right at the ✕.
         app.tabBars.buttons["Brew"].tap()
         button(containing: "Start brew").tap()

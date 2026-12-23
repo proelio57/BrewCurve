@@ -2,6 +2,7 @@
 
 package com.brewlog.app.ui.components
 
+import androidx.compose.material.icons.filled.AcUnit
 import com.brewlog.app.domain.BeanAge
 import androidx.compose.material.icons.filled.HourglassBottom
 import android.graphics.BitmapFactory
@@ -141,7 +142,7 @@ private fun BeanSheet(beans: List<Bean>, selectedId: String?, suggestEspresso: B
         .sortedByDescending { lastUsed[it.id] ?: it.createdAt }
     val today = if (search.isBlank()) picks.firstOrNull()?.bean else null
     // What is ready next comes first.
-    val waiting = sorted.filter { it.isResting }.sortedBy { it.roastDate }
+    val waiting = sorted.filter { it.isResting }.sortedByDescending { it.daysOffRoast() }
     val ready = sorted.filter { it.id != today?.id && !it.isResting }
     ModalBottomSheet(onDismissRequest = onClose) {
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -193,7 +194,8 @@ private fun BeanOption(bean: Bean, selected: Boolean, reasons: List<String>?, on
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (bean.isResting) Icon(Icons.Filled.HourglassBottom, null, Modifier.padding(end = 4.dp).size(13.dp), tint = Palette.honey)
-                Text(listOfNotNull(bean.daysOffRoast()?.let(BeanAge::text), bean.remaining.grams() + " left").joinToString(" · "),
+                if (bean.isFrozen) Icon(Icons.Filled.AcUnit, null, Modifier.padding(end = 4.dp).size(13.dp), tint = Palette.sky)
+                Text(listOfNotNull(bean.ageText, bean.remaining.grams() + " left").joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             RemainingBar(bean.remaining, bean.bagWeight)

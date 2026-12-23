@@ -60,6 +60,7 @@ struct BeanListView: View {
                 Section {
                     ForEach(active) { bean in
                         link(bean) { BeanRow(bean: bean) }
+                            .listRowBackground(bean.isFrozen ? Color(.secondarySystemGroupedBackground).overlay { IceFrame() } : nil)
                             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                 Button { finish(bean) } label: { Label("Finished", systemImage: "checkmark.circle") }
                                     .tint(.green)
@@ -306,6 +307,80 @@ struct RestLine: View {
     }
 }
 
+/// The ice around frozen beans, over a tile or behind a row. The same edge as web/src/ui/iceFrame.tsx and Art.kt.
+struct IceFrame: View {
+    private static let ice = LinearGradient(stops: [
+        .init(color: .white.opacity(0.95), location: 0),
+        .init(color: Color(red: 0.80, green: 0.92, blue: 1).opacity(0.9), location: 0.5),
+        .init(color: Color(red: 0.56, green: 0.80, blue: 0.97).opacity(0.9), location: 1),
+    ], startPoint: .topLeading, endPoint: .bottomTrailing)
+    private static let chill = LinearGradient(stops: [
+        .init(color: Color(red: 0.75, green: 0.90, blue: 1).opacity(0.3), location: 0),
+        .init(color: Color(red: 0.75, green: 0.90, blue: 1).opacity(0), location: 0.6),
+    ], startPoint: .top, endPoint: .bottom)
+
+    var body: some View {
+        ZStack {
+            Self.chill
+            IceEdge(filled: true).fill(Self.ice, style: FillStyle(eoFill: true))
+            IceEdge(filled: false).stroke(.white.opacity(0.75), lineWidth: 1)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Where the ice ends on the inside: icicles at the top, uneven frost on the other sides.
+private struct IceEdge: Shape {
+    /// With the outer edge, for an even-odd fill.
+    let filled: Bool
+
+    private static let icicles: [CGFloat] = [20, 11, 28, 14, 9, 23, 12, 17]
+    private static let frost: [CGFloat] = [10, 3, 12, 5, 9, 2]
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var path = Path()
+        guard w > 60, h > 60 else { return path }
+        if filled { path.addRect(CGRect(x: 0, y: 0, width: w, height: h)) }
+        path.move(to: CGPoint(x: 5, y: 24))
+        path.addQuadCurve(to: CGPoint(x: 20, y: 6), control: CGPoint(x: 5, y: 6))
+        let count = max(1, Int(((w - 44) / 11).rounded()))
+        let step: CGFloat = (w - 44) / CGFloat(count)
+        for i in 0...count {
+            let x: CGFloat = 22 + step * CGFloat(i)
+            var tip: CGFloat = Self.icicles[i % 8]
+            // Short on the right, where a tile shows the verdict.
+            if x > w - 62 { tip = min(tip, 11) }
+            path.addLine(to: CGPoint(x: x - 4.5, y: 6))
+            path.addQuadCurve(to: CGPoint(x: x, y: tip), control: CGPoint(x: x - 1, y: 7))
+            path.addQuadCurve(to: CGPoint(x: x + 4.5, y: 6), control: CGPoint(x: x + 1, y: 7))
+        }
+        path.addLine(to: CGPoint(x: w - 20, y: 6))
+        path.addQuadCurve(to: CGPoint(x: w - 5, y: 24), control: CGPoint(x: w - 5, y: 6))
+        let rows = max(1, Int(((h - 46) / 24).rounded()))
+        let tall: CGFloat = (h - 46) / CGFloat(rows)
+        for i in 0..<rows {
+            let y: CGFloat = 24 + tall * CGFloat(i)
+            path.addQuadCurve(to: CGPoint(x: w - 5, y: y + tall), control: CGPoint(x: w - Self.frost[i % 6], y: y + tall / 2))
+        }
+        path.addQuadCurve(to: CGPoint(x: w - 22, y: h - 5), control: CGPoint(x: w - 5, y: h - 5))
+        let columns = max(1, Int(((w - 44) / 26).rounded()))
+        let wide: CGFloat = (w - 44) / CGFloat(columns)
+        for i in 0..<columns {
+            let x: CGFloat = w - 22 - wide * CGFloat(i)
+            path.addQuadCurve(to: CGPoint(x: x - wide, y: h - 5), control: CGPoint(x: x - wide / 2, y: h - Self.frost[i % 6]))
+        }
+        path.addQuadCurve(to: CGPoint(x: 5, y: h - 22), control: CGPoint(x: 5, y: h - 5))
+        for i in 0..<rows {
+            let y: CGFloat = h - 22 - tall * CGFloat(i)
+            path.addQuadCurve(to: CGPoint(x: 5, y: y - tall), control: CGPoint(x: Self.frost[(i + 2) % 6], y: y - tall / 2))
+        }
+        path.closeSubpath()
+        return path
+    }
+}
+
 /// The bag's photo over the full width, or the drawn bag.
 private struct BeanPicture: View {
     let bean: Bean
@@ -363,6 +438,7 @@ private struct BeanTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.secondarySystemGroupedBackground))
+        .overlay { if bean.isFrozen, !bean.isArchived { IceFrame() } }
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
@@ -378,12 +454,14 @@ private struct BeanTile: View {
     }
 
     @ViewBuilder private var age: some View {
-        if !bean.isArchived, let days = bean.daysOffRoast {
+        if !bean.isArchived, let age = bean.shortAge {
             HStack(spacing: 4) {
-                if bean.isResting { Image(systemName: "hourglass").foregroundStyle(Palette.honey) }
-                Text(BeanAge.short(days))
+                if bean.isFrozen || bean.isResting {
+                    Image(systemName: bean.ageSymbol).foregroundStyle(Palette.tint(bean.ageSymbol))
+                }
+                Text(age)
                     .monospacedDigit()
-                    .foregroundStyle(BeanAge.phase(days) == .old ? Color.orange : Color.primary)
+                    .foregroundStyle(bean.isPastPrime ? Color.orange : Color.primary)
             }
             .font(.caption2.weight(.bold))
             .padding(.horizontal, 8)
@@ -391,7 +469,7 @@ private struct BeanTile: View {
             .background(.regularMaterial, in: Capsule())
             .padding(8)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(BeanAge.text(days))
+            .accessibilityLabel(bean.ageText ?? age)
         }
     }
 }
@@ -423,9 +501,9 @@ struct BeanRow: View {
                 BeanRatingLine(bean: bean)
             } else {
                 HStack(spacing: 10) {
-                    if let days = bean.daysOffRoast {
-                        fact(BeanAge.short(days), bean.isResting ? "hourglass" : "calendar")
-                            .foregroundStyle(BeanAge.phase(days) == .old ? Color.orange : Color.secondary)
+                    if let age = bean.shortAge {
+                        fact(age, bean.ageSymbol)
+                            .foregroundStyle(bean.isPastPrime ? Color.orange : Color.secondary)
                     }
                     fact(bean.remaining.grams + " left", "bag")
                     fact("\(bean.brews?.count ?? 0)", "cup.and.saucer")
@@ -528,7 +606,11 @@ struct BeanDetailView: View {
                 FlowLayout(spacing: 8) {
                     tag(bean.roastLevel.displayName, "flame.fill", Palette.coral)
                     tag(bean.process.displayName, "drop.fill", bean.process.tint)
-                    if let days = bean.daysOffRoast { tag("\(days) days off roast", "calendar", Palette.plum) }
+                    if bean.isFrozen {
+                        tag("Frozen", "snowflake", Palette.sky)
+                    } else if let days = bean.daysOffRoast {
+                        tag("\(days) days off roast", "calendar", Palette.plum)
+                    }
                 }
                 if !bean.isArchived {
                     VStack(spacing: 7) {
@@ -540,7 +622,7 @@ struct BeanDetailView: View {
                         .monospacedDigit()
                         RemainingBar(remaining: bean.remaining, bag: bean.bagWeight)
                     }
-                    if let roastDate = bean.roastDate { RestLine(roastDate: roastDate) }
+                    if !bean.isFrozen, let roastDate = bean.roastDate { RestLine(roastDate: roastDate) }
                 }
                 BeanRatingLine(bean: bean)
             }
@@ -639,6 +721,7 @@ struct BeanEditorView: View {
     @State private var bagWeight: Double = 250
     @State private var remaining: Double = 250
     @State private var isArchived = false
+    @State private var isFrozen = false
     @State private var verdict: BeanVerdict?
     @State private var buyAgain: BuyAgain?
     @State private var photo: Data?
@@ -709,7 +792,17 @@ struct BeanEditorView: View {
                 Toggle("Roast date known", isOn: $hasRoastDate)
                 if hasRoastDate {
                     DatePicker("Roasted on", selection: $roastDate, in: ...Date(), displayedComponents: .date)
-                    if !isArchived { RestLine(roastDate: roastDate) }
+                    if !isArchived, !isFrozen { RestLine(roastDate: roastDate) }
+                }
+                Toggle(isOn: $isFrozen) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Frozen")
+                        if isFrozen {
+                            Text("Frozen beans hardly age, so the roast date doesn't count.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
             } header: {
                 Text("Roast")
@@ -817,6 +910,7 @@ struct BeanEditorView: View {
         bagWeight = bean.bagWeight
         remaining = bean.remaining
         isArchived = bean.isArchived
+        isFrozen = bean.isFrozen
         verdict = bean.verdict
         buyAgain = bean.buyAgain
         photo = bean.photo
@@ -858,6 +952,7 @@ struct BeanEditorView: View {
         target.bagWeight = bagWeight.clamped(0, InputLimits.maxBagWeight)
         target.remaining = remaining.clamped(0, InputLimits.maxBagWeight)
         target.isArchived = isArchived
+        target.frozenAt = isFrozen ? target.frozenAt ?? Date() : nil
         target.verdict = verdict
         target.buyAgain = buyAgain
         if target.photo != photo { target.photo = photo }

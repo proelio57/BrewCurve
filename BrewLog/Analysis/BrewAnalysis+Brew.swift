@@ -47,7 +47,7 @@ extension Brew {
 
     /// Days off roast at the time of brewing.
     var daysOffRoast: Int? {
-        bean?.roastDate.map { BeanAge.days(from: $0, to: date) }
+        bean?.daysOffRoast(at: date)
     }
 }
 

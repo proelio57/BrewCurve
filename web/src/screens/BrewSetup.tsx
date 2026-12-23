@@ -10,7 +10,7 @@ import { useStore } from '../data/store'
 import { fmt1, grams, grams1, roundHalfAway } from '../domain/format'
 import { GrindConverter } from '../domain/grindConverter'
 import {
-  type Equipment, type GrinderSpec, beanDisplayName, daysOffRoast, equipmentSubtitle, formatGrind, grindSuffix, ROAST_NAMES, GRIND_UNIT_NAMES, machineReadsPressure, type WeightSample } from '../domain/models'
+  type Equipment, type GrinderSpec, beanAgeText, beanDisplayName, equipmentSubtitle, formatGrind, grindSuffix, ROAST_NAMES, GRIND_UNIT_NAMES, machineReadsPressure, type WeightSample } from '../domain/models'
 import { METHOD_NAMES, ratioText } from '../domain/recipe'
 import { CONNECTION_LABELS, bluetoothSupported, insecureAddress } from '../scale/scaleManager'
 import { CapsuleSwitch, Card, IconCircle, NumberInput, SectionHeader, SelectRow, Sheet, Stat, Stepper, TasteBars, Toggle, TopBar } from '../ui/components'
@@ -18,7 +18,6 @@ import { BrewerArt, IconTile, METHOD_TINT, BeanBagArt, RemainingBar } from '../u
 import { BeanPicker, beanWash } from '../ui/beanPicker'
 import { SeasonFalling, SeasonTitle, SnowOnTop, useSeason, useToday } from '../ui/season'
 import { dailyBeans, pickMoment } from '../analysis/dailyBean'
-import { ageText } from '../domain/beanAge'
 import { seasonWish } from '../domain/season'
 import { MachineCard, MachineProfilesSheet } from './Machine'
 
@@ -244,7 +243,7 @@ export function BrewSetupScreen() {
             <div className="row bean-facts bean-wash" style={{ ...beanWash(bean), gap: 14 }}>
               <span className="bean-thumb"><BeanBagArt bean={bean} height={64} /></span>
               <div className="grow">
-                <div className="small muted" style={{ marginBottom: 7 }}>{[ROAST_NAMES[bean.roastLevel], daysOffRoast(bean) != null ? ageText(daysOffRoast(bean)!) : null, `${grams(bean.remaining)} left`].filter(Boolean).join(' · ')}</div>
+                <div className="small muted" style={{ marginBottom: 7 }}>{[ROAST_NAMES[bean.roastLevel], beanAgeText(bean), `${grams(bean.remaining)} left`].filter(Boolean).join(' · ')}</div>
                 <RemainingBar bean={bean} />
               </div>
             </div>

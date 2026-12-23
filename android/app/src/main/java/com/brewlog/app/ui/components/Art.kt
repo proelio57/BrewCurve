@@ -1,5 +1,10 @@
 package com.brewlog.app.ui.components
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.drawWithCache
 import com.brewlog.app.domain.formatDate
 import com.brewlog.app.domain.Bean
 import com.brewlog.app.domain.BeanAge
@@ -400,6 +405,57 @@ fun RestLine(roastDate: Long, modifier: Modifier = Modifier) {
         Text(BeanAge.rest(days, formatDate(roastDate + BeanAge.REST_DAYS * 86_400_000L)), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+private val icicles = floatArrayOf(20f, 11f, 28f, 14f, 9f, 23f, 12f, 17f)
+private val frost = floatArrayOf(10f, 3f, 12f, 5f, 9f, 2f)
+
+/** The ice around frozen beans, over the clipped content. The same edge as web/src/ui/iceFrame.tsx and IceFrame in BeanViews.swift. */
+fun Modifier.iceFrame(): Modifier = drawWithCache {
+    val edge = iceEdge(size.width / density, size.height / density)
+    edge.transform(Matrix().apply { scale(density, density) })
+    val ring = Path().apply {
+        fillType = PathFillType.EvenOdd
+        addRect(Rect(Offset.Zero, size))
+        addPath(edge)
+    }
+    val ice = Brush.linearGradient(0f to Color(0xF2FFFFFF), 0.5f to Color(0xE6CDEBFF), 1f to Color(0xE68FCBF7), end = Offset(size.width, size.height))
+    val chill = Brush.verticalGradient(0f to Color(0x4DBFE6FF), 0.6f to Color(0x00BFE6FF))
+    onDrawWithContent {
+        drawContent()
+        drawRect(chill)
+        drawPath(ring, ice)
+        drawPath(edge, Color(0xBFFFFFFF), style = Stroke(1.dp.toPx()))
+    }
+}
+
+/** Where the ice ends on the inside, in dp: icicles at the top, uneven frost on the other sides. */
+private fun iceEdge(w: Float, h: Float): Path = Path().apply {
+    if (w <= 60 || h <= 60) return@apply
+    moveTo(5f, 24f)
+    quadraticTo(5f, 6f, 20f, 6f)
+    val count = ((w - 44) / 11).roundToInt().coerceAtLeast(1)
+    val step = (w - 44) / count
+    for (i in 0..count) {
+        val x = 22 + step * i
+        // Short on the right, where a tile shows the verdict.
+        val tip = if (x > w - 62) minOf(icicles[i % 8], 11f) else icicles[i % 8]
+        lineTo(x - 4.5f, 6f)
+        quadraticTo(x - 1, 7f, x, tip)
+        quadraticTo(x + 1, 7f, x + 4.5f, 6f)
+    }
+    lineTo(w - 20, 6f)
+    quadraticTo(w - 5, 6f, w - 5, 24f)
+    val rows = ((h - 46) / 24).roundToInt().coerceAtLeast(1)
+    val tall = (h - 46) / rows
+    for (i in 0 until rows) quadraticTo(w - frost[i % 6], 24 + tall * (i + 0.5f), w - 5, 24 + tall * (i + 1))
+    quadraticTo(w - 5, h - 5, w - 22, h - 5)
+    val columns = ((w - 44) / 26).roundToInt().coerceAtLeast(1)
+    val wide = (w - 44) / columns
+    for (i in 0 until columns) quadraticTo(w - 22 - wide * (i + 0.5f), h - frost[i % 6], w - 22 - wide * (i + 1), h - 5)
+    quadraticTo(5f, h - 5, 5f, h - 22)
+    for (i in 0 until rows) quadraticTo(frost[(i + 2) % 6], h - 22 - tall * (i + 0.5f), 5f, h - 22 - tall * (i + 1))
+    close()
 }
 
 // MARK: Segments

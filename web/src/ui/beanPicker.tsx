@@ -1,11 +1,11 @@
-import { Check, ChevronsUpDown, Hourglass, Leaf, Search, Sparkles } from 'lucide-react'
+import { Check, ChevronsUpDown, Hourglass, Snowflake, Leaf, Search, Sparkles } from 'lucide-react'
 import { type CSSProperties, useState } from 'react'
 import { dailyBeans } from '../analysis/dailyBean'
 import { repository, settings } from '../app'
 import { useStore } from '../data/store'
-import { ageText, beanPhase } from '../domain/beanAge'
+import { beanPhase } from '../domain/beanAge'
 import { grams } from '../domain/format'
-import { type Bean, ROAST_NAMES, daysOffRoast } from '../domain/models'
+import { type Bean, ROAST_NAMES, beanAgeText, daysOffRoast } from '../domain/models'
 import { BeanBagArt, IconTile, RemainingBar, beanTint } from './art'
 import { Sheet, iconTint } from './components'
 
@@ -50,10 +50,9 @@ function BeanSheet({ beans, value, onChange, onClose, suggestFor }:
   const resting = (bean: Bean) => { const days = daysOffRoast(bean); return days != null && beanPhase(days) === 'resting' }
   const ready = sorted.filter((b) => b.id !== today?.id && !resting(b))
   // What is ready next comes first.
-  const waiting = sorted.filter(resting).sort((a, b) => a.roastDate! - b.roastDate!)
+  const waiting = sorted.filter(resting).sort((a, b) => daysOffRoast(b)! - daysOffRoast(a)!)
   const heading = (text: string) => <div className="small muted" style={{ fontWeight: 600 }}>{text}</div>
   const row = (bean: Bean) => {
-    const days = daysOffRoast(bean)
     const reasons = picks.find((p) => p.bean.id === bean.id)?.reasons
     return (
       <button key={bean.id} className="bean-option bean-wash" style={beanWash(bean)} aria-pressed={bean.id === value} onClick={() => onChange(bean.id)}>
@@ -61,7 +60,7 @@ function BeanSheet({ beans, value, onChange, onClose, suggestFor }:
         <span className="grow">
           <span className="clamp2" style={{ fontWeight: 700 }}>{bean.name}</span>
           <span className="small muted ellipsis" style={{ display: 'block' }}>{[bean.roaster || bean.origin, ROAST_NAMES[bean.roastLevel]].filter(Boolean).join(' · ')}</span>
-          <span className="small muted" style={{ display: 'block', margin: '2px 0 6px' }}>{resting(bean) && <Hourglass size={12} color="var(--honey)" style={{ marginRight: 4, verticalAlign: -1 }} />}{[days != null && ageText(days), `${grams(bean.remaining)} left`].filter(Boolean).join(' · ')}</span>
+          <span className="small muted" style={{ display: 'block', margin: '2px 0 6px' }}>{resting(bean) && <Hourglass size={12} color="var(--honey)" style={{ marginRight: 4, verticalAlign: -1 }} />}{bean.frozenAt != null && <Snowflake size={12} color="var(--sky)" style={{ marginRight: 4, verticalAlign: -1 }} />}{[beanAgeText(bean), `${grams(bean.remaining)} left`].filter(Boolean).join(' · ')}</span>
           <RemainingBar bean={bean} />
           {reasons && <span className="small row" style={{ gap: 5, marginTop: 7, alignItems: 'flex-start' }}><Sparkles size={14} color="var(--bean)" style={{ flexShrink: 0, marginTop: 1 }} />{reasons.join('. ')}</span>}
         </span>

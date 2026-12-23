@@ -38,6 +38,9 @@ describe('beans for today', () => {
     expect(picks.map((p) => p.bean.id)).toEqual(['ready', 'prime'])
     expect(picks[0].reasons).toEqual(['Rested 14 days, ready now', "You haven't tried it yet"])
     expect(names([bean('a', { roastDate: ago(2) }), bean('b', { roastDate: ago(9) })], [])).toEqual([])
+    // Frozen: the roast date says nothing.
+    const frozen = dailyBeans([bean('a', { roastDate: ago(2), frozenAt: ago(1) }), bean('b', { roastDate: ago(90), frozenAt: ago(60) })], [], false, NOW)
+    expect(frozen.map((p) => p.reasons)).toEqual([["You haven't tried it yet"], ["You haven't tried it yet"]])
   })
   it('hurries with old beans and remembers forgotten ones', () => {
     const picks = dailyBeans([bean('old', { roastDate: ago(45) }), bean('now', { roastDate: ago(25) })], [brew('now', 1), brew('old', 12)], false, NOW)
