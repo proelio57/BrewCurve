@@ -1,5 +1,6 @@
 import { newId, roundHalfAway } from './format'
 import type { BrewMethod, Recipe } from './recipe'
+import type { Season } from './season'
 
 // Port of Models.swift / Models.kt.
 
@@ -455,6 +456,16 @@ export interface AppSettings {
   refractometer: boolean | null
   /** The finished beans are folded away. */
   finishedFolded: boolean
+  /** The festive look (domain/season.ts): all of it, then its parts. */
+  seasonal: boolean
+  seasonTheme: Season | 'auto'
+  seasonHats: boolean
+  seasonFalling: boolean
+  seasonTaps: boolean
+  /** Suggests a bag for today on the Brew tab (domain/dailyBean.ts). */
+  dailyBean: boolean
+  /** `pickMoment` of the suggestion that was taken or dismissed. */
+  dailyBeanDone: string
   autoStopShot: boolean
   shotStopLag: number
   voicePrompts: boolean
@@ -494,6 +505,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
   brewMode: 'filter',
   refractometer: null,
   finishedFolded: false,
+  seasonal: true,
+  seasonTheme: 'auto',
+  seasonHats: true,
+  seasonFalling: true,
+  seasonTaps: true,
+  dailyBean: true,
+  dailyBeanDone: '',
   autoStopShot: true,
   shotStopLag: 1.0,
   voicePrompts: false,

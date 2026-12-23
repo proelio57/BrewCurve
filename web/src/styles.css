@@ -413,3 +413,31 @@ textarea.input { resize: vertical; min-height: 72px; }
   .page .content, .week .bean, .share i, .bar, .draw, .sparkline polyline, .float { animation: none; }
   .brewer-art .liquid, .segments .thumb, .segments button svg, .fold svg:last-child { transition: none; }
 }
+
+/* The season (ui/season.tsx) */
+.season-title { position: relative; display: inline-block; cursor: default; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.big-title .season-title { margin-top: 12px; }
+.topbar .season-title { margin-left: 6px; }
+.season-hat { position: absolute; left: -0.4em; top: -0.5em; width: 1.12em; height: 1.12em; transform: rotate(-16deg); transform-origin: 50% 90%; pointer-events: none; }
+.season-hat.hop { animation: hat-hop 0.75s cubic-bezier(0.3, 0.7, 0.4, 1); }
+.season-falling { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.season-falling img { position: absolute; top: -30px; animation: season-fall linear infinite; will-change: transform; }
+.season-bit { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+.screen > .season-falling ~ .content, .screen > .season-falling ~ .bottom-action { position: relative; z-index: 1; }
+.screen > .season-falling ~ .bottom-action { position: sticky; z-index: 2; }
+.btn-primary { position: relative; }
+.drift { position: absolute; left: -2px; top: -5px; width: 104px; pointer-events: none; }
+.drift.right { left: auto; right: -2px; transform: scaleX(-1); width: 82px; }
+@keyframes hat-hop { 0% { transform: rotate(-16deg); } 35% { transform: translateY(-0.9em) rotate(26deg); } 70% { transform: translateY(0.06em) rotate(-24deg); } 100% { transform: rotate(-16deg); } }
+@keyframes season-fall {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(var(--sway), 26vh) rotate(calc(var(--turn) * 0.25)); }
+  50% { transform: translate(0, 53vh) rotate(calc(var(--turn) * 0.5)); }
+  75% { transform: translate(calc(var(--sway) * -1), 80vh) rotate(calc(var(--turn) * 0.75)); }
+  100% { transform: translate(0, 107vh) rotate(var(--turn)); }
+}
+@media (prefers-reduced-motion: reduce) { .season-falling { display: none; } .season-hat.hop { animation: none; } }
+
+/* A bag for today */
+.daily-bean { display: flex; align-items: center; gap: 12px; }
+.daily-bean .art { width: 56px; height: 56px; border-radius: 14px; overflow: hidden; flex: none; }
