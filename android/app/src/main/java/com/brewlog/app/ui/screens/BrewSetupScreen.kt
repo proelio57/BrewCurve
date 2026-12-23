@@ -280,7 +280,7 @@ fun BrewSetupScreen(nav: NavHostController) {
                             com.brewlog.app.ui.components.RemainingBar(selectedBean.remaining, selectedBean.bagWeight)
                         }
                     }
-                    LastTip(selectedBean, data.brews, recipe.id, setup.waterTemp) { setup.waterTemp = it }
+                    LastTip(selectedBean, data.brews, setup.recipe.id, setup.waterTemp) { setup.waterTemp = it }
                 }
             }
         }
