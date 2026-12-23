@@ -29,6 +29,20 @@ file=$(sed -n 's/^storeFile=//p' "$props")
 if [ ! -s "$file" ] || [ "${file:0:1}" != / ]; then echo "FAIL: storeFile must be an existing absolute path: $file"; fail=1; fi
 cert own secret mine > "$tmp/android/signing-cert.sha256"
 check "own password and alias" 0 "release key" KEYSTORE_BASE64="$(base64 -w0 < "$tmp/own.p12")" KEYSTORE_PASSWORD=secret KEY_ALIAS=mine
+# The APK check reads apksigner, which words its lines differently from version to version.
+mkdir "$tmp/bin"; pin=$(cat "$tmp/android/signing-cert.sha256"); foreign=$(printf 'ab%.0s' {1..32})
+apk() {
+  local name=$1 want=$2 status=0; shift 2
+  { echo '#!/bin/sh'; printf 'echo "%s"\n' "$@"; } > "$tmp/bin/apksigner"; chmod +x "$tmp/bin/apksigner"
+  PATH="$tmp/bin:$PATH" bash "$run" check some.apk >/dev/null 2>&1 || status=$?
+  if [ "$status" != "$want" ]; then echo "FAIL: $name: exit $status"; fail=1; fi
+}
+apk "Build Tools 35" 0 "Signer #1 certificate DN: CN=Test" "Signer #1 certificate SHA-256 digest: $pin" "Signer #1 public key SHA-256 digest: $foreign"
+apk "Build Tools 37" 0 "V2 Signer: certificate DN: CN=Test" "V2 Signer: certificate SHA-256 digest: $pin" "V2 Signer: certificate SHA-1 digest: ab"
+apk "two schemes, one key" 0 "V2 Signer: certificate SHA-256 digest: $pin" "V3 Signer: certificate SHA-256 digest: $pin"
+apk "another key" 1 "V2 Signer: certificate SHA-256 digest: $foreign"
+apk "a second, foreign key" 1 "V2 Signer: certificate SHA-256 digest: $pin" "V3 Signer: certificate SHA-256 digest: $foreign"
+apk "no certificate" 1 "Verifies"
 if [ -n "${1:-}" ] && bash "$run" check "$1" >/dev/null 2>&1; then echo "FAIL: foreign APK accepted"; fail=1; fi
 if [ "$fail" = 0 ]; then echo "android signing: all tests passed"; fi
 exit $fail
