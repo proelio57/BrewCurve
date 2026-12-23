@@ -1,7 +1,7 @@
 import Foundation
 
 /// Which festive look the app wears on a day: feasts first (movable ones follow Easter), else the season.
-/// Mirrors web/src/domain/season.ts and android/shared …/domain/Season.kt.
+/// Mirrors web/src/domain/season.ts and android/app …/domain/Season.kt.
 enum Season: String, CaseIterable, Identifiable {
     case christmas, newYear, winter, carnival, valentine, spring, easter, summer, coffeeDay, autumn, halloween
 

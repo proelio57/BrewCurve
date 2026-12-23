@@ -1,5 +1,5 @@
 // Which bag on the shelf to open today, and why. Mirrors BrewLog/Analysis/DailyBean.swift and
-// android/shared …/analysis/DailyBean.kt: same weights, same texts.
+// android/app …/analysis/DailyBean.kt: same weights, same texts.
 import { beanDisplayName, brewScore, daysOffRoast, type Bean, type Brew } from '../domain/models'
 
 export interface BeanPick { bean: Bean; reasons: string[] }

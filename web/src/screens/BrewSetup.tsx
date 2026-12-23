@@ -16,6 +16,7 @@ import { METHOD_NAMES, ratioText } from '../domain/recipe'
 import { CONNECTION_LABELS, bluetoothSupported, insecureAddress } from '../scale/scaleManager'
 import { CapsuleSwitch, Card, IconCircle, NumberInput, SectionHeader, SelectRow, Sheet, Stat, Stepper, TasteBars, Toggle, TopBar } from '../ui/components'
 import { BrewerArt, IconTile, METHOD_TINT, BeanBagArt, RemainingBar } from '../ui/art'
+import { BeanPicker, beanWash } from '../ui/beanPicker'
 import { SeasonFalling, SeasonTitle, SnowOnTop, useSeason, useToday } from '../ui/season'
 import { dailyBeans, pickMoment } from '../analysis/dailyBean'
 import { seasonWish } from '../domain/season'
@@ -235,13 +236,12 @@ export function BrewSetupScreen() {
         <Card>
           <div className="row">
             <div className="grow">
-              <SelectRow label="Beans" icon={Leaf} options={beans.map((b) => ({ id: b.id, name: beanDisplayName(b) }))} value={s.beanId}
-                onChange={(id) => curSetup.patch({ beanId: id })} />
+              <BeanPicker beans={beans} value={s.beanId} onChange={(id) => curSetup.patch({ beanId: id })} suggestFor={isEspressoMode ? 'espresso' : 'filter'} />
             </div>
             <button className="icon-btn accent" aria-label="Add beans" onClick={() => navigate('/bean/new')}><PlusCircle size={24} /></button>
           </div>
           {bean && (
-            <div className="row" style={{ gap: 14 }}>
+            <div className="row bean-facts bean-wash" style={{ ...beanWash(bean), gap: 14 }}>
               <span className="bean-thumb"><BeanBagArt bean={bean} height={64} /></span>
               <div className="grow">
                 <div className="small muted" style={{ marginBottom: 7 }}>{[ROAST_NAMES[bean.roastLevel], daysOffRoast(bean) != null ? `${daysOffRoast(bean)} d off roast` : null, `${grams(bean.remaining)} left`].filter(Boolean).join(' · ')}</div>
@@ -335,7 +335,7 @@ function DailyBeanCard({ selected, espresso, onPick }: { selected: string | null
   const { bean, reasons } = picks[index % picks.length]
   const finish = () => settings.change((x) => ({ ...x, dailyBeanDone: moment }))
   return (
-    <Card>
+    <div className="card bean-wash" style={beanWash(bean)}>
       <div className="daily-bean">
         <div className="art"><BeanBagArt bean={bean} height={56} /></div>
         <div className="grow">
@@ -349,7 +349,7 @@ function DailyBeanCard({ selected, espresso, onPick }: { selected: string | null
         <button className="btn tinted grow" onClick={() => { onPick(bean.id); finish() }}><Leaf size={17} /> Use these beans</button>
         {picks.length > 1 && <button className="btn" onClick={() => setIndex(index + 1)}><Shuffle size={17} /> Another</button>}
       </div>
-    </Card>
+    </div>
   )
 }
 

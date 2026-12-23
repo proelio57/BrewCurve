@@ -1,7 +1,7 @@
 import Foundation
 
 /// Which bag on the shelf to open today, and why. Mirrors web/src/analysis/dailyBean.ts and
-/// android/shared …/analysis/DailyBean.kt: same weights, same texts.
+/// android/app …/analysis/DailyBean.kt: same weights, same texts.
 enum DailyBean {
     struct Bag {
         let id: UUID

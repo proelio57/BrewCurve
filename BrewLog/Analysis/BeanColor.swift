@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// The color that stands for a bag: the strongest one in its photo. Mirrors android/shared …/analysis/BeanColor.kt.
+/// The color that stands for a bag: the strongest one in its photo. Mirrors android/app …/analysis/BeanColor.kt.
 enum BeanColor {
     /// 0xRRGGBB from RGBA pixels, nil for a photo without real color (a white, grey or black bag).
     /// The middle counts more than the rim, where the table is. Kept bright enough for both appearances.

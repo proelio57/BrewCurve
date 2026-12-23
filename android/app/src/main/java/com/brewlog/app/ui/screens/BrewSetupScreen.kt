@@ -110,8 +110,17 @@ import com.brewlog.app.ui.components.BrewCard
 import com.brewlog.app.ui.components.CapsuleOption
 import com.brewlog.app.ui.components.CapsuleSwitch
 import com.brewlog.app.ui.components.FilterIcon
+import com.brewlog.app.analysis.DailyBean
+import com.brewlog.app.ui.components.BeanPickerRow
+import com.brewlog.app.ui.components.DailyBeanCard
 import com.brewlog.app.ui.components.MenuPickerRow
 import com.brewlog.app.ui.components.PickerOption
+import com.brewlog.app.ui.components.SeasonFalling
+import com.brewlog.app.ui.components.SeasonTitle
+import com.brewlog.app.ui.components.SnowOnTop
+import com.brewlog.app.ui.components.beanWash
+import com.brewlog.app.ui.components.rememberBeanColor
+import com.brewlog.app.ui.components.rememberSeason
 import com.brewlog.app.ui.components.ScaleIcon
 import com.brewlog.app.ui.components.SectionHeader
 import com.brewlog.app.ui.theme.GoodGreen
@@ -233,6 +242,7 @@ fun BrewSetupScreen(nav: NavHostController) {
                 PrimaryButton(if (ready) "Start brew" else "Start brew (timer only)", if (ready) Icons.Filled.Scale else Icons.Filled.Timer) {
                     startBrew()
                 }
+                SnowOnTop()
             }
         },
     ) { padding ->
@@ -241,25 +251,34 @@ fun BrewSetupScreen(nav: NavHostController) {
         val beanSection: @Composable () -> Unit = {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    selectedBean?.let {
-                        com.brewlog.app.ui.components.BeanThumbnail(it.id, it.roastLevel, size = 52.dp, zoomable = true)
-                        Spacer(Modifier.width(10.dp))
-                    }
                     Box(Modifier.weight(1f)) {
-                        MenuPickerRow("Beans", Icons.Filled.Eco, beans.map { PickerOption.bean(it) }, setup.beanId) { setup.beanId = it }
+                        BeanPickerRow(beans, setup.beanId, suggestEspresso = isEspresso) { setup.beanId = it }
                     }
                     IconButton(onClick = { nav.navigate(Routes.bean(Routes.NEW)) }) {
                         Icon(Icons.Filled.AddCircle, contentDescription = "Add beans", tint = MaterialTheme.colorScheme.primary)
                     }
                 }
-                Text(
-                    selectedBean?.let { bean ->
-                        listOfNotNull(bean.roastLevel.displayName, bean.daysOffRoast()?.let { "$it d off roast" }, bean.remaining.grams() + " left")
-                            .joinToString(" · ")
-                    } ?: "Optional. You can also add the beans after brewing.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (selectedBean == null) {
+                    Text("Optional. You can also add the beans after brewing.", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Row(
+                        Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).beanWash(rememberBeanColor(selectedBean))
+                            .padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        com.brewlog.app.ui.components.BeanThumbnail(selectedBean.id, selectedBean.roastLevel, size = 60.dp, zoomable = true)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                listOfNotNull(selectedBean.roastLevel.displayName, selectedBean.daysOffRoast()?.let { "$it d off roast" },
+                                    selectedBean.remaining.grams() + " left").joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            com.brewlog.app.ui.components.RemainingBar(selectedBean.remaining, selectedBean.bagWeight)
+                        }
+                    }
+                }
             }
         }
         val gearSection: @Composable () -> Unit = {
@@ -293,10 +312,22 @@ fun BrewSetupScreen(nav: NavHostController) {
             }
         }
 
+        SeasonFalling()
+        // The bag for today: gone once one was taken or dismissed (until the next cup or day), or when the best one is chosen.
+        val picks = remember(beans, data.brews, isEspresso, settings.dailyBean) {
+            if (settings.dailyBean) DailyBean.picks(beans, data.brews, isEspresso).take(5) else emptyList()
+        }
+        val moment = DailyBean.moment(data.brews)
+        val finishPick = { container.settings.update { it.copy(dailyBeanDone = moment) } }
         CardList(padding) {
             item { GreetingRow(data.brews.count { JournalSections.day(it.date) == java.time.LocalDate.now() }) }
             if (data.equipment.isEmpty() && !settings.setupBannerDismissed) {
                 item { SetupBanner(onStart = { nav.navigate(Routes.ONBOARDING) }, onDismiss = { container.settings.update { it.copy(setupBannerDismissed = true) } }) }
+            }
+            if (picks.isNotEmpty() && settings.dailyBeanDone != moment && picks.first().bean.id != setup.beanId) {
+                item(key = "dailyBean") {
+                    Box(Modifier.animateItem()) { DailyBeanCard(picks, onPick = { setup.beanId = it.id; finishPick() }, onDismiss = finishPick) }
+                }
             }
             if (isEspresso) {
                 item {
@@ -365,9 +396,11 @@ private fun GreetingRow(cupsToday: Int) {
         in 17..21 -> Triple("Good evening", Icons.Filled.NightsStay, Palette.plum)
         else -> Triple("Still up?", Icons.Filled.Bedtime, Palette.sky)
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    val (season, wish) = rememberSeason()
+    // Room for the hat.
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).padding(top = if (season == null) 0.dp else 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            SeasonTitle(wish ?: title, MaterialTheme.typography.headlineMedium, hat = 34.dp)
             Text(
                 when (cupsToday) {
                     0 -> "Ready for the first cup of the day?"
