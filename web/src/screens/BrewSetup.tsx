@@ -3,15 +3,14 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { cue, espressoSetup, live, machine, navigate, pressure, repository, scale, settings, setup, voice } from '../app'
-import { recommendGrind, type GrindRecommendation } from '../analysis/recommender'
+import { analyzeBrew, lastToImprove, recommendGrind, type GrindRecommendation } from '../analysis/recommender'
 import { BrewSession } from '../brewing/brewSession'
 import { ShotMonitor } from '../brewing/shotMonitor'
 import { useStore } from '../data/store'
 import { fmt1, grams, grams1, roundHalfAway } from '../domain/format'
 import { GrindConverter } from '../domain/grindConverter'
 import {
-  type Equipment, type GrinderSpec, beanDisplayName, daysOffRoast, equipmentSubtitle, formatGrind, grindSuffix, ROAST_NAMES, GRIND_UNIT_NAMES, machineReadsPressure,
-} from '../domain/models'
+  type Equipment, type GrinderSpec, beanDisplayName, daysOffRoast, equipmentSubtitle, formatGrind, grindSuffix, ROAST_NAMES, GRIND_UNIT_NAMES, machineReadsPressure, type WeightSample } from '../domain/models'
 import { METHOD_NAMES, ratioText } from '../domain/recipe'
 import { CONNECTION_LABELS, bluetoothSupported, insecureAddress } from '../scale/scaleManager'
 import { CapsuleSwitch, Card, IconCircle, NumberInput, SectionHeader, SelectRow, Sheet, Stat, Stepper, TasteBars, Toggle, TopBar } from '../ui/components'
@@ -249,6 +248,7 @@ export function BrewSetupScreen() {
               </div>
             </div>
           )}
+          {bean && <LastTip beanId={bean.id} recipeId={s.recipe.id} temp={s.waterTemp} onTemp={(waterTemp) => curSetup.patch({ waterTemp })} />}
           {!bean && <div className="small muted">Optional. You can also add the beans after brewing.</div>}
         </Card>
 
@@ -450,6 +450,22 @@ export function GrindInput({ spec, value, onValue, text, onText, recommendation 
       {spec.rangeNote && <div className="tiny muted" style={{ textAlign: 'center' }}>Typical pour-over range: {spec.rangeNote}</div>}
     </>
   )
+}
+
+/** What the review of the last cup asked for, when it wasn't the grind (that one is filled in already). */
+function LastTip({ beanId, recipeId, temp, onTemp }: { beanId: string; recipeId: string; temp: number; onTemp: (temp: number) => void }) {
+  const data = useStore(repository.data)
+  const [samples, setSamples] = useState<WeightSample[]>([])
+  const brew = lastToImprove(beanId, recipeId, data.brews)
+  useEffect(() => {
+    if (brew) void repository.samples(brew.id).then(setSamples)
+  }, [brew?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tip = brew ? analyzeBrew(brew, data.brews, data.beans.find((b) => b.id === beanId) ?? null, samples)?.suggestions[0] : null
+  if (!tip || tip.grindTarget != null) return null
+  const text = <><Sparkles size={18} className="accent" style={{ flexShrink: 0 }} /><span><strong>{tip.title}</strong><br /><span className="small muted">From your last cup of this bean</span></span></>
+  return tip.waterTemp != null && tip.waterTemp !== temp
+    ? <button className="recommend" style={{ marginTop: 10 }} onClick={() => onTemp(tip.waterTemp!)}>{text}</button>
+    : <div className="recommend" style={{ marginTop: 10 }}>{text}</div>
 }
 
 export function ScaleCard({ onClick }: { onClick: () => void }) {

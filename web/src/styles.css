@@ -420,7 +420,7 @@ textarea.input { resize: vertical; min-height: 72px; }
 .season-title { position: relative; display: inline-block; cursor: default; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .big-title .season-title { margin-top: 12px; }
 .topbar .season-title { margin-left: 6px; }
-.season-hat { position: absolute; left: -0.4em; top: -0.5em; width: 1.12em; height: 1.12em; transform: rotate(-16deg); transform-origin: 50% 90%; pointer-events: none; }
+.season-hat { position: absolute; left: -0.52em; top: -0.62em; width: 1.12em; height: 1.12em; transform: rotate(-16deg); transform-origin: 50% 90%; pointer-events: none; }
 .season-hat.hop { animation: hat-hop 0.75s cubic-bezier(0.3, 0.7, 0.4, 1); }
 .season-falling { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .season-falling img { position: absolute; top: -30px; animation: season-fall linear infinite; will-change: transform; }

@@ -297,17 +297,17 @@ val FindingLevel.color: Color
 
 fun suggestionIcon(key: String): ImageVector = when {
     key == "grind" -> Icons.Filled.Tune
-    key.startsWith("temp") -> Icons.Filled.Thermostat
+    key.startsWith("temp") || key == "heat" -> Icons.Filled.Thermostat
     key == "bloom" -> Icons.Filled.AutoAwesome
-    key.startsWith("ratio") || key == "dose-up" -> Icons.Filled.WaterDrop
-    key == "evenness" || key == "walls" -> Icons.Filled.CropFree
+    key.startsWith("ratio") || key == "dose-up" || key == "strength" -> Icons.Filled.WaterDrop
+    key == "evenness" || key == "walls" || key == "puck" -> Icons.Filled.CropFree
     key == "fines" -> Icons.Filled.Grain
-    key.startsWith("filter") -> Icons.Filled.FilterAlt
+    key == "paper" -> Icons.Filled.FilterAlt
     key == "drawdown" -> Icons.Filled.HourglassBottom
     key == "rest" || key == "fresh" -> Icons.Filled.CalendarToday
-    key.startsWith("steep") -> Icons.Filled.Timer
+    key == "steep" || key == "timing" || key == "preinfusion" -> Icons.Filled.Timer
     key == "history" || key == "repeat" -> Icons.Filled.Star
-    key == "agitation-up" -> Icons.Filled.Autorenew
+    key == "agitation-up" || key == "clean" -> Icons.Filled.Autorenew
     key == "gentle" || key == "rinse" || key == "water" -> Icons.Filled.Opacity
     key == "clarity" -> Icons.AutoMirrored.Filled.ShowChart
     else -> Icons.Filled.Coffee

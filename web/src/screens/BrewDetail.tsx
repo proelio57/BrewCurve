@@ -39,6 +39,7 @@ export function BrewDetail({ brewId, isNew }: { brewId: string; isNew: boolean }
   const bean = brew ? data.beans.find((b) => b.id === brew.beanId) ?? null : null
   const analysis = brew ? analyzeBrew(brew, data.brews, bean, samples, machineSamples, presetRecipes()) : null
   const espresso = brew?.recipe?.method === 'espresso'
+  const next = analysis?.suggestions.find((s) => s.grindTarget != null || s.waterTemp != null)
 
   // Remember the grind the analysis suggests, so the next brew of this bean starts there.
   useEffect(() => {
@@ -93,9 +94,9 @@ export function BrewDetail({ brewId, isNew }: { brewId: string; isNew: boolean }
         <Details brew={brew} />
 
         {!isNew && (
-          <button className="btn tinted" style={{ justifyContent: 'center', padding: 14 }} onClick={() => brewAgain(brew)}>
+          <button className="btn tinted" style={{ justifyContent: 'center', padding: 14 }} onClick={() => brewAgain(brew, next?.waterTemp ?? null)}>
             <RotateCcw size={18} />
-            {brew.suggestedGrind != null && brew.suggestedGrind !== brew.grindValue ? 'Brew again with suggestions' : 'Brew again'}
+            {(brew.suggestedGrind != null && brew.suggestedGrind !== brew.grindValue) || next?.waterTemp != null ? 'Brew again with suggestions' : 'Brew again'}
           </button>
         )}
       </div>
@@ -234,12 +235,12 @@ function toggleFeedback(brew: Brew, item: TasteFeedback): Brew {
   return { ...brew, feedback: [...set] }
 }
 
-function brewAgain(brew: Brew): void {
+function brewAgain(brew: Brew, waterTemp: number | null): void {
   const equipment = repository.data.get().equipment
   const exists = (id: string | null) => id != null && equipment.some((e) => e.id === id)
   if (brew.recipe) {
     setup.select(allRecipes().find((r) => r.id === brew.recipeId) ?? brew.recipe)
-    setup.patch({ dose: brew.dose, waterTemp: brew.waterTemp })
+    setup.patch({ dose: brew.dose, waterTemp: waterTemp ?? brew.waterTemp })
   }
   setup.patch({ beanId: brew.beanId, grindText: brew.grindSetting })
   if (exists(brew.brewerId)) setup.patch({ brewerId: brew.brewerId })
@@ -262,15 +263,17 @@ function Suggestions({ brew, analysis }: { brew: Brew; analysis: BrewAnalysis })
           <div key={i} className="row top">
             <Sparkles size={20} className="accent" style={{ flexShrink: 0, marginTop: 2 }} />
             <div className="grow">
+              {i === 0 && analysis.suggestions.length > 1 && <div className="tiny accent" style={{ fontWeight: 600 }}>Change this first</div>}
               <div style={{ fontWeight: 600 }}>{s.title}</div>
               <div className="small muted">{s.detail}</div>
-              {s.evidence.length > 0 && <div className="tiny muted">{s.evidence.join(' · ')}</div>}
+              {s.evidence.length > 0 && <div className="tiny muted" style={{ marginTop: 2 }}>Why: {s.evidence.join(' · ')}</div>}
             </div>
           </div>
         ))}
         {analysis.suggestions.length > 3 && (
           <button className="link" onClick={() => setShowAll(!showAll)}>{showAll ? 'Show less' : `Show ${analysis.suggestions.length - 3} more`}</button>
         )}
+        {analysis.suggestions.length > 1 && <div className="tiny muted">One change at a time shows you what helped. The others can wait for the next cup.</div>}
         {next != null && brew.grinderSpec && brew.feedback.length > 0 && (
           <div className="row small accent" style={{ gap: 6 }}>
             <Sparkles size={16} />Next time BrewCurve will pre-fill {formatGrind(brew.grinderSpec, next)} for {brew.beanId ? 'this bean' : 'this recipe'}.

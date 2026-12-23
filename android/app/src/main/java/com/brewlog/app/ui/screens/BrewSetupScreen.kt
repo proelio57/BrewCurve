@@ -111,6 +111,8 @@ import com.brewlog.app.ui.components.CapsuleOption
 import com.brewlog.app.ui.components.CapsuleSwitch
 import com.brewlog.app.ui.components.FilterIcon
 import com.brewlog.app.analysis.DailyBean
+import com.brewlog.app.analysis.analyze
+import com.brewlog.app.domain.Brew
 import com.brewlog.app.ui.components.BeanPickerRow
 import com.brewlog.app.ui.components.DailyBeanCard
 import com.brewlog.app.ui.components.MenuPickerRow
@@ -278,6 +280,7 @@ fun BrewSetupScreen(nav: NavHostController) {
                             com.brewlog.app.ui.components.RemainingBar(selectedBean.remaining, selectedBean.bagWeight)
                         }
                     }
+                    LastTip(selectedBean, data.brews, recipe.id, setup.waterTemp) { setup.waterTemp = it }
                 }
             }
         }
@@ -388,6 +391,34 @@ fun BrewSetupScreen(nav: NavHostController) {
 }
 
 /** The time of day and today's cups, as on iOS. */
+/** What the review of the last cup asked for, when it wasn't the grind (that one is filled in already). */
+@Composable
+private fun LastTip(bean: com.brewlog.app.domain.Bean, brews: List<Brew>, recipeId: String, temp: Double, onTemp: (Double) -> Unit) {
+    val container = LocalContainer.current
+    val tip by androidx.compose.runtime.produceState<com.brewlog.app.analysis.Suggestion?>(null, bean, brews, recipeId) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            com.brewlog.app.analysis.lastToImprove(bean.id, recipeId, brews)?.let { brew ->
+                val repo = container.repository
+                brew.analyze(brews, bean, repo.samples(brew.id), container.presets, repo.machineSamples(brew.id))?.suggestions?.firstOrNull()
+            }
+        }
+    }
+    val shown = tip?.takeIf { it.grindTarget == null } ?: return
+    val target = shown.waterTemp?.takeIf { it != temp }
+    Row(
+        Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+            .clickable(enabled = target != null) { target?.let(onTemp) }.padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.AutoAwesome, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(shown.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text("From your last cup of this bean", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 @Composable
 private fun GreetingRow(cupsToday: Int) {
     val (title, icon, tint) = when (java.time.LocalTime.now().hour) {

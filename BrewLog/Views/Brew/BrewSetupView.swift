@@ -80,6 +80,8 @@ private struct SetupScreen: View {
     @Query(filter: #Predicate<Bean> { !$0.isArchived }, sort: \Bean.createdAt, order: .reverse) private var beans: [Bean]
     @Query(sort: \Equipment.name) private var equipment: [Equipment]
     @Query(sort: \Brew.date, order: .reverse) private var brews: [Brew]
+    /// The first tip from the last cup of the selected bean.
+    @State private var lastTip: Suggestion?
 
     @State private var activeBrew: BrewConfig?
     @State private var showNewBean = false
@@ -444,6 +446,10 @@ private struct SetupScreen: View {
         }
     }
 
+    private var brewToImprove: Brew? {
+        selectedBean.flatMap { Brew.lastToImprove(beanID: $0.id, recipeID: setup.recipe.id, in: brews) }
+    }
+
     private var beanSection: some View {
         @Bindable var setup = setup
         return VStack(alignment: .leading, spacing: 10) {
@@ -471,6 +477,7 @@ private struct SetupScreen: View {
                 .background(bean.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .id(bean.id)
                 .transition(.scale(scale: 0.92).combined(with: .opacity))
+                if let lastTip, lastTip.grindTarget == nil { LastTip(tip: lastTip, waterTemp: $setup.waterTemp) }
             } else {
                 Text("Optional. You can also add the beans after brewing.")
                     .font(.caption)
@@ -478,6 +485,9 @@ private struct SetupScreen: View {
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.75), value: setup.beanID)
+        .onChange(of: brewToImprove.map { "\($0.id) \($0.feedbackRaw) \($0.score)" }, initial: true) {
+            lastTip = brewToImprove?.analyze(allBrews: brews)?.suggestions.first
+        }
     }
 
     private func beanFact(_ text: String, _ symbol: String) -> some View {
@@ -837,5 +847,30 @@ struct Greeting {
         case 1: return "One cup down today. Another?"
         default: return "\(cupsToday) cups today. Going strong."
         }
+    }
+}
+
+/// What the review of the last cup asked for, when it wasn't the grind (that one is filled in already).
+private struct LastTip: View {
+    let tip: Suggestion
+    @Binding var waterTemp: Double
+
+    var body: some View {
+        Button {
+            if let target = tip.waterTemp { waterTemp = target }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "wand.and.stars").foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(tip.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                    Text("From your last cup of this bean").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(tip.waterTemp != nil && tip.waterTemp != waterTemp)
     }
 }

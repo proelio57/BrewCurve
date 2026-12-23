@@ -218,10 +218,12 @@ fun BrewDetailScreen(nav: NavHostController, brewId: String, isNew: Boolean) {
             }
             if (!isNew) {
                 item {
-                    TextButton(onClick = { brewAgain(container, brew); nav.switchTab(Routes.BREW) }, modifier = Modifier.fillMaxWidth()) {
+                    // One change at a time: the grind (remembered with the brew) or the water temperature.
+                    val hotter = analysis?.suggestions?.firstOrNull { it.grindTarget != null || it.waterTemp != null }?.waterTemp
+                    TextButton(onClick = { brewAgain(container, brew, hotter); nav.switchTab(Routes.BREW) }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Filled.Refresh, null)
                         Spacer(Modifier.width(6.dp))
-                        Text(if (brew.suggestedGrind != null && brew.suggestedGrind != brew.grindValue) "Brew again with suggestions" else "Brew again",
+                        Text(if (brew.suggestedGrind != null && brew.suggestedGrind != brew.grindValue || hotter != null) "Brew again with suggestions" else "Brew again",
                             fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -256,7 +258,7 @@ private fun MistakeCard(mistake: BrewMistake, brew: Brew, onDiscard: () -> Unit)
     }
 }
 
-private fun brewAgain(container: com.brewlog.app.AppContainer, brew: Brew) {
+private fun brewAgain(container: com.brewlog.app.AppContainer, brew: Brew, waterTemp: Double?) {
     val isEspresso = brew.recipe?.method?.isEspresso == true
     container.brewMode = if (isEspresso) "espresso" else "filter"
     val setup = if (isEspresso) container.espressoSetup else container.setup
@@ -265,7 +267,7 @@ private fun brewAgain(container: com.brewlog.app.AppContainer, brew: Brew) {
     if (recipe != null) {
         setup.select(container.allRecipes().firstOrNull { it.id == brew.recipeId } ?: recipe)
         setup.dose = brew.dose
-        setup.waterTemp = brew.waterTemp
+        setup.waterTemp = waterTemp ?: brew.waterTemp
     }
     setup.beanId = brew.beanId
     brew.brewerId?.takeIf { id -> equipment.any { it.id == id } }?.let { setup.brewerId = it }
@@ -430,6 +432,9 @@ private fun SuggestionsCard(brew: Brew, analysis: BrewAnalysis) {
                     background = MaterialTheme.colorScheme.primary.copy(alpha = if (index == 0) 0.2f else 0.1f))
                 Spacer(Modifier.width(12.dp))
                 Column {
+                    if (index == 0 && analysis.suggestions.size > 1) {
+                        Text("Change this first", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                    }
                     Text(suggestion.title, fontWeight = FontWeight.SemiBold)
                     Text(suggestion.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     suggestion.evidence.forEach { evidence ->
@@ -446,6 +451,10 @@ private fun SuggestionsCard(brew: Brew, analysis: BrewAnalysis) {
             TextButton(onClick = { showAll = !showAll }) {
                 Text(if (showAll) "Show less" else "Show ${analysis.suggestions.size - 3} more", fontWeight = FontWeight.SemiBold)
             }
+        }
+        if (analysis.suggestions.size > 1) {
+            Text("One change at a time shows you what helped. The others can wait for the next cup.", Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val next = analysis.suggestedGrind
         val spec = brew.grinderSpec

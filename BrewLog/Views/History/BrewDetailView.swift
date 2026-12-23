@@ -281,7 +281,11 @@ struct BrewDetailView: View {
                     let visible = showAllSuggestions ? analysis.suggestions : Array(analysis.suggestions.prefix(3))
                     ForEach(Array(visible.enumerated()), id: \.element.id) { index, suggestion in
                         if index > 0 { Divider() }
-                        SuggestionRow(suggestion: suggestion, rank: index + 1)
+                        SuggestionRow(suggestion: suggestion, rank: index + 1, only: analysis.suggestions.count == 1)
+                    }
+                    if analysis.suggestions.count > 1 {
+                        Text("One change at a time shows you what helped. The others can wait for the next cup.")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                     if analysis.suggestions.count > 3 {
                         Button(showAllSuggestions ? "Show less" : "Show \(analysis.suggestions.count - 3) more") {
@@ -436,7 +440,10 @@ struct BrewDetailView: View {
     // MARK: Brew again
 
     private func brewAgainButton(_ analysis: BrewAnalysis?) -> some View {
-        Button {
+        // One change at a time: the grind (remembered with the brew) or the water temperature.
+        let waterTemp = analysis.flatMap { AdviceNet.nextSetting($0.suggestions)?.waterTemp }
+        let changes = waterTemp != nil || (brew.suggestedGrind != nil && brew.suggestedGrind != brew.grindValue)
+        return Button {
             // Espresso brews go back to the espresso setup, pour-over to the pour-over one.
             let mode: BrewMode = brew.isEspresso ? .espresso : .filter
             let setup = mode == .espresso ? espressoSetup : pourOverSetup
@@ -446,7 +453,7 @@ struct BrewDetailView: View {
                 let base = RecipeLibrary.preset(id: brew.recipeID) ?? recipe
                 setup.select(base)
                 setup.dose = brew.dose
-                setup.waterTemp = brew.waterTemp
+                setup.waterTemp = waterTemp ?? brew.waterTemp
             }
             setup.beanID = brew.bean?.id
             if let id = brew.brewerID, equipment.contains(where: { $0.id == id }) { setup.brewerID = id }
@@ -457,7 +464,7 @@ struct BrewDetailView: View {
             router.tab = .brew
             dismiss()
         } label: {
-            Label(brew.suggestedGrind != nil && brew.suggestedGrind != brew.grindValue ? "Brew again with suggestions" : "Brew again",
+            Label(changes ? "Brew again with suggestions" : "Brew again",
                   systemImage: "arrow.counterclockwise")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
@@ -472,6 +479,7 @@ struct BrewDetailView: View {
 private struct SuggestionRow: View {
     let suggestion: Suggestion
     let rank: Int
+    let only: Bool
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -480,6 +488,9 @@ private struct SuggestionRow: View {
                 Image(systemName: suggestion.symbol).foregroundStyle(Color.accentColor)
             }
             VStack(alignment: .leading, spacing: 4) {
+                if rank == 1 && !only {
+                    Text("Change this first").font(.caption.weight(.semibold)).foregroundStyle(Color.accentColor)
+                }
                 Text(suggestion.title).font(.subheadline.weight(.semibold))
                 Text(suggestion.detail).font(.caption).foregroundStyle(.secondary)
                 ForEach(suggestion.evidence, id: \.self) { evidence in
