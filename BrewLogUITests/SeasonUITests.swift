@@ -69,10 +69,11 @@ final class SeasonUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Choose beans"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(picker.label.contains("Milky Cake"), "got \(picker.label)")
 
-        for tab in ["Recipes", "Gear"] {
+        for tab in ["Recipes", "Journal", "Beans", "Gear"] {
             app.tabBars.buttons[tab].tap()
             sleep(1)
             snapshot("x6-\(tab)")
+            XCTAssertGreaterThan(app.staticTexts[tab].firstMatch.frame.height, 36, "\(tab) is as large as without the hat")
         }
 
         // Closing a running brew asks right at the ✕.
