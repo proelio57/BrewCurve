@@ -2,6 +2,9 @@
 
 package com.brewlog.app.ui.screens
 
+import com.brewlog.app.ui.components.RestLine
+import com.brewlog.app.domain.BeanAge
+import androidx.compose.material.icons.filled.HourglassBottom
 import com.brewlog.app.ui.components.BeanPicture
 import com.brewlog.app.ui.components.RemainingBar
 import com.brewlog.app.ui.components.Palette
@@ -278,10 +281,16 @@ private fun BeanTile(bean: Bean, ratings: List<Double>, modifier: Modifier, onCl
                 }
                 val days = bean.daysOffRoast()
                 if (!bean.isArchived && days != null) {
-                    Text("$days d", Modifier.align(Alignment.BottomStart).padding(8.dp).clip(CircleShape)
+                    val phase = BeanAge.phase(days)
+                    Row(Modifier.align(Alignment.BottomStart).padding(8.dp).clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)).padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                        color = if (days < 4 || days > 45) WarnOrange else MaterialTheme.colorScheme.onSurface)
+                        verticalAlignment = Alignment.CenterVertically) {
+                        if (phase == BeanAge.Phase.RESTING) {
+                            Icon(Icons.Filled.HourglassBottom, null, Modifier.padding(end = 4.dp).size(13.dp), tint = Palette.honey)
+                        }
+                        Text(BeanAge.short(days), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                            color = if (phase == BeanAge.Phase.OLD) WarnOrange else MaterialTheme.colorScheme.onSurface)
+                    }
                 }
             }
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -327,9 +336,9 @@ private fun BeanRow(bean: Bean, ratings: List<Double>, onClick: () -> Unit) {
         if (origin.isNotEmpty()) Text(origin, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val days = bean.daysOffRoast()
         if (bean.isArchived) BeanRatingLine(ratings) else Text(
-            listOfNotNull(days?.let { "$it days" }, bean.remaining.grams() + " left", "$brewCount brews").joinToString(" · "),
+            listOfNotNull(days?.let(BeanAge::text), bean.remaining.grams() + " left", "$brewCount brews").joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
-            color = if (days != null && (days < 4 || days > 45)) WarnOrange else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (days != null && BeanAge.phase(days) == BeanAge.Phase.OLD) WarnOrange else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (bean.bagWeight > 0 && !bean.isArchived) {
             Spacer(Modifier.height(6.dp))
@@ -457,7 +466,8 @@ fun BeanEditorScreen(nav: NavHostController, beanId: String) {
                         OutlinedButton(onClick = { showDatePicker = true }) { Text(roastDate?.let { formatDate(it) } ?: "Set date") }
                         if (roastDate != null) TextButton(onClick = { roastDate = null }) { Text("Clear") }
                     }
-                    Text("Roast level and age are used in the analysis. Light roasts need hotter water, very fresh beans extract unevenly, and old beans taste flat.",
+                    roastDate?.takeIf { !archived }?.let { RestLine(it, Modifier.padding(vertical = 8.dp)) }
+                    Text("Roast level and age are used in the analysis. Light roasts need hotter water, beans that haven't rested extract unevenly, and old beans taste flat.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

@@ -466,7 +466,7 @@ private struct SetupScreen: View {
                     VStack(alignment: .leading, spacing: 7) {
                         HStack(spacing: 12) {
                             beanFact(bean.roastLevel.displayName, "flame")
-                            if let days = bean.daysOffRoast { beanFact("\(days) d off roast", "calendar") }
+                            if let days = bean.daysOffRoast { beanFact(BeanAge.text(days), bean.isResting ? "hourglass" : "calendar") }
                         }
                         beanFact(bean.remaining.grams + " left", "bag")
                         RemainingBar(remaining: bean.remaining, bag: bean.bagWeight)

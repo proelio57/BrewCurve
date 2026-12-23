@@ -1,8 +1,9 @@
-import { Check, ChevronsUpDown, Leaf, Search, Sparkles } from 'lucide-react'
+import { Check, ChevronsUpDown, Hourglass, Leaf, Search, Sparkles } from 'lucide-react'
 import { type CSSProperties, useState } from 'react'
 import { dailyBeans } from '../analysis/dailyBean'
 import { repository, settings } from '../app'
 import { useStore } from '../data/store'
+import { ageText, beanPhase } from '../domain/beanAge'
 import { grams } from '../domain/format'
 import { type Bean, ROAST_NAMES, daysOffRoast } from '../domain/models'
 import { BeanBagArt, IconTile, RemainingBar, beanTint } from './art'
@@ -46,6 +47,11 @@ function BeanSheet({ beans, value, onChange, onClose, suggestFor }:
     .filter((b) => !query || `${b.name} ${b.roaster} ${b.origin}`.toLowerCase().includes(query))
     .sort((a, b) => (lastUsed.get(b.id) ?? b.createdAt) - (lastUsed.get(a.id) ?? a.createdAt))
   const today = query ? undefined : picks[0]?.bean
+  const resting = (bean: Bean) => { const days = daysOffRoast(bean); return days != null && beanPhase(days) === 'resting' }
+  const ready = sorted.filter((b) => b.id !== today?.id && !resting(b))
+  // What is ready next comes first.
+  const waiting = sorted.filter(resting).sort((a, b) => a.roastDate! - b.roastDate!)
+  const heading = (text: string) => <div className="small muted" style={{ fontWeight: 600 }}>{text}</div>
   const row = (bean: Bean) => {
     const days = daysOffRoast(bean)
     const reasons = picks.find((p) => p.bean.id === bean.id)?.reasons
@@ -55,7 +61,7 @@ function BeanSheet({ beans, value, onChange, onClose, suggestFor }:
         <span className="grow">
           <span className="clamp2" style={{ fontWeight: 700 }}>{bean.name}</span>
           <span className="small muted ellipsis" style={{ display: 'block' }}>{[bean.roaster || bean.origin, ROAST_NAMES[bean.roastLevel]].filter(Boolean).join(' · ')}</span>
-          <span className="small muted" style={{ display: 'block', margin: '2px 0 6px' }}>{[days != null && `${days} d off roast`, `${grams(bean.remaining)} left`].filter(Boolean).join(' · ')}</span>
+          <span className="small muted" style={{ display: 'block', margin: '2px 0 6px' }}>{resting(bean) && <Hourglass size={12} color="var(--honey)" style={{ marginRight: 4, verticalAlign: -1 }} />}{[days != null && ageText(days), `${grams(bean.remaining)} left`].filter(Boolean).join(' · ')}</span>
           <RemainingBar bean={bean} />
           {reasons && <span className="small row" style={{ gap: 5, marginTop: 7, alignItems: 'flex-start' }}><Sparkles size={14} color="var(--bean)" style={{ flexShrink: 0, marginTop: 1 }} />{reasons.join('. ')}</span>}
         </span>
@@ -71,8 +77,11 @@ function BeanSheet({ beans, value, onChange, onClose, suggestFor }:
           <input className="input" aria-label="Search beans" placeholder="Name, roaster, origin" value={search} onChange={(e) => setSearch(e.target.value.slice(0, 80))} /></div>
       )}
       {beans.length === 0 && <div className="muted" style={{ textAlign: 'center', padding: 16 }}>The shelf is empty. Add your coffee with the plus next to Beans.</div>}
-      {today && <><div className="small muted" style={{ fontWeight: 600 }}>For today</div>{row(today)}<div className="small muted" style={{ fontWeight: 600 }}>On the shelf</div></>}
-      {sorted.filter((b) => b.id !== today?.id).map(row)}
+      {today && <>{heading('For today')}{row(today)}</>}
+      {ready.length > 0 && (today || waiting.length > 0) && heading('On the shelf')}
+      {ready.map(row)}
+      {waiting.length > 0 && heading('Still resting')}
+      {waiting.map(row)}
       {value && !query && <button className="link" style={{ padding: 10 }} onClick={() => onChange(null)}>Brew without beans</button>}
     </Sheet>
   )

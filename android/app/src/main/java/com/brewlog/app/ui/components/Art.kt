@@ -1,5 +1,10 @@
 package com.brewlog.app.ui.components
 
+import com.brewlog.app.domain.formatDate
+import com.brewlog.app.domain.Bean
+import com.brewlog.app.domain.BeanAge
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.HourglassBottom
 import android.animation.ValueAnimator
 import android.graphics.BitmapFactory
 import androidx.compose.animation.animateColorAsState
@@ -373,6 +378,27 @@ fun RemainingBar(remaining: Double, bag: Double, modifier: Modifier = Modifier) 
     }
     Box(modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
         Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(CircleShape).background(color))
+    }
+}
+
+/** Two weeks of rest after roasting: how far the beans are, and from when they taste best. */
+@Composable
+fun RestLine(roastDate: Long, modifier: Modifier = Modifier) {
+    val days = Bean(roastDate = roastDate).daysOffRoast() ?: return
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (BeanAge.phase(days) == BeanAge.Phase.RESTING) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.HourglassBottom, null, Modifier.size(16.dp), tint = Palette.honey)
+                Spacer(Modifier.width(6.dp))
+                Text("Resting", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                Text("$days of ${BeanAge.REST_DAYS} days", style = MaterialTheme.typography.labelLarge)
+            }
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                Box(Modifier.fillMaxWidth(days.coerceAtLeast(0) / BeanAge.REST_DAYS.toFloat()).fillMaxHeight().clip(CircleShape).background(Palette.honey))
+            }
+        }
+        Text(BeanAge.rest(days, formatDate(roastDate + BeanAge.REST_DAYS * 86_400_000L)), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

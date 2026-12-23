@@ -168,7 +168,7 @@ export const newBean = (fields: Partial<Bean> = {}): Bean => ({
 
 export const beanDisplayName = (bean: Bean): string => (bean.roaster ? `${bean.name} · ${bean.roaster}` : bean.name)
 
-export const daysOffRoast = (bean: Bean, now = Date.now()): number | null =>
+export const daysOffRoast = (bean: Pick<Bean, 'roastDate'>, now = Date.now()): number | null =>
   bean.roastDate == null ? null : Math.floor((now - bean.roastDate) / 86_400_000)
 
 export interface WaterProfile {

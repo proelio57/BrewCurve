@@ -23,17 +23,19 @@ final class SeasonUITests: XCTestCase {
         add(attachment)
     }
 
-    private func addBean(_ name: String) {
+    /// `rested`: without a roast date; else the bean counts as roasted today and has to rest for two weeks.
+    private func addBean(_ name: String, rested: Bool = true) {
         app.buttons["Add beans"].firstMatch.tap()
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText(name + "\n")
-        // A new bean counts as roasted today, which is too fresh to be suggested.
-        let roastDate = app.switches["Roast date known"]
-        for _ in 0..<4 where !(roastDate.exists && roastDate.isHittable) { app.swipeUp(velocity: .slow) }
-        roastDate.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        XCTAssertEqual(roastDate.value as? String, "0", "the roast date is off")
+        if rested {
+            let roastDate = app.switches["Roast date known"]
+            for _ in 0..<4 where !(roastDate.exists && roastDate.isHittable) { app.swipeUp(velocity: .slow) }
+            roastDate.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            XCTAssertEqual(roastDate.value as? String, "0", "the roast date is off")
+        }
         app.navigationBars.buttons["Save"].firstMatch.tap()
         XCTAssertTrue(button(containing: name).waitForExistence(timeout: 8))
     }
@@ -44,7 +46,14 @@ final class SeasonUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Add beans"].firstMatch.waitForExistence(timeout: 15))
         addBean("Ethiopia Guji")
         addBean("Milky Cake")
+        addBean("Blackberry Dust", rested: false)
+        XCTAssertTrue(button(containing: "Ready in 14 d").exists, "roasted today: rests for two weeks")
         snapshot("x1-beans")
+        button(containing: "Blackberry Dust").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["bean.rest"].firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
+        snapshot("x1b-resting")
+        app.navigationBars.buttons.firstMatch.tap()
 
         app.tabBars.buttons["Brew"].tap()
         let wish = app.staticTexts["Merry Christmas"]
@@ -65,6 +74,10 @@ final class SeasonUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Choose beans"].waitForExistence(timeout: 5))
         sleep(1)
         snapshot("x5-choose-beans")
+        let resting = app.staticTexts["Still resting"]
+        for _ in 0..<2 where !resting.exists { app.collectionViews.firstMatch.swipeUp(velocity: .slow) }
+        XCTAssertTrue(resting.exists, "the fresh bag is listed apart")
+        snapshot("x5b-still-resting")
         app.collectionViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Milky Cake'")).firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Choose beans"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(picker.label.contains("Milky Cake"), "got \(picker.label)")

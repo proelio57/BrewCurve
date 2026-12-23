@@ -18,6 +18,7 @@ import { BrewerArt, IconTile, METHOD_TINT, BeanBagArt, RemainingBar } from '../u
 import { BeanPicker, beanWash } from '../ui/beanPicker'
 import { SeasonFalling, SeasonTitle, SnowOnTop, useSeason, useToday } from '../ui/season'
 import { dailyBeans, pickMoment } from '../analysis/dailyBean'
+import { ageText } from '../domain/beanAge'
 import { seasonWish } from '../domain/season'
 import { MachineCard, MachineProfilesSheet } from './Machine'
 
@@ -243,7 +244,7 @@ export function BrewSetupScreen() {
             <div className="row bean-facts bean-wash" style={{ ...beanWash(bean), gap: 14 }}>
               <span className="bean-thumb"><BeanBagArt bean={bean} height={64} /></span>
               <div className="grow">
-                <div className="small muted" style={{ marginBottom: 7 }}>{[ROAST_NAMES[bean.roastLevel], daysOffRoast(bean) != null ? `${daysOffRoast(bean)} d off roast` : null, `${grams(bean.remaining)} left`].filter(Boolean).join(' · ')}</div>
+                <div className="small muted" style={{ marginBottom: 7 }}>{[ROAST_NAMES[bean.roastLevel], daysOffRoast(bean) != null ? ageText(daysOffRoast(bean)!) : null, `${grams(bean.remaining)} left`].filter(Boolean).join(' · ')}</div>
                 <RemainingBar bean={bean} />
               </div>
             </div>

@@ -78,9 +78,10 @@ final class Bean {
     }
 
     var daysOffRoast: Int? {
-        guard let roastDate else { return nil }
-        return Calendar.current.dateComponents([.day], from: roastDate, to: Date()).day
+        roastDate.map { BeanAge.days(from: $0) }
     }
+
+    var isResting: Bool { daysOffRoast.map { BeanAge.phase($0) == .resting } ?? false }
 
     var displayName: String { roaster.isEmpty ? name : "\(name) · \(roaster)" }
 }

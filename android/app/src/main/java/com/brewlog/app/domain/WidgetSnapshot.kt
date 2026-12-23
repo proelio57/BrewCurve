@@ -52,13 +52,13 @@ data class WidgetSnapshot(
             PAST_PEAK("Past its peak"),
         }
 
-        /** Filter beans: degassing for the first days, best from about day 5 to day 30. */
+        /** Resting for two weeks, best until six weeks after roasting. */
         fun freshness(now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): Freshness? {
             val days = daysOffRoast(now, zone) ?: return null
-            return when {
-                days < 5 -> Freshness.RESTING
-                days <= 30 -> Freshness.PEAK
-                else -> Freshness.PAST_PEAK
+            return when (BeanAge.phase(days)) {
+                BeanAge.Phase.RESTING -> Freshness.RESTING
+                BeanAge.Phase.PRIME -> Freshness.PEAK
+                BeanAge.Phase.OLD -> Freshness.PAST_PEAK
             }
         }
 

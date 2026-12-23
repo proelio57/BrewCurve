@@ -101,6 +101,7 @@ extension WidgetSnapshot.BeanInfo {
 
     func freshnessText(now: Date) -> String? {
         guard let days = daysOffRoast(now: now), let freshness = freshness(now: now) else { return nil }
+        if freshness == .resting { return "Resting · \(BeanAge.short(days).lowercased())" }
         return "\(freshness.title) · day \(days)"
     }
 }

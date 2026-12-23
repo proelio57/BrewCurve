@@ -257,7 +257,15 @@ struct RemainingBar: View {
 
     var body: some View {
         let share = bag > 0 ? min(max(remaining / bag, 0), 1) : 0
-        let color = share > 0.4 ? Palette.leaf : (share > 0.15 ? Palette.honey : Palette.coral)
+        ShareBar(share: share, color: share > 0.4 ? Palette.leaf : (share > 0.15 ? Palette.honey : Palette.coral))
+    }
+}
+
+private struct ShareBar: View {
+    let share: Double
+    let color: Color
+
+    var body: some View {
         Capsule()
             .fill(Color(.tertiarySystemFill))
             .overlay {
@@ -268,6 +276,33 @@ struct RemainingBar: View {
             .frame(height: 7)
             .animation(.spring(response: 0.6, dampingFraction: 0.75), value: share)
             .accessibilityHidden(true)
+    }
+}
+
+/// Two weeks of rest after roasting: how far the beans are, and from when they taste best.
+struct RestLine: View {
+    let roastDate: Date
+
+    var body: some View {
+        let days = BeanAge.days(from: roastDate)
+        let ready = Calendar.current.date(byAdding: .day, value: BeanAge.restDays, to: roastDate) ?? roastDate
+        VStack(alignment: .leading, spacing: 7) {
+            if BeanAge.phase(days) == .resting {
+                HStack(spacing: 6) {
+                    Image(systemName: "hourglass").foregroundStyle(Palette.honey)
+                    Text("Resting")
+                    Spacer()
+                    Text("\(days) of \(BeanAge.restDays) days").monospacedDigit()
+                }
+                .font(.subheadline.weight(.semibold))
+                ShareBar(share: Double(max(days, 0)) / Double(BeanAge.restDays), color: Palette.honey)
+            }
+            Text(BeanAge.rest(days, ready: ready.formatted(.dateTime.month(.abbreviated).day())))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("bean.rest")
     }
 }
 
@@ -344,15 +379,19 @@ private struct BeanTile: View {
 
     @ViewBuilder private var age: some View {
         if !bean.isArchived, let days = bean.daysOffRoast {
-            Text("\(days) d")
-                .font(.caption2.weight(.bold))
-                .monospacedDigit()
-                .foregroundStyle(days < 4 || days > 45 ? Color.orange : Color.primary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
-                .background(.regularMaterial, in: Capsule())
-                .padding(8)
-                .accessibilityLabel("\(days) days off roast")
+            HStack(spacing: 4) {
+                if bean.isResting { Image(systemName: "hourglass").foregroundStyle(Palette.honey) }
+                Text(BeanAge.short(days))
+                    .monospacedDigit()
+                    .foregroundStyle(BeanAge.phase(days) == .old ? Color.orange : Color.primary)
+            }
+            .font(.caption2.weight(.bold))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(.regularMaterial, in: Capsule())
+            .padding(8)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(BeanAge.text(days))
         }
     }
 }
@@ -385,7 +424,8 @@ struct BeanRow: View {
             } else {
                 HStack(spacing: 10) {
                     if let days = bean.daysOffRoast {
-                        fact("\(days) d", "calendar").foregroundStyle(days < 4 || days > 45 ? Color.orange : Color.secondary)
+                        fact(BeanAge.short(days), bean.isResting ? "hourglass" : "calendar")
+                            .foregroundStyle(BeanAge.phase(days) == .old ? Color.orange : Color.secondary)
                     }
                     fact(bean.remaining.grams + " left", "bag")
                     fact("\(bean.brews?.count ?? 0)", "cup.and.saucer")
@@ -500,6 +540,7 @@ struct BeanDetailView: View {
                         .monospacedDigit()
                         RemainingBar(remaining: bean.remaining, bag: bean.bagWeight)
                     }
+                    if let roastDate = bean.roastDate { RestLine(roastDate: roastDate) }
                 }
                 BeanRatingLine(bean: bean)
             }
@@ -668,11 +709,12 @@ struct BeanEditorView: View {
                 Toggle("Roast date known", isOn: $hasRoastDate)
                 if hasRoastDate {
                     DatePicker("Roasted on", selection: $roastDate, in: ...Date(), displayedComponents: .date)
+                    if !isArchived { RestLine(roastDate: roastDate) }
                 }
             } header: {
                 Text("Roast")
             } footer: {
-                Text("Roast level and age are used in the analysis. Light roasts need hotter water, very fresh beans extract unevenly, and old beans taste flat.")
+                Text("Roast level and age are used in the analysis. Light roasts need hotter water, beans that haven't rested extract unevenly, and old beans taste flat.")
             }
             Section("Bag") {
                 gramsRow("Bag weight", value: $bagWeight)

@@ -2,6 +2,7 @@
 
 package com.brewlog.app.ui.screens
 
+import com.brewlog.app.ui.components.RestLine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -183,6 +184,7 @@ private fun AboutCard(bean: Bean, ratings: List<Double>) {
             Spacer(Modifier.height(6.dp))
             RemainingBar(bean.remaining, bean.bagWeight)
             Spacer(Modifier.height(12.dp))
+            bean.roastDate?.let { RestLine(it); Spacer(Modifier.height(12.dp)) }
         }
         BeanRatingLine(ratings)
     }
