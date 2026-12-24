@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "3.6.0",
+          "buildVersion": "290",
+          "date": "2026-12-24T09:24:07Z",
+          "localizedDescription": "• Switching tabs is quicker and calmer: the pages fade into each other with a small shift towards the chosen tab",
+          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.6.0/BrewCurve.ipa",
+          "size": 14220136,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "3.5.0",
           "buildVersion": "286",
           "date": "2026-12-24T06:20:08Z",
@@ -60,11 +69,11 @@
           "NSLocalNetworkUsageDescription": "BrewCurve connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "3.5.0",
-      "versionDate": "2026-12-24T06:20:08Z",
-      "versionDescription": "• The app now speaks German too: pick the language at the top of Settings, English stays the default\n• The accent colors are a touch warmer\n• Voice prompts, widgets and the built-in recipes are in German as well",
-      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.5.0/BrewCurve.ipa",
-      "size": 15405474
+      "version": "3.6.0",
+      "versionDate": "2026-12-24T09:24:07Z",
+      "versionDescription": "• Switching tabs is quicker and calmer: the pages fade into each other with a small shift towards the chosen tab",
+      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.6.0/BrewCurve.ipa",
+      "size": 14220136
     }
   ],
   "news": []
