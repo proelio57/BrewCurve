@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "3.6.1",
+          "buildVersion": "291",
+          "date": "2026-12-25T10:07:23Z",
+          "localizedDescription": "• Sending a recipe to GaggiMate over shaky Wi-Fi no longer leaves the profile there twice\n• Choosing another scale or pressure sensor connects to the new one instead of going back to the old one",
+          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.6.1/BrewCurve.ipa",
+          "size": 14224227,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "3.6.0",
           "buildVersion": "290",
           "date": "2026-12-24T09:24:07Z",
@@ -69,11 +78,11 @@
           "NSLocalNetworkUsageDescription": "BrewCurve connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "3.6.0",
-      "versionDate": "2026-12-24T09:24:07Z",
-      "versionDescription": "• Switching tabs is quicker and calmer: the pages fade into each other with a small shift towards the chosen tab",
-      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.6.0/BrewCurve.ipa",
-      "size": 14220136
+      "version": "3.6.1",
+      "versionDate": "2026-12-25T10:07:23Z",
+      "versionDescription": "• Sending a recipe to GaggiMate over shaky Wi-Fi no longer leaves the profile there twice\n• Choosing another scale or pressure sensor connects to the new one instead of going back to the old one",
+      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.6.1/BrewCurve.ipa",
+      "size": 14224227
     }
   ],
   "news": []
