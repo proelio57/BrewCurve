@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "3.7.1",
+          "buildVersion": "293",
+          "date": "2026-12-25T22:39:55Z",
+          "localizedDescription": "• The live brew screen does less work, above all in long brews, while timer and weight stay just as smooth\n• Journal, statistics and brew details do less work with many brews",
+          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.7.1/BrewCurve.ipa",
+          "size": 14360781,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "3.7.0",
           "buildVersion": "292",
           "date": "2026-12-25T10:48:38Z",
@@ -87,11 +96,11 @@
           "NSLocalNetworkUsageDescription": "BrewCurve connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "3.7.0",
-      "versionDate": "2026-12-25T10:48:38Z",
-      "versionDescription": "• Compare two brews from the journal: both curves in one chart and what was different\n• A bean's page shows which grind tasted best so far, for each grinder\n• Enter what a bag cost to see the price per cup, also in the statistics",
-      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.7.0/BrewCurve.ipa",
-      "size": 14355441
+      "version": "3.7.1",
+      "versionDate": "2026-12-25T22:39:55Z",
+      "versionDescription": "• The live brew screen does less work, above all in long brews, while timer and weight stay just as smooth\n• Journal, statistics and brew details do less work with many brews",
+      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.7.1/BrewCurve.ipa",
+      "size": 14360781
     }
   ],
   "news": []
