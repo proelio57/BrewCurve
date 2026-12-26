@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "3.7.2",
+          "buildVersion": "294",
+          "date": "2026-12-26T05:24:50Z",
+          "localizedDescription": "• Backups and Git sync between iPhone, Android and web keep everything\n• Deleting beans asks first and can be undone, brews included\n• Changes to the selected recipe are used for the next brew\n• A brew is only deleted once it is safely in Recently deleted\n• Skip a sound when iOS doesn't let the app play audio",
+          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.7.2/BrewCurve.ipa",
+          "size": 14380223,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "3.7.1",
           "buildVersion": "293",
           "date": "2026-12-25T22:39:55Z",
@@ -96,11 +105,11 @@
           "NSLocalNetworkUsageDescription": "BrewCurve connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "3.7.1",
-      "versionDate": "2026-12-25T22:39:55Z",
-      "versionDescription": "• The live brew screen does less work, above all in long brews, while timer and weight stay just as smooth\n• Journal, statistics and brew details do less work with many brews",
-      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.7.1/BrewCurve.ipa",
-      "size": 14360781
+      "version": "3.7.2",
+      "versionDate": "2026-12-26T05:24:50Z",
+      "versionDescription": "• Backups and Git sync between iPhone, Android and web keep everything\n• Deleting beans asks first and can be undone, brews included\n• Changes to the selected recipe are used for the next brew\n• A brew is only deleted once it is safely in Recently deleted\n• Skip a sound when iOS doesn't let the app play audio",
+      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.7.2/BrewCurve.ipa",
+      "size": 14380223
     }
   ],
   "news": []
