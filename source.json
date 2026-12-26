@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "3.8.1",
+          "buildVersion": "296",
+          "date": "2026-12-26T11:09:03Z",
+          "localizedDescription": "• V60 recipes and brews are purple now, so they no longer look like espresso\n• Weigh the beans while the paper is rinsed: with a scale, the Coffee tile shows the live weight against the dose\n• Tap Grind or Water before the brew to change the grind or the temperature\n• Started by accident? \"Back\" returns to the preparation, with dose, recipe and settings as they were\n• The carafe is full to its rim exactly when the target is reached\n• Espresso shots are saved with the right time, and go on when the connection to the machine drops\n• Discarding a running shot stops the machine's pump\n• The shot screen says why the machine doesn't start, and La Marzocco reconnects after an internet outage\n• The scale and the pressure sensor try again after a failed connection",
+          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.8.1/BrewCurve.ipa",
+          "size": 14426607,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "3.7.3",
           "buildVersion": "295",
           "date": "2026-12-26T07:30:53Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.3.2/BrewCurve.ipa",
           "size": 15139629,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "3.3.0",
-          "buildVersion": "262",
-          "date": "2026-12-23T10:54:51Z",
-          "localizedDescription": "• The screen before the pour shows your brewer big, with coffee, grind and water below it\n• While pouring, a small animation shows how: in circles, or straight in the middle. Circles when the recipe says nothing; the recipe editor can set it per step\n• 3-2-1 before every step like start lights: yellow, orange, red, then all green\n• Frozen: a switch for beans in the freezer. The roast date no longer counts, and the tile gets an icy edge\n• Beans rest for two weeks after roasting: \"Ready in 9 days\" on tiles, in the picker and on the Brew tab, and the day they are ready on the bean\n• \"For today\" only suggests beans that have rested for two weeks; beans that just got there come first\n• The hat now sits on the corner of the page title, so the first letter stays readable\n• Tips and widgets go by the same rule: in its prime from two to six weeks off roast\n• The Live Activity is there as soon as you tap Start brew: which brewer to take, what to do now, and the beans while you weigh them\n• With the hat on, page titles are as large as before, and the Journal wears one too\n• AltStore shows the new app icon",
-          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.3.0/BrewCurve.ipa",
-          "size": 15138949,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewCurve connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "3.7.3",
-      "versionDate": "2026-12-26T07:30:53Z",
-      "versionDescription": "Bug fixes and improvements.",
-      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.7.3/BrewCurve.ipa",
-      "size": 14380004
+      "version": "3.8.1",
+      "versionDate": "2026-12-26T11:09:03Z",
+      "versionDescription": "• V60 recipes and brews are purple now, so they no longer look like espresso\n• Weigh the beans while the paper is rinsed: with a scale, the Coffee tile shows the live weight against the dose\n• Tap Grind or Water before the brew to change the grind or the temperature\n• Started by accident? \"Back\" returns to the preparation, with dose, recipe and settings as they were\n• The carafe is full to its rim exactly when the target is reached\n• Espresso shots are saved with the right time, and go on when the connection to the machine drops\n• Discarding a running shot stops the machine's pump\n• The shot screen says why the machine doesn't start, and La Marzocco reconnects after an internet outage\n• The scale and the pressure sensor try again after a failed connection",
+      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.8.1/BrewCurve.ipa",
+      "size": 14426607
     }
   ],
   "news": []
