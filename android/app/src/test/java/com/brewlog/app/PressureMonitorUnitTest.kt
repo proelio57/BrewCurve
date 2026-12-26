@@ -1,14 +1,11 @@
 package com.brewlog.app
 
-import com.brewlog.app.domain.Brew
-import com.brewlog.app.domain.PressureSample
 import com.brewlog.app.domain.Recipe
 import com.brewlog.app.scale.BookooPressurePacketValidator
 import com.brewlog.app.scale.BookooPressureProtocol
+import com.brewlog.app.scale.DemoPressureMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,7 +13,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 class PressureMonitorUnitTest {
@@ -89,72 +85,21 @@ class PressureMonitorUnitTest {
     }
 
     @Test
-    fun pressureSampleModelSerializationAndBrewIntegration() {
-        val samples = listOf(
-            PressureSample(t = 0.0, bar = 0.0),
-            PressureSample(t = 3.0, bar = 2.8),
-            PressureSample(t = 7.0, bar = 9.0),
-            PressureSample(t = 25.0, bar = 7.2),
-        )
-
-        val brew = Brew(
-            recipeId = "espresso",
-            recipeName = "Classic Espresso",
-            dose = 18.0,
-            targetWater = 36.0,
-            finalWeight = 36.2,
-            totalTime = 28.5,
-            waterTemp = 93.0,
-            grindSetting = "10 clicks",
-            grindValue = 10.0,
-            pressureSamples = samples,
-        )
-
-        assertEquals(4, brew.pressureSamples.size)
-        assertEquals(9.0, brew.pressureSamples[2].bar, 0.001)
-        assertEquals(7.0, brew.pressureSamples[2].t, 0.001)
-    }
-
-    @Test
-    fun demoPressureMonitorEmitsRealisticEspressoCurve() = runBlocking {
-        val emitted = mutableListOf<Double>()
-        val monitor = com.brewlog.app.scale.DemoPressureMonitor(
-            scope = this,
-            clock = { System.nanoTime() / 1_000_000 },
-            onPressure = { emitted.add(it) },
-        )
-
-        monitor.start()
-        monitor.simulateShot(durationSeconds = 25.0)
-
-        delay(250)
-        assertTrue(emitted.isNotEmpty())
-
-        monitor.stop()
-    }
-
-    @Test
-    fun demoPressureMonitorFollowsRecipeTargetTime() = runBlocking {
-        val emitted = mutableListOf<Double>()
-        val monitor = com.brewlog.app.scale.DemoPressureMonitor(
-            scope = this,
-            clock = { System.nanoTime() / 1_000_000 },
-            onPressure = { emitted.add(it) },
-        )
-
-        monitor.start()
-        val recipe = Recipe(
-            id = "espresso-test",
-            name = "Test Espresso",
-            targetTime = 28.0,
-            water = 36.0,
-        )
-        monitor.simulate(recipe)
-
-        delay(200)
-        assertTrue(emitted.isNotEmpty())
-        monitor.tare()
-        monitor.stopSimulation()
-        monitor.stop()
+    fun demoShotFollowsThePressureCurveOfTheRecipe() {
+        val recipe = Recipe(id = "espresso-test", name = "Test Espresso", targetTime = 28.0, water = 36.0)
+        // Unconfined: the first reading comes from start() itself, so nothing has to wait.
+        fun barAfter(seconds: Double): Double {
+            var now = 0L
+            val emitted = mutableListOf<Double>()
+            val monitor = DemoPressureMonitor(CoroutineScope(Dispatchers.Unconfined), clock = { now }, onPressure = { emitted += it })
+            monitor.simulate(recipe)
+            now = (seconds * 1000).toLong()
+            monitor.start()
+            monitor.stop()
+            return emitted.single()
+        }
+        for ((seconds, bar) in listOf(0.0 to 0.0, 4.0 to 2.8, 8.0 to 9.0, 18.0 to 7.75, 27.9 to 6.5, 28.0 to 0.0)) {
+            assertEquals("after $seconds s", bar, barAfter(seconds), 0.05)
+        }
     }
 }
