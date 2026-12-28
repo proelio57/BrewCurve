@@ -48,6 +48,9 @@ enum SettingsKey {
     static let powerPlugOffInStandby = "power.plugOffInStandby"
     static let powerCountdown = "power.countdown"
     static let powerAutoOff = "power.autoOff"
+    /// What happens when steaming is done (`AfterSteaming`), and how often "Switch off" was the answer in a row.
+    static let powerAfterSteaming = "power.afterSteaming"
+    static let powerSteamAnswers = "power.steamAnswers"
     static let autoStopShot = "autoStopShot"
     static let shotStopLag = "shotStopLag"
     /// Learn the stop lead from each shot the app stops (`StopLagLearner`).
@@ -118,6 +121,7 @@ enum AppSettings {
             SettingsKey.powerPlugOffInStandby: true,
             SettingsKey.powerCountdown: 30.0,
             SettingsKey.powerAutoOff: 0.0,
+            SettingsKey.powerAfterSteaming: AfterSteaming.ask.rawValue,
             SettingsKey.seasonal: true,
             SettingsKey.seasonHats: true,
             SettingsKey.seasonFalling: true,

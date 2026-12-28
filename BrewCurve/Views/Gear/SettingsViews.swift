@@ -362,6 +362,7 @@ struct SettingsPowerView: View {
     @AppStorage(SettingsKey.powerPlugOffInStandby) private var plugOffInStandby = true
     @AppStorage(SettingsKey.powerCountdown) private var powerCountdown = 30.0
     @AppStorage(SettingsKey.powerAutoOff) private var powerAutoOff = 0.0
+    @AppStorage(SettingsKey.powerAfterSteaming) private var afterSteaming = AfterSteaming.ask
 
     var body: some View {
         Form {
@@ -397,6 +398,13 @@ struct SettingsPowerView: View {
                     Text(tr("Smart plug"))
                 } footer: {
                     Text(tr("Make two shortcuts in the Shortcuts app that switch the plug on and off (from Home, Home Assistant or the plug's app) and enter their names. The Shortcuts app opens for a moment when BrewCurve runs one. When the machine goes to standby, the plug goes off after the time you set, with a Cancel button."))
+                }
+                Section {
+                    Picker(tr("After steaming"), selection: $afterSteaming) {
+                        ForEach(AfterSteaming.allCases) { Text($0.title).tag($0) }
+                    }
+                } footer: {
+                    Text(tr("Steaming is done when pressure and temperature fell for at least 10 seconds in steam mode and rise again once you close the valve. That needs a pressure sensor in the machine. After two times \"Switch off\" in a row, BrewCurve no longer asks. It also works with the phone locked, except for the smart plug: that goes off only while BrewCurve is open."))
                 }
                 Section {
                     Picker(tr("Auto-off"), selection: $powerAutoOff) {

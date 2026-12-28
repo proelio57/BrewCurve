@@ -56,6 +56,7 @@ struct BrewSessionView: View {
             }
         }
         .onAppear {
+            MachinePower.shared.brewScreenOpen = true
             session.onAutoFinish = { finish() }
             loadBestCup()
             // With the milk weighed first, the session starts when that step is done (both use the scale).
@@ -63,6 +64,7 @@ struct BrewSessionView: View {
             UIDevice.current.beginGeneratingDeviceOrientationNotifications()
         }
         .onDisappear {
+            MachinePower.shared.brewScreenOpen = false
             session.deactivate()
             UIDevice.current.endGeneratingDeviceOrientationNotifications()
         }
@@ -73,6 +75,7 @@ struct BrewSessionView: View {
         } message: {
             Text(tr("Standby, and the smart plug if you set one up. Settings → Shot → After an espresso changes this."))
         }
+        .doneSteamingAlert(MachinePower.shared, isShown: MachinePower.shared.askSwitchOff)
         .overlay {
             if showLandscapeChart, savedBrew == nil {
                 LandscapeChartView(session: session, bestCup: bestCup, isPresented: $showLandscapeChart)

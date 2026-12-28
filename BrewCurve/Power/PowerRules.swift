@@ -1,7 +1,7 @@
 import Foundation
 
 /// When BrewCurve switches the espresso machine and its smart plug: the countdown before the plug goes off,
-/// auto-off after idling, switching on and "ready", the follow-up question after steaming.
+/// auto-off after idling, switching on and "ready", what follows after steaming.
 /// Pure state machine (no timers, no I/O) so it can be tested with a fake clock; `MachinePower` drives it.
 struct PowerRules {
     struct Input {
@@ -11,6 +11,7 @@ struct PowerRules {
         var processActive: Bool
         var temperature: Double?
         var targetTemperature: Double?
+        var pressure: Double?
     }
 
     struct Settings: Equatable {
@@ -35,6 +36,8 @@ struct PowerRules {
         case ready
         /// Steaming is done (steam → brew): ask once whether to switch off.
         case askSwitchOff
+        /// The steam valve was closed after steaming (`SteamWatch`): switch off or ask, see `AfterSteaming`.
+        case steamed
     }
 
     /// "Ready" when the boiler is this close below its target.
@@ -48,6 +51,7 @@ struct PowerRules {
     private(set) var waitingForReady = false
     /// The user switched to steam after a shot; ask about switching off when steaming is done.
     private(set) var steamFollowUp = false
+    private var steamWatch = SteamWatch()
     private var lastMode: Int?
 
     init(now: Date) {
@@ -85,6 +89,16 @@ struct PowerRules {
             actions.append(.askSwitchOff)
         }
         if modeChanged, mode == standby { steamFollowUp = false }
+
+        if mode == MachineMode.steam.rawValue, let pressure = input.pressure, let temperature = input.temperature {
+            if steamWatch.update(pressure: pressure, temperature: temperature, now: now) {
+                // Answered now: going back to brew afterwards doesn't ask again.
+                steamFollowUp = false
+                actions.append(.steamed)
+            }
+        } else {
+            steamWatch.reset()
+        }
 
         if waitingForReady, let mode {
             if mode == standby {

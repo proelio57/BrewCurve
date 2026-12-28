@@ -57,12 +57,7 @@ struct RootView: View {
         } message: {
             Text(power.shortcutError ?? "")
         }
-        .alert(tr("Done steaming?"), isPresented: Bindable(power).askSwitchOff) {
-            Button(tr("Switch off")) { power.switchOff() }
-            Button(tr("Not now"), role: .cancel) {}
-        } message: {
-            Text(tr("Switch the machine off: standby, and the smart plug if you set one up."))
-        }
+        .doneSteamingAlert(power, isShown: power.askSwitchOff && !power.brewScreenOpen)
         .fullScreenCover(item: $router.cover) { cover in
             Group {
                 switch cover {

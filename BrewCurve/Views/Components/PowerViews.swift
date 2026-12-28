@@ -30,6 +30,18 @@ struct PowerBanner: View {
     }
 }
 
+extension View {
+    /// "Done steaming?" with Switch off and Not now. On the tabs and on the brew screens, which cover them.
+    func doneSteamingAlert(_ power: MachinePower, isShown: Bool) -> some View {
+        alert(tr("Done steaming?"), isPresented: Binding(get: { isShown }, set: { if !$0 { power.askSwitchOff = false } })) {
+            Button(tr("Switch off")) { power.answerSteaming(switchOff: true) }
+            Button(tr("Not now"), role: .cancel) { power.answerSteaming(switchOff: false) }
+        } message: {
+            Text(power.steamQuestion)
+        }
+    }
+}
+
 /// Power switch for the machine card. Shows the smart plug's state (or the machine's, without a plug) and switches
 /// it the other way: Off (grey) → tap to switch on; Starting/Heating (orange); On (green) → tap to switch off.
 struct MachinePowerButton: View {
