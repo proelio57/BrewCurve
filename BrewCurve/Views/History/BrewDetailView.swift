@@ -475,6 +475,7 @@ struct BrewDetailView: View {
                 let base = RecipeLibrary.preset(id: brew.recipeID) ?? recipe
                 setup.select(base)
                 setup.dose = brew.dose
+                setup.milk = recipe.milk ?? 0
                 setup.waterTemp = waterTemp ?? brew.waterTemp
             }
             setup.beanID = brew.bean?.id

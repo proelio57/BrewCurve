@@ -118,6 +118,6 @@ Use this reference table to find the corresponding implementation files across p
 | Feature | iOS | Android | Web |
 |---|---|---|---|
 | Compact Brew tab, Back, Discard brew, learned stop lead, journal filters, accent color, What's new, full-screen bean photo, grind in the brew editor | yes | yes | no |
-| Milk drink (switch, weigh the milk before or after the shot), power button and smart plug (Shortcuts), flush button, Settings in pages, light/dark/system choice in Settings → Appearance | yes | no (Android has light/dark/system already) | no |
+| Milk drink (switch on the Brew tab, before and during the shot, remembered; weigh the milk before or after the shot), power button and smart plug (Shortcuts), flush button, Settings in pages, light/dark/system choice in Settings → Appearance | yes | no (Android has light/dark/system already) | no |
 
 Shared logic goes in `android/shared` (Kotlin, also used by iOS where it is wired up): `StopLagLearner`, `BrewMistake`, `WhatsNew`, `AccentChoice`. Their Swift counterparts (`BrewMistake.swift`, `WhatsNew.swift`, `AppAppearance.swift`) use the same numbers and have the same tests; keep them in step. `Shared/whats-new.json` is written by CI for the release (`scripts/whats-new.sh`).

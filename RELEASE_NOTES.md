@@ -3,7 +3,5 @@
      subjects. Write a line under every platform it applies to: a line that is the same for several platforms is
      shown once ("iOS & Android", "All platforms"), so identical lines are never repeated. -->
 iOS
-• The live weight in the Coffee tile comes back when the scale drops out and reconnects, and a cup on it is zeroed again
-
-Android
-• The live weight in the Coffee tile comes back when the scale drops out and reconnects, and a cup on it is zeroed again
+• "Milk drink" stays the way you set it, also after a restart and with another recipe
+• Forgot it? Switch "Milk drink" on or off before or during the shot

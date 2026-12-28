@@ -121,6 +121,19 @@ final class DemoBrewFlowUITests: XCTestCase {
         sleep(1)
         if ready.exists { snapshot("e03-prepare"); ready.tap(); sleep(1) }
         snapshot("e04-armed")
+
+        // Forgotten on the Brew tab: "Milk drink" can be switched before and during the shot.
+        let milk = app.switches["brew.milk"].firstMatch
+        XCTAssertTrue(milk.waitForExistence(timeout: 5))
+        let before = milk.value as? String
+        milk.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        sleep(1)
+        XCTAssertNotEqual(milk.value as? String, before)
+        snapshot("e05-armed-milk")
+        app.buttons["Start shot"].tap()
+        sleep(5)
+        XCTAssertTrue(milk.isHittable)
+        snapshot("e06-shot-milk")
     }
 
     /// The guided tour from the Gear tab: every step, with the recipe list opened from the highlighted card.

@@ -8,6 +8,7 @@ struct BrewSessionView: View {
     @Environment(\.modelContext) private var context
     @Environment(ScaleManager.self) private var scale
     @Environment(MachineManager.self) private var machine
+    @Environment(BrewSetup.self) private var setup
     @State private var session: BrewSession
     @State private var savedBrew: Brew?
     @State private var confirmDiscard = false
@@ -20,6 +21,8 @@ struct BrewSessionView: View {
     /// Milk drink with "Weigh the milk: Before the shot": the milk step comes first, its weight is kept for the brew.
     @State private var milkBeforePending: Bool
     @State private var milkBefore: Double?
+    /// The milk step came first. Not for a milk drink switched on later, whose milk is weighed after the shot.
+    @State private var milkFirst: Bool
     /// The best cup so far with this recipe and bean, drawn next to the live curve.
     @State private var bestCup: [WeightSample] = []
 
@@ -27,8 +30,9 @@ struct BrewSessionView: View {
         _config = State(initialValue: config)
         _session = State(initialValue: BrewSession(recipe: config.recipe, brewerName: config.brewerLabel,
                                                    brewerShape: config.brewerMethod.shape))
-        _milkBeforePending = State(initialValue: config.recipe.isMilkDrink && config.recipe.method.isEspresso
-                                   && MilkTiming.current == .before)
+        let milkFirst = config.recipe.isMilkDrink && config.recipe.method.isEspresso && MilkTiming.current == .before
+        _milkFirst = State(initialValue: milkFirst)
+        _milkBeforePending = State(initialValue: milkFirst)
     }
 
     var body: some View {
@@ -114,6 +118,12 @@ struct BrewSessionView: View {
                 }
                     .frame(minHeight: 80)
                 LiveSteps(session: session)
+                if session.isEspresso {
+                    milkToggle
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
             } else {
                 if session.isEspresso { shotPreparationCard }
                 RecipePlan(steps: session.recipe.steps, dose: session.recipe.dose, recipeDose: config.recipeDose)
@@ -255,11 +265,32 @@ struct BrewSessionView: View {
                 Label(tr("Distribute (WDT) and tamp level"), systemImage: "1.circle.fill")
                 Label(tr("Flush the group head, lock in the portafilter"), systemImage: "2.circle.fill")
                 FlushButton()
+                milkToggle
             }
             .font(.subheadline)
             .symbolRenderingMode(.hierarchical)
             .foregroundStyle(.primary)
         }
+    }
+
+    /// "Milk drink" forgotten on the Brew tab: it can still be switched until the shot is done. Stays there for the next one.
+    private var milkToggle: some View {
+        Toggle(isOn: Binding {
+            session.recipe.isMilkDrink
+        } set: { on in
+            setup.switchMilk(on: on)
+            session.setMilk(on ? setup.milk : nil)
+        }) {
+            HStack(spacing: 8) {
+                Label(tr("Milk drink"), systemImage: "drop.halffull")
+                if let milk = session.recipe.milk {
+                    Text(milk.grams).foregroundStyle(.secondary).monospacedDigit()
+                }
+            }
+            .font(.subheadline)
+            .lineLimit(1)
+        }
+        .accessibilityIdentifier("brew.milk")
     }
 
     // MARK: Controls
@@ -378,7 +409,7 @@ struct BrewSessionView: View {
         guard session.isEspresso else { return }
         switch AfterShot.action(milkDrink: session.recipe.isMilkDrink, canSteam: machine.canSwitchToSteam,
                                 canSwitchOff: MachinePower.shared.canSwitchOff, setting: SteamAfterShot.current,
-                                milkTiming: MilkTiming.current) {
+                                milkTiming: milkFirst ? .before : .after) {
         case .steam:
             machine.setMode(.steam)
             MachinePower.shared.steamChosen()
@@ -433,7 +464,7 @@ struct BrewSessionView: View {
         brew.usedScale = session.usesScale
         brew.samples = session.samples
         brew.machineSamples = session.machineSamples
-        if let milkBefore { brew.milkWeight = milkBefore }
+        if session.recipe.isMilkDrink, let milkBefore { brew.milkWeight = milkBefore }
         if let bean = config.bean {
             brew.bean = bean
             bean.remaining = max(0, bean.remaining - session.dose)

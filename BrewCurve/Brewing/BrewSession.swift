@@ -19,7 +19,7 @@ final class BrewSession {
     }
 
     /// The recipe as planned (scaled to the dose chosen on the Brew tab).
-    let plannedRecipe: Recipe
+    private(set) var plannedRecipe: Recipe
     /// The recipe brewed: the planned one, or scaled to the weighed dose when that is at least 0.5 g off.
     private(set) var recipe: Recipe
     /// Whether live weight from a scale is used. Decided when Ready is pressed.
@@ -157,6 +157,12 @@ final class BrewSession {
         }
         milkComesFirst = false
         if phase != .finished { showLiveActivity() }
+    }
+
+    /// "Milk drink" switched on or off on the live screen, before or during the shot. Nil: espresso only.
+    func setMilk(_ grams: Double?) {
+        plannedRecipe.milk = grams
+        recipe.milk = grams
     }
 
     /// "Weigh the milk: Before the shot": the Live Activity starts with that step, before `activate()`.
