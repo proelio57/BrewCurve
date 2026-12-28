@@ -71,6 +71,33 @@ class Git(unittest.TestCase):
         self.assertEqual(p.run(["sh", "-c", 'echo "a $GH_TOKEN b"'], env, "/"), "a *** b")
 
 
+class WarmUp(unittest.TestCase):
+    def test_reads_only_the_simulators_libraries(self):
+        with tempfile.TemporaryDirectory() as d:
+            runtime = Path(d) / "home/.local/share/x86sim/runtimes/ios-27/extracted/iOS 27.simruntime/Caches"
+            folder = runtime / "com.apple.dyld"; folder.mkdir(parents=True)
+            for name, mb in (("dyld_sim_shared_cache_arm64", 5), ("dyld_sim_shared_cache_arm64.01", 2), ("other", 1)):
+                (folder / name).write_bytes(bytes(mb << 20))
+            (runtime / "dyld_sim_shared_cache_arm64").write_bytes(bytes(1 << 20))
+            self.assertEqual(p.warm_up(Path(d)), 7)
+
+    def test_does_not_stop_a_release(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(p.auto, "log") as log:
+            self.assertEqual(p.warm_up(Path(d)), 0); log.assert_not_called()
+            folder = Path(d) / "home/.local/share/x86sim/runtimes/ios-27/extracted/com.apple.dyld"; folder.mkdir(parents=True)
+            (folder / "dyld_sim_shared_cache_arm64").symlink_to(folder)         # can't be read as a file
+            self.assertEqual(p.warm_up(Path(d)), 0); self.assertIn("could not be read", log.call_args.args[0])
+
+    def test_happens_right_before_the_tests(self):
+        order = []
+        with mock.patch.object(p.auto, "git", return_value=""), mock.patch.object(p.auto, "log"), \
+                mock.patch.object(p.auto, "free_memory_mb", return_value=9000), mock.patch.object(p, "test_verdict", return_value=1), \
+                mock.patch.object(p, "warm_up", side_effect=lambda: order.append("warm up") or 1), \
+                mock.patch.object(p, "simulator", side_effect=lambda _, *s: order.append(s[0]) or (0, "TESTBUILD DONE", "log")):
+            p.unit_tests("abc")
+        self.assertEqual(order, ["sim-build.sh", "warm up", "sim-test.sh"])
+
+
 class Live(unittest.TestCase):
     def live(self, version, build):
         return {"sourceURL": p.RAW + "/source.json", "identifier": "com.brewlog.app.source", "apps": [{"versions": [

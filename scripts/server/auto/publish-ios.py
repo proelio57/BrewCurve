@@ -40,6 +40,8 @@ CHECKOUT = auto.SETTINGS["checkouts"]["ios"]          # what the build container
 TEST_CHECKOUT = auto.SETTINGS["checkouts"]["tests"]   # app and tests for the simulator are built here
 TEST_MEMORY_MB = 7000                       # free before the simulator starts, it takes up to 7 GB
 TEST_TIMEOUT_S = 60 * 60
+# Apple's system libraries for the simulated iPhone, 3.6 GB in two files, below base
+LIBRARIES = "home/.local/share/x86sim/runtimes/*/extracted/**/com.apple.dyld/dyld_sim_shared_cache_*"
 BUNDLE = "com.brewlog.app"
 IMAGE = "brewcurve-ios:local"
 ASKPASS = '#!/bin/sh\ncase "$1" in Username*) echo x-access-token ;; *) printf "%s\\n" "$GH_TOKEN" ;; esac\n'
@@ -221,6 +223,22 @@ def simulator(name, *script):
     return code, log.read_text(encoding="utf-8", errors="replace") if log.exists() else "", log
 
 
+def warm_up(base=None):
+    """Reads the simulator's system libraries into the server's file cache. Returns how many MB that were.
+
+    Within its 7 GB the container has only 2.4 GB left for files. Read by the container, these push each other out again and again (142 GB
+    read in 7 minutes), and the tests don't start in time. What was read outside doesn't count for the container and stays."""
+    size = 0
+    try:
+        for file in sorted((base or auto.BASE).glob(LIBRARIES)):
+            with open(file, "rb", buffering=0) as data:
+                while part := data.read(1 << 22):
+                    size += len(part)
+    except OSError as e:                    # only slower without it
+        auto.log(f"the simulator's libraries could not be read in advance: {e}")
+    return size >> 20
+
+
 def unit_tests(commit):
     """Builds the app and its unit tests from this commit and runs them on the simulated iPhone."""
     folder = auto.BASE / TEST_CHECKOUT
@@ -239,7 +257,7 @@ def unit_tests(commit):
         time.sleep(10)
     else:
         raise Again(f"the unit tests could not start: less than {TEST_MEMORY_MB} MB of memory free for 30 minutes")
-    auto.log("running the unit tests in the simulator")
+    auto.log(f"running the unit tests in the simulator, {warm_up()} MB of its libraries read in advance")
     code, text, log = simulator(f"{name}-tests", "sim-test.sh", "BrewCurve")
     passed = test_verdict(text)
     if code:
