@@ -19,7 +19,7 @@ fun loadLanguage(language: String) = Lang.load(language) { File("../../Shared/la
 fun bundledRecipes(): List<Recipe> = RecipeLibrary.parse(File("../../Shared/recipes.json").readText())
 
 /** Notes what it is told to do. */
-class FakeScale(override val isReady: Boolean = true) : ScaleCommands {
+class FakeScale(override var isReady: Boolean = true) : ScaleCommands {
     val commands = mutableListOf<String>()
     override fun tare() { commands += "tare" }
     override fun prepareForBrew(recipe: Recipe) { commands += "prepare" }

@@ -3,18 +3,7 @@
      subjects. Write a line under every platform it applies to: a line that is the same for several platforms is
      shown once ("iOS & Android", "All platforms"), so identical lines are never repeated. -->
 iOS
-• Weigh the beans while the paper is rinsed: with a scale, the Coffee tile shows the live weight against the dose
-• Tap Grind or Water before the brew to change the grind or the temperature
-• Started by accident? "Back" returns to the preparation, with dose, recipe and settings as they were
-• The carafe is full to its rim exactly when the target is reached
-• Espresso shots are saved with the right time, and go on when the connection to the machine drops
-• Discarding a running shot stops the machine's pump
-• The shot screen says why the machine doesn't start, and La Marzocco reconnects after an internet outage
-• The scale and the pressure sensor try again after a failed connection
-• V60 recipes and brews are purple now, so they no longer look like espresso
+• The live weight in the Coffee tile comes back when the scale drops out and reconnects, and a cup on it is zeroed again
 
 Android
-• V60 recipes and brews are purple now, so they no longer look like espresso
-
-Web
-• V60 recipes and brews are purple now, so they no longer look like espresso
+• The live weight in the Coffee tile comes back when the scale drops out and reconnects, and a cup on it is zeroed again

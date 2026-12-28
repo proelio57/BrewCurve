@@ -78,6 +78,10 @@ final class BrewSession {
     @ObservationIgnored private var retareSent = false
     @ObservationIgnored private var finishPinged = false
     @ObservationIgnored private var dosePinged = false
+    /// The scale isn't connected while the beans can be weighed, see `followScale()`.
+    @ObservationIgnored private var scaleGone = false
+    /// The scale came back: what stands on it, zeroed before, counts again until the next tare.
+    @ObservationIgnored private var zeroLost = false
     @ObservationIgnored private var prepared = false
     @ObservationIgnored private var lastTickSecond: Int?
     @ObservationIgnored private let pourIndices: [Int]
@@ -258,6 +262,38 @@ final class BrewSession {
         }
     }
 
+    /// A scale that dropped out and came back starts over: it forgot its zero, and neither its last reading nor the
+    /// dose weighed before says what is on it now.
+    private func followScale() {
+        guard phase == .rinsing || phase == .dosing else {
+            scaleGone = false
+            zeroLost = false
+            return
+        }
+        guard scale.isReady else {
+            scaleGone = true
+            return
+        }
+        guard scaleGone else { return }
+        scaleGone = false
+        zeroLost = true
+        weight = 0
+        settledDose = nil
+        dosePinged = false
+        recent.removeAll()
+    }
+
+    /// The first thing that settles on a scale that came back: too heavy for the beans, it is the cup (or the brewer)
+    /// that was zeroed before, so zero it again.
+    private func zeroedAgain(_ settled: Double) -> Bool {
+        guard zeroLost else { return false }
+        zeroLost = false
+        guard !BeanDosing.couldBeBeans(weight: settled, dose: plannedDose) else { return false }
+        recent.removeAll()
+        scale.tare()
+        return true
+    }
+
     // MARK: Weighing the beans
 
     /// The planned bean dose (the recipe is already scaled to it).
@@ -276,6 +312,7 @@ final class BrewSession {
         guard scale.isReady, phase == .preparing else { return }
         phase = .dosing
         dosePinged = false
+        zeroLost = false
         settledDose = nil
         scale.prepareForDosing(dose: plannedDose)
         tapHaptic()
@@ -311,6 +348,7 @@ final class BrewSession {
                 self.settledDose = nil
                 dosePinged = false
             }
+            zeroLost = false
             recent.removeAll()
             scale.tare()
             tapHaptic()
@@ -326,6 +364,7 @@ final class BrewSession {
         scale.tare()
         settledDose = nil
         dosePinged = false
+        zeroLost = false
         recent.removeAll()
         tapHaptic()
     }
@@ -696,6 +735,7 @@ final class BrewSession {
 
     private func ingest(_ grams: Double, at date: Date) {
         guard grams.isFinite else { return }
+        followScale()
         weight = grams
         recent.append((date, grams))
         recent.removeAll { date.timeIntervalSince($0.date) > 3 }
@@ -706,7 +746,7 @@ final class BrewSession {
         case .rinsing:
             let now = date.timeIntervalSinceReferenceDate
             guard scale.isReady, let settled = BeanDosing.stableWeight(
-                recent.map { ($0.date.timeIntervalSinceReferenceDate, $0.grams) }, now: now) else { return }
+                recent.map { ($0.date.timeIntervalSinceReferenceDate, $0.grams) }, now: now), !zeroedAgain(settled) else { return }
             settledDose = BeanDosing.doseWhileRinsing(settled: settled, planned: plannedDose, previous: settledDose)
             // Only once it has settled: rinse water runs past the dose without a ping.
             if !dosePinged && BeanDosing.status(weight: settled, dose: plannedDose) == .onTarget {
@@ -740,6 +780,7 @@ final class BrewSession {
         case .dosing:
             let now = date.timeIntervalSinceReferenceDate
             if let settled = BeanDosing.stableWeight(recent.map { ($0.date.timeIntervalSinceReferenceDate, $0.grams) }, now: now) {
+                if zeroedAgain(settled) { return }
                 settledDose = settled
             }
             // One ping when the dose is reached, so you can stop adding beans without staring at the number.
@@ -830,6 +871,7 @@ final class BrewSession {
 
     /// Every 0.05 s, from the timer. Tests call it themselves and move `clock` instead of waiting.
     func tick() {
+        followScale()
         guard phase == .brewing, let startDate else {
             if startDate == nil { liveActivity?.update(liveActivityState()) }
             return
