@@ -2,6 +2,7 @@
 
 package com.brewlog.app.ui.screens
 
+import com.brewlog.app.machine.MachineKind
 import com.brewlog.app.ui.components.MenuPickerRow
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -419,6 +420,7 @@ fun SettingsScreen(nav: NavHostController) {
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     val isDemo by container.scale.isDemo.collectAsStateWithLifecycle()
     val state by container.scale.state.collectAsStateWithLifecycle()
+    val machine by container.machine.state.collectAsStateWithLifecycle()
     var showScale by remember { mutableStateOf(false) }
     var showPressure by remember { mutableStateOf(false) }
     fun update(transform: (com.brewlog.app.domain.AppSettings) -> com.brewlog.app.domain.AppSettings) = container.settings.update(transform)
@@ -475,25 +477,23 @@ fun SettingsScreen(nav: NavHostController) {
                     )
                 }
                 Spacer(Modifier.height(16.dp))
-                // After the shot → steam (GaggiMate): Ask, Switch to steam or Off.
                 SectionHeader(tr("After the shot"))
                 Spacer(Modifier.height(8.dp))
                 BrewCard {
-                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        com.brewlog.app.domain.SteamAfterShot.entries.forEach { option ->
-                            FilterChip(
-                                selected = settings.steamAfterShot == option,
-                                onClick = { update { it.copy(steamAfterShot = option) } },
-                                label = { Text(option.title) },
-                            )
-                        }
+                    Choice(tr("Weigh the milk"), com.brewlog.app.domain.MilkTiming.entries, settings.milkTiming, { it.title },
+                        tr("Before the shot: the milk step comes first (pitcher on the scale, pour to the recipe's amount), then the shot. After the shot: the machine heats up for steam while you weigh the milk."),
+                    ) { v -> update { it.copy(milkTiming = v) } }
+                    // Only these can be switched to steam and off again.
+                    if (machine.kind == MachineKind.GAGGIMATE || machine.kind == MachineKind.DEMO) {
+                        HorizontalDivider(Modifier.padding(vertical = 10.dp))
+                        Choice(tr("After an espresso"), com.brewlog.app.domain.SteamAfterShot.entries, settings.steamAfterShot, { it.title },
+                            tr("Switch the machine off, ask, or leave it on. A milk drink (switch on the Brew tab, or milk in the recipe) goes to steam after the shot and weighs the milk."),
+                        ) { v -> update { it.copy(steamAfterShot = v) } }
+                        HorizontalDivider(Modifier.padding(vertical = 10.dp))
+                        Choice(tr("After steaming"), com.brewlog.app.domain.AfterSteaming.entries, settings.afterSteaming, { it.title },
+                            tr("Steaming is done when pressure and temperature fell for at least 10 seconds in steam mode and rise again once you close the valve. That needs a pressure sensor in the machine. After two times \"Switch off\" in a row, BrewCurve no longer asks. It also works with the phone locked."),
+                        ) { v -> update { it.copy(afterSteaming = v, steamAnswers = 0) } }
                     }
-                    Text(
-                        tr("GaggiMate: switch the machine to steam for the milk when the shot is done, or ask each time. Not on the Decent DE1, whose steam state opens the wand straight away."),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
                 }
             }
             item {
@@ -799,6 +799,16 @@ private fun ReminderRow(minutes: Int, onChange: (Int) -> Unit) {
             }
         }
     }
+}
+
+/** A setting with a few choices as chips, and what they mean below. */
+@Composable
+private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) -> String, about: String, onSelect: (T) -> Unit) {
+    Text(title, style = MaterialTheme.typography.titleSmall)
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { FilterChip(selected = it == selected, onClick = { onSelect(it) }, label = { Text(label(it)) }) }
+    }
+    Text(about, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
 }
 
 /** The whole row is the switch, so TalkBack reads it together with its title. */

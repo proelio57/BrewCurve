@@ -413,6 +413,7 @@ fun RecipeDetailScreen(nav: NavHostController, recipeId: String, inPane: Boolean
                         StatView(recipe.dose.grams(), tr("Coffee"))
                         StatView(recipe.water.grams(), tr("Water"))
                         StatView(recipe.ratioText, tr("Ratio"))
+                        recipe.milk?.takeIf { it > 0 }?.let { StatView(it.grams(), tr("Milk")) }
                     }
                     Spacer(Modifier.height(10.dp))
                     Row {
@@ -528,6 +529,7 @@ fun RecipeEditorScreen(nav: NavHostController, recipeId: String, duplicate: Bool
     var method by rememberSaveable { mutableStateOf(original.method) }
     var dose by rememberSaveable { mutableStateOf<Double?>(original.dose) }
     var water by rememberSaveable { mutableStateOf<Double?>(original.water) }
+    var milk by rememberSaveable { mutableStateOf<Double?>(original.milk ?: 0.0) }
     var temperature by rememberSaveable { mutableStateOf<Double?>(original.temperature) }
     var targetTime by rememberSaveable { mutableStateOf(original.targetTime) }
     var flowMin by rememberSaveable { mutableStateOf<Double?>(original.flowMin) }
@@ -545,6 +547,7 @@ fun RecipeEditorScreen(nav: NavHostController, recipeId: String, duplicate: Bool
             targetTime = targetTime, flowMin = flowMin ?: original.flowMin, flowMax = flowMax ?: original.flowMax,
             grind = grind, tasteNotes = tasteNotes, summary = summary, taste = taste,
             steps = steps.map { it.toStep() }, isCustom = true,
+            milk = if (method.isEspresso) milk?.takeIf { it > 0 } else original.milk,
         ).validated()
         val current = container.repository.data.value.customRecipes.firstOrNull { it.id == recipe.id }
         container.repository.upsertRecipe(mergeEdits(original, recipe, current))
@@ -577,6 +580,9 @@ fun RecipeEditorScreen(nav: NavHostController, recipeId: String, duplicate: Bool
                         NumberField(tr("Coffee g"), dose, { dose = it }, Modifier.weight(1f), 1.0..150.0)
                         NumberField(tr("Water g"), water, { water = it }, Modifier.weight(1f), 10.0..3000.0, decimals = 0)
                         NumberField(tr("Temp °C"), temperature, { temperature = it }, Modifier.weight(1f), 0.0..100.0, decimals = 0)
+                    }
+                    if (method.isEspresso) {
+                        NumberField(tr("Milk (g, 0 = espresso only)"), milk, { milk = it }, Modifier.fillMaxWidth(), 0.0..500.0, decimals = 0)
                     }
                     Spacer(Modifier.height(8.dp))
                     StepperRow(tr("Total time"), targetTime.mmss(), onMinus = { targetTime = maxOf(30.0, targetTime - 5) },

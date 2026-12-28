@@ -1,5 +1,10 @@
 package com.brewlog.app.ui.screens
 
+import com.brewlog.app.ui.components.springy
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.filled.StopCircle
+import androidx.compose.material.icons.filled.Shower
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -217,6 +222,7 @@ fun MachineCard(recipe: Recipe, dose: Double, temperature: Double, onOpenSetting
                         }
                     }
                 }
+                FlushButton(FlushSize.COMPACT, Modifier.padding(top = 4.dp))
                 state.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 status.systemMessage?.takeIf { it.isNotEmpty() }?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -226,6 +232,46 @@ fun MachineCard(recipe: Recipe, dose: Double, temperature: Double, onOpenSetting
                     }
                 }
             }
+        }
+    }
+}
+
+enum class FlushSize {
+    /** In the machine card with its small controls. */
+    COMPACT,
+    /** In a card, next to a more important button. */
+    LARGE,
+    /** Large and filled, over scrolling content. */
+    PROMINENT,
+}
+
+/**
+ * Flush the group head (GaggiMate, demo): before the shot to bring the group to temperature and clear old coffee, after
+ * it to rinse the screen. Tapping again stops a running flush. Large, to hit it with a portafilter in the other hand.
+ */
+@Composable
+fun FlushButton(size: FlushSize, modifier: Modifier = Modifier) {
+    val container = LocalContainer.current
+    val state by container.machine.state.collectAsStateWithLifecycle()
+    if (!state.canFlush) return
+    val tint = if (state.isFlushing) com.brewlog.app.ui.theme.WarnOrange else MaterialTheme.colorScheme.primary
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val shape = RoundedCornerShape(if (size == FlushSize.COMPACT) 14.dp else 18.dp)
+    val hint = tr("Runs water through the group head")
+    Surface(
+        onClick = { container.machine.toggleFlush(); container.haptics.tap() },
+        interactionSource = source,
+        modifier = modifier.springy(source).fillMaxWidth().height(if (size == FlushSize.COMPACT) 44.dp else 60.dp)
+            .semantics { onClick(hint, null) },
+        shape = shape,
+        color = if (size == FlushSize.PROMINENT) tint else tint.copy(alpha = 0.18f),
+        contentColor = if (size == FlushSize.PROMINENT) Color.White else tint,
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (state.isFlushing) Icons.Filled.StopCircle else Icons.Filled.Shower, null, Modifier.size(if (size == FlushSize.COMPACT) 18.dp else 24.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(tr(if (state.isFlushing) "Flushing… tap to stop" else "Flush"), fontWeight = FontWeight.SemiBold, maxLines = 1,
+                style = if (size == FlushSize.COMPACT) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium)
         }
     }
 }

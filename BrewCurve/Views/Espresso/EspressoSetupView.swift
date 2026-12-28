@@ -34,17 +34,16 @@ struct MilkDrinkRow: View {
     @Environment(BrewSetup.self) private var setup
 
     var body: some View {
-        @Bindable var setup = setup
-        return VStack(spacing: 10) {
-            Toggle(isOn: Binding(get: { setup.milk > 0 },
-                                 set: { setup.milk = $0 ? (setup.recipe.milk ?? MilkStep.defaultMilk) : 0 })) {
+        VStack(spacing: 10) {
+            Toggle(isOn: Binding(get: { setup.milk > 0 }, set: { setup.switchMilk(on: $0) })) {
                 HStack(spacing: 10) {
                     IconTile(symbol: "drop.halffull")
                     Text(tr("Milk drink"))
                 }
             }
             if setup.milk > 0 {
-                AmountStepper(title: tr("Milk"), symbol: "scalemass", text: setup.milk.grams, value: $setup.milk,
+                AmountStepper(title: tr("Milk"), symbol: "scalemass", text: setup.milk.grams,
+                              value: Binding(get: { setup.milk }, set: { setup.setMilkByHand($0) }),
                               range: 20...500, step: 10)
             }
         }

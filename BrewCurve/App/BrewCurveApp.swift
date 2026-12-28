@@ -120,8 +120,9 @@ final class BrewSetup {
     var recipe: Recipe
     var dose: Double
     var waterTemp: Double
-    /// Espresso: milk in grams for this drink (0 = espresso only). Starts at the recipe's amount.
-    var milk: Double = 0
+    /// Espresso: milk in grams for this drink (0 = espresso only). Starts at the recipe's amount, or without one at
+    /// what was last set by hand.
+    var milk: Double = 0 { didSet { defaults.set(milk, forKey: scope.key("milk")) } }
     var beanID: UUID? { didSet { save(beanID, "beanID") } }
     var brewerID: UUID? { didSet { save(brewerID, "brewerID") } }
     var grinderID: UUID? { didSet { save(grinderID, "grinderID") } }
@@ -173,6 +174,7 @@ final class BrewSetup {
     init(scope: SetupScope = .pourOver, defaults: UserDefaults = .standard) {
         self.scope = scope
         self.defaults = defaults
+        self.savedMilk = defaults.object(forKey: scope.key("milk")) as? Double
         let espresso = scope == .espresso
         let recipe = RecipeLibrary.preset(id: defaults.string(forKey: scope.key("recipeID")) ?? "")
             ?? RecipeLibrary.presets.first { $0.method.isEspresso == espresso }
@@ -181,7 +183,7 @@ final class BrewSetup {
         self.recipe = recipe
         self.dose = recipe.dose
         self.waterTemp = recipe.temperature
-        self.milk = recipe.milk ?? 0
+        self.milk = savedMilk ?? recipe.milk ?? 0
         func load(_ name: String) -> UUID? { defaults.string(forKey: scope.key(name)).flatMap(UUID.init(uuidString:)) }
         self.beanID = load("beanID")
         self.brewerID = load("brewerID")
@@ -203,8 +205,32 @@ final class BrewSetup {
         self.recipe = recipe
         dose = recipe.dose
         waterTemp = recipe.temperature
-        milk = recipe.milk ?? 0
+        milk = recipe.milk ?? defaults.double(forKey: milkByHandKey)
         defaults.set(recipe.id, forKey: recipeIDKey)
+    }
+
+    /// The recipe selected before the app was closed, back from the store: the milk set for it stays.
+    func restore(_ recipe: Recipe) {
+        select(recipe)
+        if let savedMilk { milk = savedMilk }
+    }
+
+    /// The milk when the app was last closed.
+    @ObservationIgnored private let savedMilk: Double?
+    private var milkByHandKey: String { scope.key("milkByHand") }
+    private var milkAmountKey: String { scope.key("milkAmount") }
+
+    /// "Milk drink" or its amount changed by hand: also counts for the next recipes without a milk amount.
+    func setMilkByHand(_ grams: Double) {
+        milk = grams
+        defaults.set(grams, forKey: milkByHandKey)
+        if grams > 0 { defaults.set(grams, forKey: milkAmountKey) }
+    }
+
+    /// The "Milk drink" switch. On: the recipe's amount, else the last one set by hand.
+    func switchMilk(on: Bool) {
+        let last = defaults.object(forKey: milkAmountKey) as? Double
+        setMilkByHand(on ? recipe.milk ?? last ?? MilkStep.defaultMilk : 0)
     }
 
     private func save(_ id: UUID?, _ name: String) {
@@ -253,7 +279,7 @@ extension BrewSetup {
         select(new)
         if dose != old.dose { self.dose = dose }
         if waterTemp != old.temperature { self.waterTemp = waterTemp }
-        if milk != old.milk ?? 0 { self.milk = milk }
+        self.milk = milk != old.milk ?? 0 ? milk : new.milk ?? 0
     }
 }
 

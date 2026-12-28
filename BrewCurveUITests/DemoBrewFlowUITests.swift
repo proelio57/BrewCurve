@@ -121,6 +121,56 @@ final class DemoBrewFlowUITests: XCTestCase {
         sleep(1)
         if ready.exists { snapshot("e03-prepare"); ready.tap(); sleep(1) }
         snapshot("e04-armed")
+
+        // Forgotten on the Brew tab: "Milk drink" can be switched before and during the shot.
+        let milk = app.switches["brew.milk"].firstMatch
+        XCTAssertTrue(milk.waitForExistence(timeout: 5))
+        let before = milk.value as? String
+        milk.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        sleep(1)
+        XCTAssertNotEqual(milk.value as? String, before)
+        snapshot("e05-armed-milk")
+        app.buttons["Start shot"].tap()
+        sleep(5)
+        XCTAssertTrue(milk.isHittable)
+        snapshot("e06-shot-milk")
+    }
+
+    /// After a shot on the demo machine: Flush stays at the bottom of the rating screen, starts and stops.
+    func testFlushAfterShot() throws {
+        app.launchArguments += ["-brewMode", "espresso", "-machine.kind", "demo", "-machine.steamAfterShot", "off"]
+        launch(onboardingDone: true, prepare: false)
+        let start = button(containing: "Pull shot")
+        XCTAssertTrue(start.waitForExistence(timeout: 15))
+        snapshot("f01-machine-card")
+        start.tap()
+
+        let ready = app.buttons["Ready"]
+        let flush = app.buttons["machine.flush"]
+        XCTAssertTrue(ready.waitForExistence(timeout: 5))
+        XCTAssertTrue(flush.waitForExistence(timeout: 5))
+        snapshot("f02-prepare")
+        ready.tap()
+
+        // The demo shot starts and ends by itself.
+        let save = app.navigationBars.buttons["Save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 90))
+        XCTAssertTrue(flush.waitForExistence(timeout: 5))
+        sleep(1)
+        snapshot("f03-rating")
+        XCTAssertGreaterThanOrEqual(flush.frame.height, 50, "Flush must be easy to hit")
+        XCTAssertGreaterThan(flush.frame.midY, app.frame.height * 0.8, "within reach of the thumb")
+        flush.tap()
+        XCTAssertTrue(button(containing: "tap to stop").waitForExistence(timeout: 3))
+        snapshot("f04-flushing")
+        flush.tap()
+        XCTAssertTrue(app.buttons["Flush"].waitForExistence(timeout: 3))
+
+        // Scrolling keeps it in place and leaves the last button of the page reachable.
+        for _ in 0..<6 where !app.buttons["brew.discard"].isHittable { app.swipeUp() }
+        snapshot("f05-scrolled-down")
+        XCTAssertTrue(flush.isHittable)
+        XCTAssertTrue(app.buttons["brew.discard"].isHittable)
     }
 
     /// The guided tour from the Gear tab: every step, with the recipe list opened from the highlighted card.

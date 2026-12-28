@@ -8,7 +8,8 @@ import UserNotifications
 /// feeds them the machine's state once a second and carries out what they return.
 ///
 /// Only while BrewCurve runs: iOS suspends the app in the background, so a machine that goes to standby on its own
-/// while the phone is locked keeps its power until BrewCurve is opened again.
+/// while the phone is locked keeps its power until BrewCurve is opened again. Steaming is the exception: for up to
+/// `steamAwake` BrewCurve stays awake, to notice when it is done.
 @Observable
 final class MachinePower {
     static let shared = MachinePower()
@@ -19,8 +20,10 @@ final class MachinePower {
     private(set) var starting = false
     /// "GaggiMate is ready", shown for a moment after switching on.
     private(set) var readyMessage: String?
-    /// Steaming after a shot is done: ask once whether to switch off.
+    /// Steaming is done: ask once whether to switch off.
     var askSwitchOff = false
+    /// The live and rating screens cover the tabs, so they show that question themselves.
+    var brewScreenOpen = false
     /// A plug shortcut failed (e.g. it doesn't exist): shown as an alert.
     var shortcutError: String?
     /// The plug as BrewCurve last knew it: switched by a shortcut that ran, or on because the machine answers.
@@ -46,6 +49,21 @@ final class MachinePower {
     @ObservationIgnored private var rules = PowerRules(now: Date())
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var readyClear: DispatchWorkItem?
+    /// When the machine went to steam mode; nil in any other mode.
+    @ObservationIgnored private var steamSince: Date?
+    /// "Switch off" waits for the machine: after a pause in the background the connection has to come back first.
+    @ObservationIgnored private var offUntil: Date?
+    @ObservationIgnored private var offSent: Date?
+    @ObservationIgnored private var offTask = UIBackgroundTaskIdentifier.invalid
+    /// The plug's turn came while BrewCurve was in the background, where it can't open the Shortcuts app.
+    @ObservationIgnored private var plugDue: Date?
+
+    /// How long BrewCurve stays awake in the background for steaming.
+    static let steamAwake: TimeInterval = 15 * 60
+    /// The notification that asks "Done steaming?", and its buttons.
+    static let steamNotice = "machine.steamed"
+    private static let steamNoticeOff = "machine.steamed.off"
+    private static let steamNoticeKeep = "machine.steamed.keep"
 
     init(machine: MachineManager = .shared) {
         self.machine = machine
@@ -84,6 +102,7 @@ final class MachinePower {
     func tick(now: Date = Date()) {
         guard isAvailable else {
             if secondsLeft != nil { rules.cancelCountdown(); secondsLeft = nil }
+            followSteaming(mode: nil, now: now)
             return
         }
         // A countdown that ran out long ago (BrewCurve was in the background) is dropped: switching the plug off
@@ -92,8 +111,15 @@ final class MachinePower {
         let status = machine.status
         let input = PowerRules.Input(connected: machine.isConnected, mode: status.mode,
                                      processActive: status.processActive,
-                                     temperature: status.temperature, targetTemperature: status.targetTemperature)
+                                     temperature: status.temperature, targetTemperature: status.targetTemperature,
+                                     pressure: status.hasPressure == false ? nil : status.pressure)
+        followSteaming(mode: machine.isConnected ? status.mode : nil, now: now)
         for action in rules.update(input, settings: settings, now: now) { perform(action) }
+        sendPendingOff(now: now)
+        if let due = plugDue, UIApplication.shared.applicationState == .active {
+            plugDue = nil
+            if now.timeIntervalSince(due) <= 120, !machineIsOn { plug?.turnOff() }
+        }
         let left = rules.secondsLeft(now: now)
         if left != secondsLeft { secondsLeft = left }
         if rules.waitingForReady != starting { starting = rules.waitingForReady }
@@ -139,6 +165,8 @@ final class MachinePower {
 
     /// The plug on (if there is one), then brew mode, then "ready" when it's hot.
     func switchOn() {
+        endPendingOff()
+        plugDue = nil
         rules.switchOn(now: Date())
         if machine.isConnected, (machine.status.mode ?? 0) == MachineMode.standby.rawValue {
             machine.setMode(.brew)
@@ -170,7 +198,7 @@ final class MachinePower {
     private func perform(_ action: PowerRules.Action) {
         switch action {
         case .plugOff:
-            plug?.turnOff()
+            if UIApplication.shared.applicationState == .background { plugDue = Date() } else { plug?.turnOff() }
         case .standby:
             machine.setMode(.standby)
         case .setBrew:
@@ -178,8 +206,114 @@ final class MachinePower {
         case .ready:
             announceReady()
         case .askSwitchOff:
-            askSwitchOff = true
+            // Back to brew by hand, maybe for another shot: never switched off without asking.
+            if AfterSteaming.current != .leaveOn { askAfterSteaming() }
+        case .steamed:
+            switch AfterSteaming.current {
+            case .ask: askAfterSteaming()
+            case .switchOff: switchOffWhenConnected()
+            case .leaveOn: break
+            }
         }
+    }
+
+    // MARK: After steaming
+
+    /// The text under "Done steaming?".
+    var steamQuestion: String {
+        AfterSteaming.learnsNext
+            ? tr("Switch off this time too, and from then on the machine goes off by itself after steaming. Settings → Power & smart plug changes that.")
+            : tr("Switch the machine off: standby, and the smart plug if you set one up.")
+    }
+
+    /// The question in the app or its notification was answered.
+    func answerSteaming(switchOff: Bool) {
+        askSwitchOff = false
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.steamNotice])
+        AfterSteaming.answered(switchOff: switchOff)
+        if switchOff { switchOffWhenConnected() }
+    }
+
+    func steamNoticeAnswered(action: String) {
+        // A tap on the notification itself only opens BrewCurve, which shows the question. One that was already
+        // answered in the app is over.
+        guard askSwitchOff else { return }
+        switch action {
+        case Self.steamNoticeOff: answerSteaming(switchOff: true)
+        case Self.steamNoticeKeep: answerSteaming(switchOff: false)
+        default: break
+        }
+    }
+
+    /// In the app an alert asks; with the phone locked or in another app, a notification with the same two buttons.
+    private func askAfterSteaming() {
+        askSwitchOff = true
+        guard UIApplication.shared.applicationState != .active else {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            return
+        }
+        let center = UNUserNotificationCenter.current()
+        // Set each time: the language of the buttons can change while the app runs.
+        center.setNotificationCategories([UNNotificationCategory(
+            identifier: Self.steamNotice,
+            actions: [UNNotificationAction(identifier: Self.steamNoticeOff, title: tr("Switch off")),
+                      UNNotificationAction(identifier: Self.steamNoticeKeep, title: tr("Not now"))],
+            intentIdentifiers: [])])
+        let content = UNMutableNotificationContent()
+        content.title = tr("Done steaming?")
+        content.body = steamQuestion
+        content.sound = .default
+        content.categoryIdentifier = Self.steamNotice
+        center.add(UNNotificationRequest(identifier: Self.steamNotice, content: content, trigger: nil))
+    }
+
+    /// Steam mode: stay awake to notice the end of steaming, and ask once for notifications.
+    private func followSteaming(mode: Int?, now: Date) {
+        if mode == MachineMode.standby.rawValue, askSwitchOff {
+            // It went off some other way: nothing left to ask.
+            askSwitchOff = false
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.steamNotice])
+        }
+        if mode == MachineMode.steam.rawValue {
+            if steamSince == nil {
+                steamSince = now
+                if AfterSteaming.current == .ask {
+                    UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+                }
+            }
+        } else if mode != nil || !isAvailable {
+            // A lost connection (nil) may come back while still steaming.
+            steamSince = nil
+        }
+        let awake = steamSince.map { now.timeIntervalSince($0) < Self.steamAwake } ?? false
+        SoundPlayer.shared.stayAwake(awake && AfterSteaming.current != .leaveOn)
+    }
+
+    /// Standby, repeated until the machine reports it (30 s at most).
+    private func switchOffWhenConnected() {
+        endPendingOff()
+        offUntil = Date().addingTimeInterval(30)
+        offTask = UIApplication.shared.beginBackgroundTask(withName: "Machine off") { [weak self] in self?.endPendingOff() }
+        sendPendingOff(now: Date())
+    }
+
+    private func sendPendingOff(now: Date) {
+        guard let until = offUntil else { return }
+        if now >= until || (machine.isConnected && machine.status.mode == MachineMode.standby.rawValue) {
+            endPendingOff()
+        } else if machineIsOn, offSent.map({ now.timeIntervalSince($0) >= 4 }) ?? true {
+            // First, because `switchOff` ends in `tick`.
+            offSent = now
+            switchOff()
+        }
+    }
+
+    private func endPendingOff() {
+        offUntil = nil
+        offSent = nil
+        guard offTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(offTask)
+        offTask = .invalid
     }
 
     private func announceReady() {

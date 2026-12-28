@@ -50,8 +50,6 @@ struct BrewDetailView: View {
         let analysis = brew.analyze(allBrews: allBrews)
         ScrollView {
             VStack(spacing: 18) {
-                // Right after a shot: rinse the screen while you rate it.
-                if isNew, brew.isEspresso { FlushButton() }
                 if let mistake { mistakeBanner(mistake) }
                 summaryCard
                 RatingCard(brew: brew)
@@ -80,6 +78,14 @@ struct BrewDetailView: View {
             .padding(.bottom, 30)
         }
         .scrollDismissesKeyboard(.interactively)
+        // Right after a shot: rinse the screen while you rate it. Within reach of the thumb, not above the keyboard.
+        .safeAreaInset(edge: .bottom) {
+            if isNew, brew.isEspresso, !focused {
+                FlushButton(size: .prominent)
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
+            }
+        }
         .background(Color(.systemGroupedBackground))
         .navigationTitle(isNew ? tr("How was it?") : brew.recipeName)
         .navigationBarTitleDisplayMode(isNew ? .large : .inline)
@@ -475,6 +481,7 @@ struct BrewDetailView: View {
                 let base = RecipeLibrary.preset(id: brew.recipeID) ?? recipe
                 setup.select(base)
                 setup.dose = brew.dose
+                setup.milk = recipe.milk ?? 0
                 setup.waterTemp = waterTemp ?? brew.waterTemp
             }
             setup.beanID = brew.bean?.id

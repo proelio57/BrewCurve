@@ -9,6 +9,7 @@ import com.brewlog.app.analysis.GrindRecommender
 import com.brewlog.app.domain.Brew
 import com.brewlog.app.domain.Equipment
 import com.brewlog.app.domain.EquipmentType
+import com.brewlog.app.domain.MilkStep
 import com.brewlog.app.domain.Recipe
 import com.brewlog.app.domain.RecipeLibrary
 
@@ -36,6 +37,33 @@ class BrewSetupState(
         private set
     var dose: Double by mutableDoubleStateOf(recipe.dose)
     var waterTemp: Double by mutableDoubleStateOf(recipe.temperature)
+
+    /** The milk when the app was last closed. */
+    private val savedMilk = saved("milk")
+    private val milkState = mutableDoubleStateOf(savedMilk ?: recipe.milk ?: 0.0)
+    /**
+     * Espresso: milk in grams for this drink (0 = espresso only). Starts at the recipe's amount, or without one at
+     * what was last set by hand.
+     */
+    var milk: Double
+        get() = milkState.doubleValue
+        set(value) { milkState.doubleValue = value; save("milk", value) }
+
+    /** "Milk drink" or its amount changed by hand: also counts for the next recipes without a milk amount. */
+    fun setMilkByHand(grams: Double) {
+        milk = grams
+        save("milkByHand", grams)
+        if (grams > 0) save("milkAmount", grams)
+    }
+
+    /** The "Milk drink" switch. On: the recipe's amount, else the last one set by hand. */
+    fun switchMilk(on: Boolean) =
+        setMilkByHand(if (on) recipe.milk ?: saved("milkAmount") ?: MilkStep.DEFAULT_MILK else 0.0)
+
+    private fun saved(name: String): Double? =
+        scope.key(name).let { if (prefs.contains(it)) prefs.getFloat(it, 0f).toDouble() else null }
+
+    private fun save(name: String, value: Double) = prefs.edit().putFloat(scope.key(name), value.toFloat()).apply()
 
     private val lastGrindByGrinder = mutableMapOf<String, Double>()
 
@@ -149,7 +177,11 @@ class BrewSetupState(
 
     val isGrindPinned: Boolean get() = pinnedGrindContext == grindContextKey
 
-    val scaledRecipe: Recipe get() = recipe.scaled(dose)
+    val scaledRecipe: Recipe
+        get() = recipe.scaled(dose).let {
+            val milk = milk.takeIf { grams -> it.isEspresso && grams > 0 }
+            if (it.milk == milk) it else it.copy(milk = milk)
+        }
 
     /** bean|grinder|recipe for which a history recommendation was last applied (emulates SwiftUI's onChange). */
     var lastRecommendationContext: String? = null
@@ -193,14 +225,18 @@ class BrewSetupState(
         this.recipe = recipe
         dose = recipe.dose
         waterTemp = recipe.temperature
+        milk = recipe.milk ?: saved("milkByHand") ?: 0.0
         prefs.edit().putString(scope.key("recipeID"), recipe.id).apply()
     }
 
-    /** Restores a custom recipe chosen last time (custom recipes live in the repository, not the presets). */
+    /** Restores a custom recipe chosen last time (custom recipes live in the repository, not the presets), with its milk. */
     fun restoreCustom(custom: List<Recipe>) {
         val id = prefs.getString(scope.key("recipeID"), null) ?: return
         if (recipe.id == id) return
-        custom.firstOrNull { it.id == id }?.let { select(it) }
+        custom.firstOrNull { it.id == id }?.let {
+            select(it)
+            if (savedMilk != null) milk = savedMilk
+        }
     }
 
     private fun save(key: String, value: String?) {
