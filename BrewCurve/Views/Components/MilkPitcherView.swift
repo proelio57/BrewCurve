@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A steel milk pitcher, cut open: it fills with the milk on the scale and is full at the target. The weight stands
+/// A copper milk pitcher, cut open: it fills with the milk on the scale and is full at the target. The weight stands
 /// inside. The outline turns green at the target.
 struct MilkPitcherView: View {
     /// 0 = empty, 1 = at the target.
@@ -11,17 +11,20 @@ struct MilkPitcherView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private static let copper = Color(red: 0.57, green: 0.33, blue: 0.25)
+    private static let copperShade = Color(red: 0.40, green: 0.22, blue: 0.16)
+    private static let copperEdge = Color(red: 0.76, green: 0.49, blue: 0.38)
     private static let milkColor = Color(red: 0.98, green: 0.96, blue: 0.92)
 
     var body: some View {
         GeometryReader { geometry in
             let scale = geometry.size.width / PitcherShape.size.width
-            let outline = reached ? Color.green : Color(.systemGray)
+            let outline = reached ? Color.green : Self.copperEdge
             ZStack {
-                PitcherHandle().stroke(outline, style: StrokeStyle(lineWidth: 11 * scale, lineCap: .round))
-                PitcherShape().fill(LinearGradient(colors: [Color(.systemGray3), Color(.systemGray4), Color(.systemGray3)],
+                PitcherHandle().stroke(outline, style: StrokeStyle(lineWidth: 9 * scale, lineCap: .round, lineJoin: .round))
+                PitcherShape().fill(LinearGradient(colors: [Self.copperShade, Self.copper, Self.copperShade],
                                                    startPoint: .leading, endPoint: .trailing))
-                number(.primary, scale)
+                number(.white, scale)
                 // The milk covers the lower part of the number, the same number in black stands on top of it.
                 milk.foregroundStyle(Self.milkColor).clipShape(PitcherShape())
                 number(.black, scale).mask { milk }
@@ -41,36 +44,34 @@ struct MilkPitcherView: View {
 
     private func number(_ color: Color, _ scale: Double) -> some View {
         Text(weight)
-            .font(.system(size: 46 * scale, weight: .bold, design: .rounded))
+            .font(.system(size: 42 * scale, weight: .bold, design: .rounded))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .foregroundStyle(color)
-            .frame(width: 144 * scale)
+            .frame(width: 122 * scale)
             // The middle of the body, without spout and handle.
-            .position(x: 110 * scale, y: 114 * scale)
+            .position(x: 131 * scale, y: 114 * scale)
     }
 }
 
-/// The body with the spout on the left.
+/// The body with the spout on the right. The rim rises towards the spout.
 private struct PitcherShape: Shape {
     static let size = CGSize(width: 230, height: 200)
 
     func path(in rect: CGRect) -> Path {
         func p(_ x: Double, _ y: Double) -> CGPoint { pitcherPoint(x, y, in: rect) }
         var path = Path()
-        path.move(to: p(36, 21))
-        path.addCurve(to: p(64, 28), control1: p(44, 26), control2: p(53, 28))
-        path.addLine(to: p(172, 28))
-        path.addCurve(to: p(182, 88), control1: p(170, 52), control2: p(174, 66))
-        path.addCurve(to: p(194, 164), control1: p(190, 110), control2: p(194, 134))
-        path.addCurve(to: p(170, 190), control1: p(194, 182), control2: p(186, 190))
-        path.addLine(to: p(50, 190))
-        path.addCurve(to: p(26, 164), control1: p(34, 190), control2: p(26, 182))
-        path.addCurve(to: p(38, 92), control1: p(26, 134), control2: p(32, 112))
-        path.addCurve(to: p(28, 33), control1: p(43, 72), control2: p(39, 50))
+        path.move(to: p(73, 22))
+        path.addLine(to: p(188, 11))
         // The rounded lip of the spout.
-        path.addCurve(to: p(36, 21), control1: p(20, 25), control2: p(26, 14))
+        path.addCurve(to: p(202, 7), control1: p(193, 10.5), control2: p(198, 9))
+        path.addCurve(to: p(207, 14), control1: p(207, 5), control2: p(209, 9))
+        path.addCurve(to: p(195, 68), control1: p(202, 28), control2: p(196, 46))
+        path.addLine(to: p(198, 176))
+        path.addCurve(to: p(184, 190), control1: p(198, 185), control2: p(193, 190))
+        path.addLine(to: p(78, 190))
+        path.addCurve(to: p(65, 176), control1: p(69, 190), control2: p(64, 185))
         path.closeSubpath()
         return path
     }
@@ -80,9 +81,12 @@ private struct PitcherHandle: Shape {
     func path(in rect: CGRect) -> Path {
         func p(_ x: Double, _ y: Double) -> CGPoint { pitcherPoint(x, y, in: rect) }
         var path = Path()
-        path.move(to: p(174, 50))
-        path.addCurve(to: p(222, 82), control1: p(206, 40), control2: p(226, 52))
-        path.addCurve(to: p(190, 142), control1: p(219, 110), control2: p(208, 132))
+        path.move(to: p(71, 32))
+        path.addLine(to: p(30, 32))
+        path.addCurve(to: p(15, 48), control1: p(20, 32), control2: p(14, 38))
+        path.addLine(to: p(20, 108))
+        path.addCurve(to: p(30, 126), control1: p(21, 116), control2: p(24, 121))
+        path.addLine(to: p(65, 160))
         return path
     }
 }
@@ -98,7 +102,7 @@ private struct MilkShape: Shape {
 
     func path(in rect: CGRect) -> Path {
         guard level > 0.005 else { return Path() }
-        let surface = 190 - 152 * min(level, 1)
+        let surface = 190 - 158 * min(level, 1)
         var path = Path()
         path.move(to: pitcherPoint(0, 200, in: rect))
         for x in stride(from: 0.0, through: 232, by: 4) {
