@@ -180,6 +180,10 @@ class BrewSession(
     private var flashUntil = 0L
     private var weighedDose: Double? = null
     private var dosePinged = false
+    /** The scale isn't connected while the beans can be weighed, see [followScale]. */
+    private var scaleGone = false
+    /** The scale came back: what stands on it, zeroed before, counts again until the next tare. */
+    private var zeroLost = false
     private var prepared = false
     private val previewed = HashSet<Int>()
     private val pourIndices: List<Int> =
@@ -249,11 +253,48 @@ class BrewSession(
         }
     }
 
+    /**
+     * A scale that dropped out and came back starts over: it forgot its zero, and neither its last reading nor the
+     * dose weighed before says what is on it now.
+     */
+    private fun followScale() {
+        if (phase != BrewPhase.RINSING && phase != BrewPhase.DOSING) {
+            scaleGone = false
+            zeroLost = false
+            return
+        }
+        if (!scale.isReady) {
+            scaleGone = true
+            return
+        }
+        if (!scaleGone) return
+        scaleGone = false
+        zeroLost = true
+        weight = 0.0
+        settledDose = null
+        dosePinged = false
+        recent.clear()
+    }
+
+    /**
+     * The first thing that settles on a scale that came back: too heavy for the beans, it is the cup (or the brewer)
+     * that was zeroed before, so zero it again.
+     */
+    private fun zeroedAgain(settled: Double): Boolean {
+        if (!zeroLost) return false
+        zeroLost = false
+        if (BeanDosing.couldBeBeans(settled, plannedDose)) return false
+        recent.clear()
+        scale.tare()
+        return true
+    }
+
     /** Tare the scale and weigh the beans against the planned dose. */
     fun weighBeans() {
         if (!scale.isReady || phase != BrewPhase.PREPARING) return
         phase = BrewPhase.DOSING
         dosePinged = false
+        zeroLost = false
         settledDose = null
         scale.prepareForDosing(plannedDose)
         publish()
@@ -283,6 +324,7 @@ class BrewSession(
                     settledDose = null
                     dosePinged = false
                 }
+                zeroLost = false
                 recent.clear()
                 scale.tare()
                 publish()
@@ -298,6 +340,7 @@ class BrewSession(
         scale.tare()
         settledDose = null
         dosePinged = false
+        zeroLost = false
         recent.clear()
         publish()
     }
@@ -623,6 +666,7 @@ class BrewSession(
 
     fun ingest(grams: Double, atMs: Long) {
         if (!grams.isFinite()) return
+        followScale()
         weight = grams
         recent.addLast(atMs to grams)
         while (recent.isNotEmpty() && atMs - recent.first().first > 3_000) recent.removeFirst()
@@ -632,6 +676,7 @@ class BrewSession(
         when (phase) {
             BrewPhase.RINSING -> if (scale.isReady) {
                 BeanDosing.stableWeight(recent, atMs)?.let { settled ->
+                    if (zeroedAgain(settled)) return
                     settledDose = BeanDosing.doseWhileRinsing(settled, plannedDose, settledDose)
                     // Only once it has settled: rinse water runs past the dose without a ping.
                     if (!dosePinged && BeanDosing.status(settled, plannedDose) == BeanDosing.Status.ON_TARGET) {
@@ -641,7 +686,10 @@ class BrewSession(
                 }
             }
             BrewPhase.DOSING -> {
-                BeanDosing.stableWeight(recent, atMs)?.let { settledDose = it }
+                BeanDosing.stableWeight(recent, atMs)?.let {
+                    if (zeroedAgain(it)) return
+                    settledDose = it
+                }
                 // One ping when the dose is reached, so you can stop adding beans without staring at the number.
                 if (!dosePinged && BeanDosing.status(grams, plannedDose) == BeanDosing.Status.ON_TARGET) {
                     dosePinged = true
@@ -729,6 +777,7 @@ class BrewSession(
     }
 
     fun tick() {
+        followScale()
         val now = clock()
         if (flash != null && now >= flashUntil) flash = null
         if (phase == BrewPhase.BREWING) {

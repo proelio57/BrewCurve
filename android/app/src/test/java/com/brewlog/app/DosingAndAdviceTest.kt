@@ -189,6 +189,13 @@ class DosingAndAdviceTest {
             repeat(12) { now += 100; session.ingest(grams, now) }
             session.tick()
         }
+        /** Switched off and on again. */
+        fun reconnect() {
+            scale.isReady = false
+            session.tick()
+            scale.isReady = true
+            session.tick()
+        }
     }
 
     @Test fun beansWeighedWhileRinsingAreTheDose() {
@@ -232,6 +239,34 @@ class DosingAndAdviceTest {
         assertTrue(rinse.cues.isEmpty())
         rinse.session.rinseDone()
         assertEquals(BrewPhase.DOSING, rinse.session.phase)
+    }
+
+    @Test fun aScaleThatComesBackWeighsFromZeroAgain() {
+        // Weighed and taken off, then the scale goes: the dose stays until it is back.
+        val rinse = Rinse().apply { hold(15.1); hold(0.0); scale.isReady = false; session.tick() }
+        assertNull(rinse.shown)
+        rinse.reconnect()
+        assertEquals(0.0, rinse.shown!!, 0.0)
+        rinse.hold(9.0)
+        assertEquals(9.0, rinse.shown!!, 0.0)
+        assertEquals(emptyList<String>(), rinse.scale.commands)
+        val gone = Rinse().apply { hold(15.1); scale.isReady = false; session.tick(); session.rinseDone() }
+        assertEquals(15.1, gone.session.dose, 0.0)
+    }
+
+    @Test fun theCupIsZeroedAgainWhenTheScaleComesBack() {
+        val rinse = Rinse().apply { hold(0.0); reconnect(); hold(120.0) }
+        assertEquals(listOf("tare"), rinse.scale.commands)
+        rinse.hold(0.0)
+        assertEquals(0.0, rinse.shown!!, 0.0)
+        // Only once: the brewer put on later is the user's to zero.
+        rinse.hold(400.0)
+        assertEquals(listOf("tare"), rinse.scale.commands)
+        // The same on the screen that only weighs.
+        val dosing = Rinse(settings = AppSettings(rinsePaper = false)).apply { reconnect(); hold(120.0); hold(15.1) }
+        assertEquals(listOf("dose", "tare"), dosing.scale.commands)
+        dosing.session.ready()
+        assertEquals(15.1, dosing.session.dose, 0.0)
     }
 
     @Test fun rinsingWithoutAScaleShowsNoWeight() = assertNull(Rinse(ready = false).shown)

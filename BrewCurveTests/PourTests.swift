@@ -181,6 +181,36 @@ final class RinsingDoseTests: XCTestCase {
         XCTAssertEqual(session.phase, .brewing)
     }
 
+    /// Switched off and on again.
+    private func reconnect(_ scale: ScaleManager, _ session: BrewSession) {
+        scale.isDemo = false
+        XCTAssertFalse(scale.isReady)
+        session.tick()
+        XCTAssertNil(session.rinsingDose)
+        scale.isDemo = true
+        session.tick()
+    }
+
+    func testAScaleThatComesBackWeighsFromZeroAgain() {
+        let (session, scale) = rinsing([15.1, 0])
+        defer { session.deactivate() }
+        reconnect(scale, session)
+        XCTAssertEqual(session.rinsingDose, 0)
+        // The cup, no longer zeroed: it is zeroed again and never counts as beans.
+        hold(120, on: scale)
+        hold(0, on: scale)
+        XCTAssertEqual(session.rinsingDose, 0)
+        hold(9, on: scale)
+        XCTAssertEqual(session.rinsingDose, 9)
+        session.rinseDone()
+        XCTAssertEqual(session.phase, .dosing)
+        reconnect(scale, session)
+        hold(120, on: scale)
+        hold(15.1, on: scale)
+        session.ready()
+        XCTAssertEqual(session.dose, 15.1, accuracy: 0.001)
+    }
+
     func testZeroingTheCupDropsTheDose() {
         let (session, scale) = rinsing([15])
         defer { session.deactivate() }
