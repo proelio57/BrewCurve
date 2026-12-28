@@ -59,8 +59,8 @@ private struct PitcherShape: Shape {
     func path(in rect: CGRect) -> Path {
         func p(_ x: Double, _ y: Double) -> CGPoint { pitcherPoint(x, y, in: rect) }
         var path = Path()
-        path.move(to: p(27, 19))
-        path.addCurve(to: p(60, 28), control1: p(36, 25), control2: p(47, 28))
+        path.move(to: p(36, 21))
+        path.addCurve(to: p(64, 28), control1: p(44, 26), control2: p(53, 28))
         path.addLine(to: p(172, 28))
         path.addCurve(to: p(182, 88), control1: p(170, 52), control2: p(174, 66))
         path.addCurve(to: p(194, 164), control1: p(190, 110), control2: p(194, 134))
@@ -68,9 +68,9 @@ private struct PitcherShape: Shape {
         path.addLine(to: p(50, 190))
         path.addCurve(to: p(26, 164), control1: p(34, 190), control2: p(26, 182))
         path.addCurve(to: p(38, 92), control1: p(26, 134), control2: p(32, 112))
-        path.addCurve(to: p(19, 31), control1: p(44, 70), control2: p(36, 48))
+        path.addCurve(to: p(28, 33), control1: p(43, 72), control2: p(39, 50))
         // The rounded lip of the spout.
-        path.addCurve(to: p(27, 19), control1: p(11, 23), control2: p(17, 12))
+        path.addCurve(to: p(36, 21), control1: p(20, 25), control2: p(26, 14))
         path.closeSubpath()
         return path
     }
