@@ -104,7 +104,7 @@ struct MachineCard: View {
         let nudges = machine.kind.capabilities.contains(.temperatureNudge)
         if machine.canFlush || nudges {
             HStack(spacing: 10) {
-                if machine.kind.capabilities.contains(.startStop) { FlushButton() }
+                if machine.kind.capabilities.contains(.startStop) { FlushButton(size: .compact) }
                 if nudges { temperatureNudge }
             }
         }
