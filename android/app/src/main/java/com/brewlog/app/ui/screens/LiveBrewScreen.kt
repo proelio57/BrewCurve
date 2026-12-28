@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material.icons.filled.SkipNext
@@ -126,16 +128,25 @@ fun LiveBrewScreen(nav: NavHostController) {
     val container = LocalContainer.current
     // Kept while the screen closes, when the brew is already over.
     val brew = remember { container.activeBrew }
-    LaunchedEffect(container.activeBrew) {
+    val milk = container.milkWeighing
+    var milkShown by remember { mutableStateOf(false) }
+    LaunchedEffect(container.activeBrew, milk) {
+        if (milk != null) milkShown = true
         // Only from here: after a discard this screen may already be closing, and going back again would leave none.
-        if (container.activeBrew != null || nav.currentDestination?.route != Routes.LIVE) return@LaunchedEffect
+        if (container.activeBrew != null || milk != null || nav.currentDestination?.route != Routes.LIVE) return@LaunchedEffect
         val saved = container.finishedBrew
         container.finishedBrew = null
         if (saved == null) nav.popBackStack()
         else nav.navigate(Routes.brewDetail(saved, isNew = true)) { popUpTo(Routes.LIVE) { inclusive = true } }
     }
-    if (brew == null) return
+    if (milk != null) return MilkStepScreen(milk.target, milk.steaming, onCancel = { container.milkWeighed(null) }, onDone = container::milkWeighed)
+    // Without the live screen in between when the milk is weighed and the rating opens.
+    if (brew == null || milkShown) return
     val session = brew.session
+    val milkTarget = session.recipe.milk
+    if (brew.weighingMilk && milkTarget != null) {
+        return MilkStepScreen(milkTarget, steaming = false, onCancel = brew::discard, onDone = brew::milkWeighed)
+    }
     val config = brew.config
     val snapshot by session.state.collectAsStateWithLifecycle()
     val settings by container.settings.settings.collectAsStateWithLifecycle()
@@ -231,9 +242,29 @@ fun LiveBrewScreen(nav: NavHostController) {
             Readouts(snapshot, config, session.recipe, pressureReady = pressureReady, pressureBar = currentPressure, large = large)
         }
     }
+    // "Milk drink" forgotten on the Brew tab: it can still be switched until the shot is done. Stays there for the next one.
+    val milkToggle: @Composable () -> Unit = {
+        MilkToggle(snapshot.milk != null, onChange = { on ->
+            container.espressoSetup.switchMilk(on)
+            session.setMilk(if (on) container.espressoSetup.milk else null)
+        }) {
+            Icon(Icons.Filled.Opacity, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(10.dp))
+            Text(tr("Milk drink"), style = MaterialTheme.typography.bodyMedium)
+            snapshot.milk?.let {
+                Spacer(Modifier.width(8.dp))
+                Text(it.grams(), style = MaterialTheme.typography.bodyMedium.merge(tabular), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    val brewingMilkToggle: @Composable () -> Unit = {
+        if (session.isEspresso && brewingOrDone) {
+            Box(Modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp)) { milkToggle() }
+        }
+    }
     val step: @Composable () -> Unit = {
         when (snapshot.phase) {
-            BrewPhase.RINSING, BrewPhase.DOSING, BrewPhase.PREPARING -> if (session.isEspresso) ShotPreparation()
+            BrewPhase.RINSING, BrewPhase.DOSING, BrewPhase.PREPARING -> if (session.isEspresso) ShotPreparation { milkToggle() }
             BrewPhase.ARMED -> ArmedCard(snapshot, session.recipe.steps.firstOrNull(), session, container.machine)
             else -> ActiveStepCard(snapshot, session, config.recipeDose)
         }
@@ -277,21 +308,29 @@ fun LiveBrewScreen(nav: NavHostController) {
     when (shape) {
         WindowShape.PHONE -> Column(screen.systemBarsPadding().padding(horizontal = 16.dp), verticalArrangement = gap) {
             header()
-            readouts(false)
-            step()
-            if (brewingOrDone) {
-                // The charts take the room that is left, so the screen never runs past its edges.
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                    LiveCharts(snapshot, session, height = maxHeight, bestCup = bestCurve)
-                    if (landscapeChart) {
-                        IconButton(onClick = { showLandscape = true }, modifier = Modifier.align(Alignment.TopEnd).size(32.dp)) {
-                            Icon(Icons.Filled.Fullscreen, contentDescription = tr("Chart full screen"))
+            // On a small phone this part scrolls, so the buttons below never leave the screen.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight), verticalArrangement = gap) {
+                    readouts(false)
+                    step()
+                    if (brewingOrDone) {
+                        // The charts take the room that is left. Too little of it shows nothing but overlapping labels.
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                            if (maxHeight >= 64.dp) {
+                                LiveCharts(snapshot, session, height = maxHeight, bestCup = bestCurve)
+                                if (landscapeChart) {
+                                    IconButton(onClick = { showLandscape = true }, modifier = Modifier.align(Alignment.TopEnd).size(32.dp)) {
+                                        Icon(Icons.Filled.Fullscreen, contentDescription = tr("Chart full screen"))
+                                    }
+                                }
+                            }
                         }
+                        StepsStrip(config, session.recipe, snapshot)
+                        brewingMilkToggle()
+                    } else {
+                        plan(Modifier.weight(1f))
                     }
                 }
-                StepsStrip(config, session.recipe, snapshot)
-            } else {
-                plan(Modifier.weight(1f))
             }
             controls()
             Spacer(Modifier.height(4.dp))
@@ -306,6 +345,7 @@ fun LiveBrewScreen(nav: NavHostController) {
                         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = gap) {
                             readouts(large)
                             step()
+                            brewingMilkToggle()
                         }
                     }
                     controls()
@@ -334,6 +374,7 @@ fun LiveBrewScreen(nav: NavHostController) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = gap) {
                         if (snapshot.stopRequested) StopNowBanner()
                         step()
+                        brewingMilkToggle()
                     }
                     controls()
                 }
@@ -962,7 +1003,7 @@ private fun carafeLevel(snapshot: BrewSnapshot, recipe: com.brewlog.app.domain.R
 
 /** What an espresso needs besides the numbers on the card above. */
 @Composable
-private fun ShotPreparation() {
+private fun ShotPreparation(milkToggle: @Composable () -> Unit) {
     BrewCard {
         listOf(tr("Distribute (WDT) and tamp level"), tr("Flush the group head, lock in the portafilter")).forEachIndexed { index, text ->
             Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -973,6 +1014,8 @@ private fun ShotPreparation() {
                 Text(text, style = MaterialTheme.typography.bodyMedium)
             }
         }
+        FlushButton(FlushSize.LARGE, Modifier.padding(top = 6.dp))
+        milkToggle()
     }
 }
 

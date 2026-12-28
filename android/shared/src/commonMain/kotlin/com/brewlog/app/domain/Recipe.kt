@@ -128,7 +128,7 @@ data class Recipe(
     /** Espresso: an exact pressure curve for machines with pressure control (GaggiMate). Null = built from
      *  [pressure] and the pre-infusion step. */
     val pressureProfile: List<PressurePhase>? = null,
-    /** Milk drinks: milk in grams. Set on iPhone and kept here, so a sync doesn't lose it. */
+    /** Milk drinks: milk in grams. */
     val milk: Double? = null,
 ) {
     val isEspresso: Boolean get() = method == BrewMethod.ESPRESSO
@@ -142,6 +142,8 @@ data class Recipe(
     val ratio: Double get() = if (dose > 0) water / dose else 0.0
 
     val ratioText: String get() = "1:" + num1(ratio)
+
+    val isMilkDrink: Boolean get() = (milk ?: 0.0) > 0
 
     val pourSteps: List<RecipeStep> get() = steps.filter { it.kind.isPour && it.target != null }
 

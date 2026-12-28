@@ -7,10 +7,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.brewlog.app.AppContainer
 import com.brewlog.app.BrewConfig
+import com.brewlog.app.MilkWeighing
+import com.brewlog.app.domain.AfterShot
 import com.brewlog.app.domain.Brew
 import com.brewlog.app.domain.InputLimits
-import com.brewlog.app.domain.SteamAfterShot
-import com.brewlog.app.machine.MachineMode
+import com.brewlog.app.domain.MilkTiming
+import com.brewlog.app.domain.grams
+import com.brewlog.app.domain.tr
 import com.brewlog.app.scale.monotonicMillis
 import com.brewlog.app.ui.screens.brewerLabel
 import kotlinx.coroutines.CoroutineScope
@@ -38,27 +41,47 @@ class LiveBrew(config: BrewConfig, val session: BrewSession, private val contain
 
     private val forgotten = ForgottenStart()
 
+    /** Milk drink with "Weigh the milk: Before the shot". Not for one switched on later, whose milk is weighed after it. */
+    private val milkFirst = session.isEspresso && session.recipe.isMilkDrink && container.settings.current.milkTiming == MilkTiming.BEFORE
+    /** The milk step comes first; the session starts when it is done, because both use the scale. */
+    var weighingMilk by mutableStateOf(milkFirst)
+        private set
+    private var milkBefore: Double? = null
+
+    /** The milk step before the shot is done, or skipped with null. */
+    fun milkWeighed(grams: Double?) {
+        if (!weighingMilk) return
+        milkBefore = grams
+        weighingMilk = false
+        startSession()
+    }
+
+    private fun startSession() {
+        detach = session.attach()
+        session.prepare()
+    }
+
     /** Discards a brew nobody came back to start. Also asked before each reading: a cup put on much later must not start it. */
     private fun endIfForgotten(): Boolean {
-        val over = forgotten.isOver(monotonicMillis(), container.inFront, session.phase, session.state.value.weight)
+        val weight = if (weighingMilk) container.scale.weight.value else session.state.value.weight
+        val over = forgotten.isOver(monotonicMillis(), container.inFront, session.phase, weight)
         if (over) discard()
         return over
     }
 
     fun start() {
         session.onAutoFinish = { finish() }
-        detach = session.attach()
-        scope.launch { container.scale.readings.collect { if (!endIfForgotten()) session.ingest(it.grams, it.timeMillis) } }
+        scope.launch { container.scale.readings.collect { if (!endIfForgotten() && !weighingMilk) session.ingest(it.grams, it.timeMillis) } }
         // BOOKOO Espresso Monitor: rising pressure starts the shot timer, the readings make the pressure curve.
         scope.launch {
             container.pressure.ready.collectLatest { ready ->
-                if (ready) container.pressure.readings.collect { session.monitorReading(it.bar, it.timeMillis) }
+                if (ready) container.pressure.readings.collect { if (!weighingMilk) session.monitorReading(it.bar, it.timeMillis) }
             }
         }
-        session.prepare()
+        if (!weighingMilk) startSession()
         scope.launch {
             while (isActive && !endIfForgotten()) {
-                session.tick()
+                if (!weighingMilk) session.tick()
                 keepAwake(session.phase == BrewPhase.BREWING)
                 delay(50)
             }
@@ -79,6 +102,8 @@ class LiveBrew(config: BrewConfig, val session: BrewSession, private val contain
     val brewingFor: Double? get() = session.elapsed.takeIf { session.phase == BrewPhase.BREWING }
 
     fun notificationContent(): NotificationContent {
+        val milk = session.recipe.milk
+        if (weighingMilk && milk != null) return NotificationContent(session.recipe.name, "${tr("Weigh the milk")} · ${milk.grams()}", timer = false)
         val snapshot = session.state.value
         val scaleReady = if (snapshot.phase.isPreparing) container.scale.isReady else snapshot.usesScale
         val title = prepareTitle(snapshot.phase, session.isEspresso, session.followsMachine, scaleReady)
@@ -129,27 +154,41 @@ class LiveBrew(config: BrewConfig, val session: BrewSession, private val contain
             usedScale = session.usesScale,
             waterId = config.water?.id,
             waterName = config.water?.name ?: "",
+            milkWeight = milkBefore.takeIf { session.recipe.isMilkDrink },
         )
         container.repository.saveNewBrew(brew, if (session.usesScale) session.recordedSamples() else emptyList(), session.recordedMachineSamples())
         container.syncAfterBrew()
         ReviewReminder.schedule(context, brew.id, brew.recipeName, container.settings.current.reviewReminderMinutes)
-        // After a shot: switch the machine to steam for the milk, or ask (Settings → After the shot).
-        if (session.isEspresso && container.machine.canSwitchToSteam) {
-            when (container.settings.current.steamAfterShot) {
-                SteamAfterShot.STEAM -> container.machine.setMode(MachineMode.STEAM)
-                SteamAfterShot.ASK -> container.steamPrompt.value = true
-                SteamAfterShot.OFF -> Unit
-            }
-        }
+        if (session.isEspresso) afterShot(brew.id)
         end(savedAs = brew.id)
+    }
+
+    /**
+     * A milk drink switches to steam and weighs the milk; an espresso asks about switching off, or switches off
+     * (Settings → After an espresso).
+     */
+    private fun afterShot(brewId: String) {
+        val power = container.power
+        val action = AfterShot.action(session.recipe.isMilkDrink, container.machine.canSwitchToSteam, container.machine.canSwitchOff,
+            container.settings.current.steamAfterShot, if (milkFirst) MilkTiming.BEFORE else MilkTiming.AFTER)
+        when (action) {
+            AfterShot.STEAM, AfterShot.STEAM_AND_MILK -> power.steamForMilk()
+            AfterShot.ASK_SWITCH_OFF -> power.askAfterShot = true
+            AfterShot.SWITCH_OFF -> power.switchOff()
+            AfterShot.MILK, AfterShot.NOTHING -> Unit
+        }
+        val milk = session.recipe.milk
+        if (milk != null && (action == AfterShot.STEAM_AND_MILK || action == AfterShot.MILK)) {
+            container.milkWeighing = MilkWeighing(brewId, milk, steaming = action == AfterShot.STEAM_AND_MILK)
+        }
     }
 
     private fun end(savedAs: String?) {
         scope.cancel()
         detach()
         keepAwake(false)
-        BrewService.stop(context)
         container.brewEnded(savedAs)
+        BrewService.refresh(context, container)
     }
 
     private fun keepAwake(on: Boolean) {

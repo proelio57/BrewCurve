@@ -1,6 +1,5 @@
 package com.brewlog.app
 
-import android.content.SharedPreferences
 import com.brewlog.app.data.BrewSetupState
 import com.brewlog.app.data.SetupScope
 import com.brewlog.app.domain.Brew
@@ -19,40 +18,6 @@ import org.junit.Test
 class GrinderSwitchingTest {
 
     /** Like the real one, an edit only counts once it is applied. */
-    private class FakeSharedPreferences : SharedPreferences {
-        private val data = mutableMapOf<String, Any?>()
-
-        @Suppress("UNCHECKED_CAST")
-        private fun <T> value(key: String, default: T): T = data[key] as T? ?: default
-
-        override fun getAll(): MutableMap<String, *> = data
-        override fun getString(key: String, defValue: String?) = value(key, defValue)
-        override fun getStringSet(key: String, defValues: Set<String>?) = value(key, defValues)
-        override fun getInt(key: String, defValue: Int) = value(key, defValue)
-        override fun getLong(key: String, defValue: Long) = value(key, defValue)
-        override fun getFloat(key: String, defValue: Float) = value(key, defValue)
-        override fun getBoolean(key: String, defValue: Boolean) = value(key, defValue)
-        override fun contains(key: String) = key in data
-        override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
-        override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
-
-        override fun edit() = object : SharedPreferences.Editor {
-            private val pending = mutableListOf<() -> Unit>()
-            private fun later(change: () -> Unit): SharedPreferences.Editor { pending += change; return this }
-
-            override fun putString(key: String, value: String?) = later { data[key] = value }
-            override fun putStringSet(key: String, values: Set<String>?) = later { data[key] = values }
-            override fun putInt(key: String, value: Int) = later { data[key] = value }
-            override fun putLong(key: String, value: Long) = later { data[key] = value }
-            override fun putFloat(key: String, value: Float) = later { data[key] = value }
-            override fun putBoolean(key: String, value: Boolean) = later { data[key] = value }
-            override fun remove(key: String) = later { data.remove(key) }
-            override fun clear() = later { data.clear() }
-            override fun apply() { pending.forEach { it() }; pending.clear() }
-            override fun commit(): Boolean { apply(); return true }
-        }
-    }
-
     private fun grinder(id: String, name: String) = Equipment(id = id, name = name, type = EquipmentType.GRINDER,
         grinder = EquipmentPreset.grinders.first { it.name == name }.grinder!!)
 

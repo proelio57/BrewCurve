@@ -2,6 +2,10 @@
 
 package com.brewlog.app.ui.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.filled.Star
 import com.brewlog.app.ui.components.tint
 import androidx.compose.foundation.layout.Arrangement
@@ -100,6 +104,7 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /** Post-brew review (rating, taste, analysis, suggestions). Also the journal detail screen. [inPane]: next to the journal, nothing to go back to. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BrewDetailScreen(nav: NavHostController, brewId: String, isNew: Boolean, inPane: Boolean = false) {
     val container = LocalContainer.current
@@ -176,6 +181,12 @@ fun BrewDetailScreen(nav: NavHostController, brewId: String, isNew: Boolean, inP
                 TextButton(onClick = { nav.navigate(Routes.brewEditor(brew.id)) }) {
                     Text(tr("Edit"), fontWeight = FontWeight.SemiBold)
                 }
+            }
+        },
+        // Right after a shot: rinse the screen while you rate it. Within reach of the thumb, not above the keyboard.
+        bottomBar = {
+            if (isNew && brew.isEspresso && !WindowInsets.isImeVisible) {
+                Box(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) { FlushButton(FlushSize.PROMINENT) }
             }
         },
     ) { padding ->
@@ -283,6 +294,7 @@ private fun brewAgain(container: com.brewlog.app.AppContainer, brew: Brew, water
     if (recipe != null) {
         setup.select(container.allRecipes().firstOrNull { it.id == brew.recipeId } ?: recipe)
         setup.dose = brew.dose
+        setup.milk = recipe.milk ?: 0.0
         setup.waterTemp = waterTemp ?: brew.waterTemp
     }
     setup.beanId = brew.beanId
@@ -308,6 +320,7 @@ private fun SummaryCard(brew: Brew) {
             StatView(brew.totalTime.mmss(), tr("Time"), Icons.Filled.Timer)
             StatView(brew.finalWeight.grams(), tr("Water"), Icons.Filled.WaterDrop)
             StatView("1:${num1(brew.ratio)}", tr("Ratio"))
+            (brew.milkWeight ?: brew.recipe?.milk)?.let { StatView(it.grams(), tr("Milk"), Icons.Filled.Opacity) }
             StatView(brew.grindDisplay.ifEmpty { "–" }, tr("Grind"), Icons.Filled.Tune)
         }
     }

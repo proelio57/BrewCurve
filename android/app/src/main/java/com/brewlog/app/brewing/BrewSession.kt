@@ -79,6 +79,8 @@ data class BrewSnapshot(
     val currentPressure: Double? = null,
     val currentTemperature: Double? = null,
     val stopRequested: Boolean = false,
+    /** Milk drink: grams of milk in the recipe, see [BrewSession.setMilk]. */
+    val milk: Double? = null,
 )
 
 /**
@@ -86,8 +88,7 @@ data class BrewSnapshot(
  * 1:1 port of BrewSession.swift. Feed it [ingest] (scale readings) and [tick] (every 50 ms).
  */
 class BrewSession(
-    /** The recipe as planned (scaled to the dose chosen on the Brew tab). */
-    val plannedRecipe: Recipe,
+    plannedRecipe: Recipe,
     private val scale: ScaleCommands,
     private val settings: () -> AppSettings,
     private val onCue: (BrewCue) -> Unit,
@@ -101,6 +102,9 @@ class BrewSession(
     /** Learned stop leads per machine and scale (null: always the setting). */
     private val stopLags: StopLagStore? = null,
 ) {
+    /** The recipe as planned (scaled to the dose chosen on the Brew tab). */
+    var plannedRecipe: Recipe = plannedRecipe
+        private set
     /** The recipe brewed: the planned one, or scaled to the weighed dose when that is at least 0.5 g off. */
     var recipe: Recipe = plannedRecipe
         private set
@@ -421,6 +425,13 @@ class BrewSession(
         if (phase != BrewPhase.DOSING) return
         scale.dosingFinished()
         phase = BrewPhase.PREPARING
+        publish()
+    }
+
+    /** "Milk drink" switched on or off on the live screen, before or during the shot. Null: espresso only. */
+    fun setMilk(grams: Double?) {
+        plannedRecipe = plannedRecipe.copy(milk = grams)
+        recipe = recipe.copy(milk = grams)
         publish()
     }
 
@@ -1017,6 +1028,7 @@ class BrewSession(
             currentPressure = currentPressure,
             currentTemperature = currentTemperature,
             stopRequested = stopRequested,
+            milk = recipe.milk,
         )
     }
 

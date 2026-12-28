@@ -69,6 +69,9 @@ class SettingsRepository(private val prefs: SharedPreferences) {
             .putString("darkMode", next.darkMode.raw)
             .putString("accent", next.accent.raw)
             .putString("steamAfterShot", next.steamAfterShot.raw)
+            .putString("milkTiming", next.milkTiming.raw)
+            .putString("afterSteaming", next.afterSteaming.raw)
+            .putInt("steamAnswers", next.steamAnswers)
             .putString("pressureFocus", next.pressureFocus.raw)
             .putBoolean("landscapeChart", next.landscapeChart)
             .putBoolean("seasonal", next.seasonal)
@@ -115,8 +118,10 @@ class SettingsRepository(private val prefs: SharedPreferences) {
             rinsePaper = prefs.getBoolean("rinsePaper", d.rinsePaper),
             darkMode = com.brewlog.app.domain.DarkMode.entries.firstOrNull { it.raw == prefs.getString("darkMode", null) } ?: d.darkMode,
             accent = com.brewlog.app.domain.AccentChoice.fromRaw(prefs.getString("accent", null)),
-            steamAfterShot = com.brewlog.app.domain.SteamAfterShot.entries.firstOrNull { it.raw == prefs.getString("steamAfterShot", null) }
-                ?: d.steamAfterShot,
+            steamAfterShot = com.brewlog.app.domain.SteamAfterShot.from(prefs.getString("steamAfterShot", null)),
+            milkTiming = com.brewlog.app.domain.MilkTiming.entries.firstOrNull { it.raw == prefs.getString("milkTiming", null) } ?: d.milkTiming,
+            afterSteaming = com.brewlog.app.domain.AfterSteaming.from(prefs.getString("afterSteaming", null)),
+            steamAnswers = prefs.getInt("steamAnswers", d.steamAnswers),
             pressureFocus = com.brewlog.app.analysis.PressureFocusMode.entries.firstOrNull { it.raw == prefs.getString("pressureFocus", null) }
                 ?: d.pressureFocus,
             landscapeChart = prefs.getBoolean("landscapeChart", d.landscapeChart),

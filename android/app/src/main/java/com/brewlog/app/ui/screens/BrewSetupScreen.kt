@@ -2,6 +2,7 @@
 
 package com.brewlog.app.ui.screens
 
+import androidx.compose.material.icons.filled.Opacity
 import com.brewlog.app.ui.components.BrewerArt
 import com.brewlog.app.ui.components.IconTile
 import com.brewlog.app.ui.components.Palette
@@ -388,11 +389,13 @@ fun BrewSetupScreen(nav: NavHostController) {
                 }
             }
         }
+        val milkSection: @Composable () -> Unit = { MilkDrinkRow(setup) }
+        val shotSections = listOfNotNull(recipeSection, doseSection, milkSection.takeIf { isEspresso })
         val beansAndGear = listOfNotNull(beanSection, gearSection, sensorSection.takeIf { isEspresso })
         if (wide) {
             CardColumns(
                 padding,
-                left = { greeting(); device(); item { SectionedCard(listOf(recipeSection, doseSection)) } },
+                left = { greeting(); device(); item { SectionedCard(shotSections) } },
                 right = { beanOfTheDay(); item { SectionedCard(beansAndGear, tintedFirst = false) } },
             )
         } else {
@@ -400,7 +403,7 @@ fun BrewSetupScreen(nav: NavHostController) {
                 greeting()
                 beanOfTheDay()
                 device()
-                item { SectionedCard(listOf(recipeSection, doseSection) + beansAndGear) }
+                item { SectionedCard(shotSections + beansAndGear) }
             }
         }
     }
@@ -553,6 +556,23 @@ fun EspressoSetupCard(setup: BrewSetupState, machine: MachineManager) {
                 onMinus = { setup.waterTemp = maxOf(70.0, setup.waterTemp - 1.0) },
                 onPlus = { setup.waterTemp = minOf(100.0, setup.waterTemp + 1.0) },
             )
+        }
+    }
+}
+
+/** Milk drink or plain espresso, a section of the shot card: after the shot the machine switches to steam and the milk is weighed. */
+@Composable
+internal fun MilkDrinkRow(setup: BrewSetupState) {
+    Column {
+        MilkToggle(setup.milk > 0, onChange = setup::switchMilk) {
+            IconTile(Icons.Filled.Opacity)
+            Spacer(Modifier.width(10.dp))
+            Text(tr("Milk drink"))
+        }
+        if (setup.milk > 0) {
+            ValueStepperRow(tr("Milk"), Icons.Filled.Scale, setup.milk.grams(),
+                onMinus = { setup.setMilkByHand(maxOf(20.0, setup.milk - 10)) },
+                onPlus = { setup.setMilkByHand(minOf(500.0, setup.milk + 10)) })
         }
     }
 }

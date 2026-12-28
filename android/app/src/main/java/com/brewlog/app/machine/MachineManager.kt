@@ -21,6 +21,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
@@ -109,6 +110,8 @@ data class MachineState(
 ) {
     val isConnected: Boolean get() = connection == MachineConnection.CONNECTED
     val canControl: Boolean get() = MachineCapability.START_STOP in kind.capabilities && isConnected
+    val canFlush: Boolean get() = isConnected && (kind == MachineKind.GAGGIMATE || kind == MachineKind.DEMO)
+    val isFlushing: Boolean get() = status.processActive && status.processIsUtility
     val readsPressure: Boolean get() = kind != MachineKind.NONE && kind != MachineKind.LA_MARZOCCO && status.hasPressure != false
 }
 
@@ -169,6 +172,8 @@ class MachineManager(
      * Not the DE1 (its steam state opens the steam wand straight away) or La Marzocco (the cloud only does power).
      */
     val canSwitchToSteam: Boolean get() = isConnected && (kind == MachineKind.GAGGIMATE || kind == MachineKind.DEMO)
+    /** Machines BrewCurve can put into standby. */
+    val canSwitchOff: Boolean get() = canSwitchToSteam && (status.mode ?: 0) != MachineMode.STANDBY.value
     val canChooseProfile: Boolean get() = isConnected && MachineCapability.PROFILES in kind.capabilities
     override val readsPressure: Boolean get() = _state.value.readsPressure
     override val status: MachineStatus get() = _state.value.status
@@ -259,6 +264,25 @@ class MachineManager(
         if (_state.value.kind == MachineKind.LA_MARZOCCO) return // the cloud can't stop a shot
         if (_state.value.kind == MachineKind.DECENT) return run { writeToDecent(DecentProtocol.stopShot) }
         send(buildJsonObject { put("tp", "req:process:deactivate") })
+    }
+
+    /** A flush (or another utility process) is running. */
+    val isFlushing: Boolean get() = _state.value.isFlushing
+
+    /** Starts a flush, or stops a running one. */
+    fun toggleFlush() {
+        if (!_state.value.canFlush) return
+        if (kind == MachineKind.DEMO) return if (isFlushing) demo.stopFlush() else demo.flush()
+        if (isFlushing) {
+            send(buildJsonObject { put("tp", "req:flush:stop") })
+            send(buildJsonObject { put("tp", "req:process:deactivate") })
+            return
+        }
+        send(buildJsonObject { put("tp", "req:flush:start") }) { response ->
+            if ((response?.get("success") as? JsonPrimitive)?.booleanOrNull == false) {
+                _state.update { it.copy(notice = tr("The machine didn't start the flush (another process may be running).")) }
+            }
+        }
     }
 
     override fun tareScale() {
@@ -692,6 +716,22 @@ private class DemoMachine(
         if (shotStart == null) shotStart = System.currentTimeMillis()
     }
 
+    private var flushEnd: Long? = null
+
+    /** A 5 s flush: a utility process, never a shot. */
+    fun flush() {
+        if (shotStart != null) return
+        flushEnd = System.currentTimeMillis() + 5_000
+        status = status.copy(processActive = true, processIsUtility = true, processKind = "brew", processLabel = "Flush")
+        emit(status, false)
+    }
+
+    fun stopFlush() {
+        flushEnd = null
+        status = status.copy(processActive = false, processIsUtility = false, processKind = null, processLabel = null)
+        emit(status, false)
+    }
+
     fun stopShot() {
         shotStart = null
         status = status.copy(processActive = false, pressure = 0.0, flow = 0.0)
@@ -710,10 +750,12 @@ private class DemoMachine(
     }
 
     private fun step() {
+        flushEnd?.let { if (System.currentTimeMillis() >= it) stopFlush() }
         val target = status.targetTemperature ?: 93.0
         fun noise(n: Double) = Random.nextDouble(-n, n)
         val start = shotStart
         if (start != null && System.currentTimeMillis() >= start) {
+            flushEnd = null
             val t = (System.currentTimeMillis() - start) / 1000.0
             if (t >= duration) {
                 stopShot()
@@ -726,6 +768,7 @@ private class DemoMachine(
                 }
                 status = status.copy(
                     processActive = true,
+                    processIsUtility = false,
                     processKind = if (t < preinfusion) "infusion" else "brew",
                     processLabel = if (t < preinfusion) "Pre-infusion" else "Extraction",
                     pressure = max(pressure + noise(0.15), 0.0),

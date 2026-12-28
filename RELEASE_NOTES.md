@@ -10,4 +10,11 @@ iOS
 • BrewCurve notices when you are done steaming and asks to switch the machine off. After two times yes it goes off by itself
 
 Android
-• No changes in the Android app
+• New: "Milk drink" for espresso. After the shot the machine heats up for steam and you weigh the milk
+• "Milk drink" stays the way you set it, also after a restart and with another recipe
+• Forgot it? Switch "Milk drink" on or off before or during the shot
+• When weighing the milk, a milk pitcher fills up to the target
+• New: a Flush button before the shot and at the bottom of the rating screen (GaggiMate)
+• BrewCurve notices when you are done steaming and asks to switch the machine off. After two times yes it goes off by itself
+• After an espresso without milk, BrewCurve asks to switch the machine off instead of offering steam. Settings → After the shot changes that
+• On small phones the buttons stay on the screen during a brew

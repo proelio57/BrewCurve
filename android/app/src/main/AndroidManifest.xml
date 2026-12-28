@@ -13,7 +13,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- A brew goes on while you use another app or lock the phone. -->
+    <!-- A brew, and steaming the milk after it, goes on while you use another app or lock the phone. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -71,9 +71,10 @@
         <service android:name=".brewing.BrewService" android:exported="false" android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Times and records a coffee brew the user started, with or without a Bluetooth scale" />
+                android:value="Times and records a coffee brew the user started, with or without a Bluetooth scale, and notices when the milk for it is steamed" />
         </service>
         <receiver android:name=".brewing.ReviewReminderReceiver" android:exported="false" />
+        <receiver android:name=".machine.SteamNoticeReceiver" android:exported="false" />
         <receiver android:name=".widget.StatusWidgetReceiver" android:exported="false" android:label="@string/widget_status_title">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

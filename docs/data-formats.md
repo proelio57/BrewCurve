@@ -90,7 +90,7 @@ never a recipe. The same **Import** also reads recipe files and Beanconqueror ba
   grinderName, grinderSpec, filterId, filterName, filterFlow, filterIdealRoast, beanId, usedScale, tds,
   beverageWeight, milkWeight, recirculated, waterId, waterName, rating (0–5), stars, tasteScores, feedback ([perfect|sour|bitter|weak|strong|astringent|flat]),
   notes, externalId`. `tds` (refractometer reading in %, 0–25) and `beverageWeight` (drink in grams) are optional,
-  as is `milkWeight` (milk weighed after the shot, set on iOS; Android only keeps it);
+  as is `milkWeight` (milk weighed after the shot, or before it, set on iOS and Android; the web app only keeps it);
   `waterId` / `waterName` point to the water profile used (gear of type `water`). `recirculated` (Hario Switch: the
   coffee was poured back and drawn through the bed again) is optional, false when missing. `rating` is whole stars
   (rounded down, 0 = not rated); `stars` (optional) is the exact rating in tenths, 0.5–5, and only counts when it
@@ -280,7 +280,7 @@ no pour curve; choosing a recipe via **Edit** enables the analysis.
 ## What the web app doesn't have
 
 Bean photos, Git backup, Ask Claude, the label scan and home screen widgets are on iOS and Android only. The web app
-ignores `photos` in a backup. Milk (`milk`, `milkWeight`) can be entered on iOS only, the other two keep it.
+ignores `photos` in a backup. Milk (`milk`, `milkWeight`) can be entered on iOS and Android, the web app keeps it.
 
 Test data: `samples/backups/` (read by the tests of all three apps), `BrewCurveTests/ImportTests.swift` (`backupJSON`, ZIP fixtures) and `BrewCurveTests/BackupTests.swift`
 (`webBackupJSON`, a web backup with broken entries) can be reused as fixtures.

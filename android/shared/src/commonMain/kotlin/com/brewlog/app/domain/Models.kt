@@ -378,7 +378,7 @@ data class Brew(
     val tds: Double? = null,
     /** Weighed drink in grams, optional (estimated from the water otherwise). */
     val beverageWeight: Double? = null,
-    /** Milk drink: the milk weighed after the shot, in grams. Set on iPhone and kept here, so a sync doesn't lose it. */
+    /** Milk drink: the milk weighed before or after the shot, in grams. */
     val milkWeight: Double? = null,
     /** Hario Switch: the coffee was poured back into the brewer and drawn through the bed a second time. */
     val recirculated: Boolean = false,
@@ -533,6 +533,10 @@ data class AppSettings(
     val darkMode: DarkMode = DarkMode.SYSTEM,
     val accent: AccentChoice = AccentChoice.COPPER,
     val steamAfterShot: SteamAfterShot = SteamAfterShot.ASK,
+    val milkTiming: MilkTiming = MilkTiming.AFTER,
+    /** What happens when steaming is done, and how often "Switch off" was the answer in a row. */
+    val afterSteaming: AfterSteaming = AfterSteaming.ASK,
+    val steamAnswers: Int = 0,
     /** Settings → Pressure view. */
     val pressureFocus: com.brewlog.app.analysis.PressureFocusMode = com.brewlog.app.analysis.PressureFocusMode.AUTOMATIC,
     /** A button on the live chart, and turning the phone, show the charts full screen in landscape. */
@@ -549,12 +553,3 @@ data class AppSettings(
     val dailyBean: Boolean = true,
     val dailyBeanDone: String = "",
 )
-
-/** Settings → After the shot: switch GaggiMate to steam for the milk. */
-enum class SteamAfterShot(val raw: String, private val shown: () -> String) {
-    ASK("ask", { tr("Ask") }),
-    STEAM("steam", { tr("Switch to steam") }),
-    OFF("off", { tr("Off") });
-
-    val title: String get() = shown()
-}

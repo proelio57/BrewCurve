@@ -154,32 +154,21 @@ fun AppRoot() {
             confirmButton = { TextButton(onClick = { whatsNew = null }) { Text(tr("Continue")) } },
         )
     }
-    // After a shot (Settings → After the shot: Ask): offer to switch the machine to steam for the milk.
-    if (container.steamPrompt.value) {
-        val dismiss = { container.steamPrompt.value = false }
-        AlertDialog(
-            onDismissRequest = dismiss,
-            title = { Text(tr("Switch to steam?")) },
-            text = { Text(tr("{machine} heats up for steaming the milk while you rate the shot.", "machine" to container.machine.displayName)) },
-            confirmButton = {
-                TextButton(onClick = { container.machine.setMode(com.brewlog.app.machine.MachineMode.STEAM); dismiss() }) { Text(tr("Steam")) }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = {
-                        container.settings.update { it.copy(steamAfterShot = com.brewlog.app.domain.SteamAfterShot.STEAM) }
-                        container.machine.setMode(com.brewlog.app.machine.MachineMode.STEAM)
-                        dismiss()
-                    }) { Text(tr("Always")) }
-                    TextButton(onClick = dismiss) { Text(tr("Not now")) }
-                }
-            },
-        )
+    // After an espresso (Settings → After an espresso: Ask), and when steaming is done. Above every screen.
+    val power = container.power
+    if (power.askSwitchOff) {
+        SwitchOffDialog(tr("Done steaming?"), power.question, onDismiss = power::closeQuestion) { power.answer(switchOff = it) }
+    } else if (power.askAfterShot) {
+        SwitchOffDialog(tr("Switch the machine off?"), tr("Puts the machine into standby. Settings → After an espresso changes this."),
+            onDismiss = { power.askAfterShot = false }) { off ->
+            power.askAfterShot = false
+            if (off) power.switchOff()
+        }
     }
     // Closed and opened again during a brew: back to it, or to its rating if it is done.
     LaunchedEffect(Unit) {
         // Opened from the review reminder or a widget: that leads elsewhere.
-        if (container.activeBrew == null && container.pendingLink.value != null) container.finishedBrew = null
+        if (container.activeBrew == null && container.pendingLink.value != null) container.forgetFinishedBrew()
         if ((container.activeBrew != null || container.finishedBrew != null) && nav.currentDestination?.route != Routes.LIVE) nav.navigate(Routes.LIVE)
     }
     // Widgets open the app with brewlog://brew, …/weigh, …/journal or …/beans.
@@ -189,7 +178,7 @@ fun AppRoot() {
         container.pendingLink.value = null
         if (!container.settings.current.onboardingDone || container.activeBrew != null) return@LaunchedEffect
         // The live screen may close before it gets to this, and the old brew would open again next time.
-        container.finishedBrew = null
+        container.forgetFinishedBrew()
         when (target) {
             "brew", "start" -> nav.switchTab(Routes.BREW)
             "journal" -> nav.switchTab(Routes.JOURNAL)
@@ -316,6 +305,17 @@ fun AppRoot() {
     // The guided tour after the setup assistant (or from Gear) sits above everything.
     AppTourOverlay()
     }
+}
+
+@Composable
+private fun SwitchOffDialog(title: String, text: String, onDismiss: () -> Unit, onAnswer: (Boolean) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = { onAnswer(true) }) { Text(tr("Switch off")) } },
+        dismissButton = { TextButton(onClick = { onAnswer(false) }) { Text(tr("Not now")) } },
+    )
 }
 
 private val pageSpring = spring(0.86f, 420f, IntOffset.VisibilityThreshold)

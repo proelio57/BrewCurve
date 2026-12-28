@@ -57,6 +57,9 @@ data class BrewConfig(
     val recipeDose: Double = 0.0,
 )
 
+/** The milk of the shot just saved, see [AppContainer.milkWeighing]. [steaming]: the machine heats up for steam. */
+data class MilkWeighing(val brewId: String, val target: Double, val steaming: Boolean)
+
 /** Simple manual dependency container, created once per process. */
 class AppContainer(context: Context) {
     val scope = MainScope()
@@ -182,25 +185,43 @@ class AppContainer(context: Context) {
         }
     }
 
-    /** Set when a shot is done and Settings → After the shot is "Ask": AppRoot asks to switch the machine to steam. */
-    val steamPrompt = mutableStateOf(false)
+    /** Switching the machine off after a shot or after steaming. */
+    val power: com.brewlog.app.machine.MachinePower = com.brewlog.app.machine.MachinePower(
+        appContext, machine, settings, scope, inFront = { inFront },
+        onWatching = { com.brewlog.app.brewing.BrewService.refresh(appContext, this) }, haptic = { haptics.tap() },
+    ).also { it.start() }
 
     /** The live brew lives here, not in the UI, so it goes on without the screen. */
     var activeBrew by mutableStateOf<com.brewlog.app.brewing.LiveBrew?>(null)
         private set
     /** The brew just saved: the live screen goes on to its rating, also when it only opens again later. */
     var finishedBrew: String? = null
+    /** The shot of a milk drink is saved: its milk is weighed before the rating. */
+    var milkWeighing by mutableStateOf<MilkWeighing?>(null)
     /** The app is on the screen. */
     var inFront = false
 
     fun startBrew(config: BrewConfig, session: BrewSession) {
-        finishedBrew = null
+        forgetFinishedBrew()
         activeBrew = com.brewlog.app.brewing.LiveBrew(config, session, this, appContext).also { it.start() }
     }
 
     fun brewEnded(savedAs: String?) {
         finishedBrew = savedAs
         activeBrew = null
+    }
+
+    /** The milk step after the shot is done, or skipped with null. */
+    fun milkWeighed(grams: Double?) {
+        val step = milkWeighing ?: return
+        milkWeighing = null
+        if (grams != null) repository.updateBrew(step.brewId) { it.copy(milkWeight = grams) }
+    }
+
+    /** Going elsewhere than to its milk step and rating. */
+    fun forgetFinishedBrew() {
+        finishedBrew = null
+        milkWeighing = null
     }
 
     /** "Brew this" on a recipe: the Brew tab starts the brew as soon as it shows. */

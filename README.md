@@ -33,7 +33,7 @@ BrewCurve is a pour-over and espresso companion: it guides the brew, records it,
 - A shot screen with time, yield, ratio, flow, pressure and first drops.
 - Stops GaggiMate and Decent shots near the target yield.
 - Control GaggiMate or Decent DE1, or [La Marzocco](docs/la-marzocco-protocol.md) through your account (iOS, Android).
-- Milk weighing (iOS) and a smart plug switched through Shortcuts (iOS).
+- Milk weighing (iOS, Android) and a smart plug switched through Shortcuts (iOS).
 
 ### Beans
 
