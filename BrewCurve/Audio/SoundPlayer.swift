@@ -80,12 +80,28 @@ final class SoundPlayer {
     /// The theme the buffers were rendered with.
     private var renderedTheme: SoundTheme?
     private var isConfigured = false
+    /// The engine runs for the cues of a brew (or the sound settings), and to stay awake while steaming.
+    private var usedForCues = false
+    private var staysAwake = false
 
     private init() {}
 
     func prepare() {
+        usedForCues = true
+        startEngine(AppSettings.silentModeSound ? .playback : .ambient)
+    }
+
+    /// Keeps BrewCurve running with the phone locked (silent, other audio plays on) while the milk is steamed.
+    /// Only works when switched on with the app in front.
+    func stayAwake(_ on: Bool) {
+        guard on != staysAwake else { return }
+        staysAwake = on
+        // iOS suspends an app with an `.ambient` session in the background.
+        if on { startEngine(.playback) } else if !usedForCues { stopEngine() }
+    }
+
+    private func startEngine(_ category: AVAudioSession.Category) {
         let session = AVAudioSession.sharedInstance()
-        let category: AVAudioSession.Category = AppSettings.silentModeSound ? .playback : .ambient
         try? session.setCategory(category, mode: .default, options: [.mixWithOthers])
         try? session.setActive(true)
 
@@ -102,6 +118,11 @@ final class SoundPlayer {
 
     /// Stops the audio engine so the app can suspend in the background. `play` starts it again when needed.
     func stop() {
+        usedForCues = false
+        if !staysAwake { stopEngine() }
+    }
+
+    private func stopEngine() {
         guard engine.isRunning else { return }
         player.stop()
         engine.stop()

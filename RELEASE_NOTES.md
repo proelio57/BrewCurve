@@ -5,3 +5,9 @@
 iOS
 • "Milk drink" stays the way you set it, also after a restart and with another recipe
 • Forgot it? Switch "Milk drink" on or off before or during the shot
+• When weighing the milk, a milk pitcher fills up to the target instead of a thin bar
+• The Flush button is bigger and stays at the bottom of the rating screen, within reach of your thumb
+• BrewCurve notices when you are done steaming and asks to switch the machine off. After two times yes it goes off by itself
+
+Android
+• No changes in the Android app

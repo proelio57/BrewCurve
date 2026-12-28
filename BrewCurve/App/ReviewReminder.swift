@@ -57,6 +57,14 @@ final class ReviewReminder: NSObject, UNUserNotificationCenterDelegate {
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
+        if response.notification.request.identifier == MachinePower.steamNotice {
+            let action = response.actionIdentifier
+            DispatchQueue.main.async {
+                MachinePower.shared.steamNoticeAnswered(action: action)
+                completionHandler()
+            }
+            return
+        }
         if let raw = response.notification.request.content.userInfo[Self.brewKey] as? String, let id = UUID(uuidString: raw) {
             DispatchQueue.main.async { self.openBrewID = id }
         }
