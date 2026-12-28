@@ -129,11 +129,18 @@ final class DemoBrewFlowUITests: XCTestCase {
         milk.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         sleep(1)
         XCTAssertNotEqual(milk.value as? String, before)
+        if milk.value as? String != "1" { milk.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
         snapshot("e05-armed-milk")
         app.buttons["Start shot"].tap()
         sleep(5)
         XCTAssertTrue(milk.isHittable)
         snapshot("e06-shot-milk")
+
+        // The demo cup settles at the yield and ends the shot: now the milk, then the rating.
+        XCTAssertTrue(app.staticTexts["Weigh the milk"].waitForExistence(timeout: 150))
+        snapshot("e07-weigh-milk")
+        app.buttons["Skip"].tap()
+        XCTAssertTrue(app.navigationBars.buttons["Save"].waitForExistence(timeout: 10))
     }
 
     /// After a shot on the demo machine: Flush stays at the bottom of the rating screen, starts and stops.
