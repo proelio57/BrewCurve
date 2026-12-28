@@ -56,23 +56,58 @@ struct MachinePowerButton: View {
 }
 
 /// Flush the group head (GaggiMate, demo): before the shot to bring the group to temperature and clear old coffee,
-/// after it to rinse the screen. Tapping again stops a running flush.
+/// after it to rinse the screen. Tapping again stops a running flush. Large, to hit it with a portafilter in the
+/// other hand.
 struct FlushButton: View {
+    enum Size {
+        /// In the machine card's row of small controls.
+        case compact
+        /// In a card, next to a more important button.
+        case large
+        /// Large and filled, over scrolling content.
+        case prominent
+    }
+
+    var size = Size.large
+
     @Environment(MachineManager.self) private var machine
 
     var body: some View {
         if machine.canFlush {
-            Button {
-                machine.toggleFlush()
-                Haptics.tap()
-            } label: {
-                Label(tr(machine.isFlushing ? "Flushing… tap to stop" : "Flush"),
-                      systemImage: machine.isFlushing ? "stop.circle" : "drop.triangle")
-                    .frame(maxWidth: .infinity)
+            let tint = machine.isFlushing ? Color.orange : Color.accentColor
+            if size == .compact {
+                Button(action: toggle) { label }
+                    .buttonStyle(.bordered)
+                    .tint(tint)
+                    .accessibilityHint(tr("Runs water through the group head"))
+            } else {
+                Button(action: toggle) {
+                    label
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 18)
+                        .background(size == .prominent ? AnyShapeStyle(tint.gradient) : AnyShapeStyle(tint.opacity(0.18)),
+                                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .foregroundStyle(size == .prominent ? Color.white : tint)
+                        .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+                .buttonStyle(PressableButtonStyle())
+                .accessibilityIdentifier("machine.flush")
+                .accessibilityHint(tr("Runs water through the group head"))
             }
-            .buttonStyle(.bordered)
-            .tint(machine.isFlushing ? .orange : .accentColor)
-            .accessibilityHint(tr("Runs water through the group head"))
         }
+    }
+
+    private var label: some View {
+        Label(tr(machine.isFlushing ? "Flushing… tap to stop" : "Flush"),
+              systemImage: machine.isFlushing ? "stop.circle" : "drop.triangle")
+            .frame(maxWidth: .infinity)
+    }
+
+    private func toggle() {
+        machine.toggleFlush()
+        Haptics.tap()
     }
 }
