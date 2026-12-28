@@ -5,7 +5,7 @@ enum MilkStep {
     /// Milk when "Milk drink" is switched on for a recipe without a milk amount.
     static let defaultMilk = 150.0
 
-    /// 0…1 towards the target, for the progress bar.
+    /// 0…1 towards the target, for the pitcher.
     static func progress(weight: Double, target: Double) -> Double {
         guard target > 0 else { return 0 }
         return min(max(weight / target, 0), 1)
@@ -44,15 +44,14 @@ struct MilkStepView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
             if let weight {
-                Text(weight.grams)
-                    .font(.system(size: 72, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                ProgressView(value: MilkStep.progress(weight: weight, target: target))
-                    .tint(weight >= target - 2 ? .green : .accentColor)
-                    .padding(.horizontal, 32)
+                MilkPitcherView(level: MilkStep.progress(weight: weight, target: target), weight: weight.grams,
+                                reached: weight >= target - 2, label: tr("Weigh the milk"))
+                    .frame(maxHeight: 200)
+                    // Before the spacers, but smaller on a small iPhone.
+                    .layoutPriority(1)
                 ActionTile(title: tr("Tare"), symbol: "arrow.down.to.line", tinted: true) {
                     if scale.isReady { scale.tare() } else { machine.tareScale() }
                     Haptics.tap()
