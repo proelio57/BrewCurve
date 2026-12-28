@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A copper milk pitcher, cut open: it fills with the milk on the scale and is full at the target. The weight stands
+/// A steel milk pitcher, cut open: it fills with the milk on the scale and is full at the target. The weight stands
 /// inside. The outline turns green at the target.
 struct MilkPitcherView: View {
     /// 0 = empty, 1 = at the target.
@@ -11,20 +11,17 @@ struct MilkPitcherView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let copper = Color(red: 0.57, green: 0.33, blue: 0.25)
-    private static let copperShade = Color(red: 0.40, green: 0.22, blue: 0.16)
-    private static let copperEdge = Color(red: 0.76, green: 0.49, blue: 0.38)
     private static let milkColor = Color(red: 0.98, green: 0.96, blue: 0.92)
 
     var body: some View {
         GeometryReader { geometry in
             let scale = geometry.size.width / PitcherShape.size.width
-            let outline = reached ? Color.green : Self.copperEdge
+            let outline = reached ? Color.green : Color(.systemGray)
             ZStack {
                 PitcherHandle().stroke(outline, style: StrokeStyle(lineWidth: 9 * scale, lineCap: .round, lineJoin: .round))
-                PitcherShape().fill(LinearGradient(colors: [Self.copperShade, Self.copper, Self.copperShade],
+                PitcherShape().fill(LinearGradient(colors: [Color(.systemGray3), Color(.systemGray4), Color(.systemGray3)],
                                                    startPoint: .leading, endPoint: .trailing))
-                number(.white, scale)
+                number(.primary, scale)
                 // The milk covers the lower part of the number, the same number in black stands on top of it.
                 milk.foregroundStyle(Self.milkColor).clipShape(PitcherShape())
                 number(.black, scale).mask { milk }
@@ -55,17 +52,17 @@ struct MilkPitcherView: View {
     }
 }
 
-/// The body with the spout on the right. The rim rises towards the spout.
+/// The body with the spout on the right. The rim rises a little towards the spout.
 private struct PitcherShape: Shape {
     static let size = CGSize(width: 230, height: 200)
 
     func path(in rect: CGRect) -> Path {
         func p(_ x: Double, _ y: Double) -> CGPoint { pitcherPoint(x, y, in: rect) }
         var path = Path()
-        path.move(to: p(73, 22))
-        path.addLine(to: p(188, 11))
+        path.move(to: p(73, 18))
+        path.addLine(to: p(187, 13))
         // The rounded lip of the spout.
-        path.addCurve(to: p(202, 7), control1: p(193, 10.5), control2: p(198, 9))
+        path.addCurve(to: p(202, 7), control1: p(193, 12.5), control2: p(198, 10))
         path.addCurve(to: p(207, 14), control1: p(207, 5), control2: p(209, 9))
         path.addCurve(to: p(195, 68), control1: p(202, 28), control2: p(196, 46))
         path.addLine(to: p(198, 176))
