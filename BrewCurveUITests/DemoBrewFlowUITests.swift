@@ -146,6 +146,8 @@ final class DemoBrewFlowUITests: XCTestCase {
     /// After a shot on the demo machine: Flush stays at the bottom of the rating screen, starts and stops.
     func testFlushAfterShot() throws {
         app.launchArguments += ["-brewMode", "espresso", "-machine.kind", "demo", "-machine.steamAfterShot", "off"]
+        // "Milk drink" is remembered, also from the test before: its milk step would come before the rating.
+        app.launchArguments += ["-espresso.milk", "0"]
         launch(onboardingDone: true, prepare: false)
         let start = button(containing: "Pull shot")
         XCTAssertTrue(start.waitForExistence(timeout: 15))
