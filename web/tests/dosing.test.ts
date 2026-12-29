@@ -1,12 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clarityAdvice, type AnalysisInput } from '../src/analysis/analyzer'
 import { BrewSession, type BrewCue } from '../src/brewing/brewSession'
 import { acceptedDose, doseProgress, doseStatus, recipeForDose, stableWeight } from '../src/brewing/dosing'
+import { BrewSetup } from '../src/data/setup'
 import { PRESET_RECIPES } from '../src/domain/library'
 import { DEFAULT_SETTINGS } from '../src/domain/models'
 import type { Recipe } from '../src/domain/recipe'
 import { clearerAlternative, matchesMethod } from '../src/domain/recipeFilter'
-import { FakeScale } from './helpers'
+import { FakeScale, memoryStorage } from './helpers'
 
 // Same scenarios as BeanDosingTests.swift and AdviceTests.swift.
 
@@ -159,5 +160,49 @@ describe('recipe advice', () => {
   it('without alternatives only the paper is suggested', () => {
     expect(clarityAdvice(preset('rao-v60'), flatInput(preset('rao-v60'), 'slow'))?.title).toBe('Try a faster paper')
     expect(clarityAdvice(preset('rao-v60'), flatInput(preset('rao-v60'), 'fast'))).toBeNull()
+  })
+})
+
+describe('dose and yield changed by hand before the shot', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const espresso = (): Recipe => ({ ...PRESET_RECIPES.find((r) => r.method === 'espresso')!, dose: 18, water: 36,
+    steps: [{ kind: 'preinfuse', time: 0 }, { kind: 'extract', time: 8, target: 36 }] })
+  const start = () => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    const setup = new BrewSetup(() => [espresso()], 'espresso')
+    let now = 0
+    const session = new BrewSession(setup.scaledRecipe, new FakeScale(), () => NO_RINSE, () => undefined, () => now)
+    const weigh = (grams: number) => { for (let i = 0; i < 12; i++) { now += 100; session.ingest(grams, now) } }
+    return { setup, session, weigh }
+  }
+
+  it('lets the yield follow the dose, and the dose follow a yield set by hand', () => {
+    const { setup, session } = start()
+    setup.patch({ dose: 20 })
+    session.setDose(20, setup.recipeFor)
+    expect([session.dose, session.recipe.water]).toEqual([20, 40])
+    setup.setYield(50, 20)
+    session.updateRecipe(setup.recipeFor)
+    expect([session.dose, session.recipe.water, session.recipe.steps[1].target]).toEqual([20, 50, 50])
+    session.setDose(18, setup.recipeFor)
+    expect(session.recipe.water).toBe(45)
+    // The recipe's own yield again, and another recipe starts without the change.
+    setup.setYield(36, 18)
+    expect(setup.value.yieldRatio).toBeNull()
+    setup.setYield(45, 18)
+    setup.select(espresso())
+    expect(setup.scaledRecipe.water).toBe(36)
+  })
+
+  it('changes nothing after Ready', () => {
+    const { setup, session, weigh } = start()
+    session.prepare()
+    weigh(18.7)
+    session.ready()
+    expect([session.dose, session.recipe.water]).toEqual([18.7, 37])
+    session.updateRecipe(setup.recipeFor)
+    session.setDose(20, setup.recipeFor)
+    expect(session.dose, 'not after Ready').toBe(18.7)
   })
 })

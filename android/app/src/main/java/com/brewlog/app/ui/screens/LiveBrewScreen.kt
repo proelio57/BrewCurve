@@ -87,6 +87,7 @@ import com.brewlog.app.brewing.BeanDosing
 import com.brewlog.app.brewing.BrewPhase
 import com.brewlog.app.brewing.BrewSession
 import com.brewlog.app.brewing.BrewSnapshot
+import com.brewlog.app.machine.MachineCapability
 import com.brewlog.app.machine.MachineConnection
 import com.brewlog.app.domain.RecipeStep
 import com.brewlog.app.domain.ValveState
@@ -156,7 +157,7 @@ fun LiveBrewScreen(nav: NavHostController) {
     var confirmDiscard by remember { mutableStateOf(false) }
     var showLandscape by remember { mutableStateOf(false) }
     // The best cup so far with this recipe and bean, drawn next to the live curve.
-    val bestCurve = remember(session) {
+    val bestCurve = remember(session, config.recipe.water) {
         val recipe = config.recipe
         com.brewlog.app.analysis.BestCup.pick(container.repository.data.value.brews, recipe.id, config.beanId, recipe.water)?.let {
             com.brewlog.app.analysis.BestCup.curve(
@@ -212,21 +213,44 @@ fun LiveBrewScreen(nav: NavHostController) {
         if (snapshot.phase == BrewPhase.BREWING) confirmDiscard = true else brew.discard()
     }
 
+    // The machine's own target temperature is the one that counts, also when it is changed here.
+    val machineState by container.machine.state.collectAsStateWithLifecycle()
+    val machineTemperature = machineState.status.targetTemperature
+        ?.takeIf { session.isEspresso && machineState.connection == MachineConnection.CONNECTED && it in 70.0..105.0 }
+    val waterTemp = machineTemperature ?: config.waterTemp
+
     // The parts of the screen, arranged below to suit the window.
     val header: @Composable () -> Unit = {
-        Header(config, session.recipe, snapshot.weighedDose ?: config.dose, snapshot.usesScale && scaleReady, pressureLive = pressureReady,
+        Header(waterTemp, session.recipe, snapshot.weighedDose ?: config.dose, snapshot.usesScale && scaleReady, pressureLive = pressureReady,
             weight = snapshot.weight.takeIf { snapshot.phase.isPreparing && snapshot.phase != BrewPhase.DOSING && scaleReady }) { if (snapshot.phase == BrewPhase.BREWING) confirmDiscard = true else brew.discard() }
     }
+    // What is changed here before the pour also stays on the Brew tab, for the next brew.
+    val setup = if (session.isEspresso) container.espressoSetup else container.setup
     // [large]: with room to spare, to read from across the counter.
     val readouts: @Composable (large: Boolean) -> Unit = { large ->
         if (snapshot.phase.isPreparing) {
             // Nothing to time yet: the brewer and what to do with it take the place of the readouts.
             PrepareCard(config, session, snapshot, scaleReady, rinses = settings.rinsePaper, weighsBeans = settings.weighBeansFirst,
-                machineSetsTemperature = session.isEspresso && container.machine.isConnected && container.machine.status.targetTemperature != null,
+                waterTemp = waterTemp,
+                onTemperature = when {
+                    machineTemperature == null -> { up ->
+                        setup.waterTemp = (config.waterTemp + if (up) 1 else -1).coerceIn(70.0, 100.0)
+                        brew.config = config.copy(waterTemp = setup.waterTemp)
+                    }
+                    MachineCapability.TEMPERATURE_NUDGE in machineState.kind.capabilities -> container.machine::nudgeTemperature
+                    else -> null
+                },
+                onDose = { grams ->
+                    setup.dose = grams
+                    session.setDose(grams, setup::recipeFor)
+                    brew.config = config.copy(recipe = session.plannedRecipe, dose = grams)
+                },
+                onYield = { grams ->
+                    setup.setYield(grams, forDose = session.recipe.dose)
+                    session.updateRecipe(setup::recipeFor)
+                    brew.config = config.copy(recipe = session.plannedRecipe)
+                },
                 onConfig = { new ->
-                    // Also on the Brew tab, for the next brew.
-                    val setup = if (session.isEspresso) container.espressoSetup else container.setup
-                    if (new.waterTemp != config.waterTemp) setup.waterTemp = new.waterTemp
                     if (new.grindText != config.grindText) setup.grindText = new.grindText
                     if (new.grindValue != config.grindValue) setup.setGrind(new.grindValue)
                     brew.config = new
@@ -398,14 +422,14 @@ fun LiveBrewScreen(nav: NavHostController) {
 }
 
 @Composable
-private fun Header(config: BrewConfig, recipe: com.brewlog.app.domain.Recipe, dose: Double, scaleLive: Boolean, pressureLive: Boolean = false, weight: Double? = null, onClose: () -> Unit) {
+private fun Header(waterTemp: Double, recipe: com.brewlog.app.domain.Recipe, dose: Double, scaleLive: Boolean, pressureLive: Boolean = false, weight: Double? = null, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onClose, modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
             Icon(Icons.Filled.Close, contentDescription = tr("Close"))
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(recipe.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text("${dose.grams1()} : ${recipe.water.grams()} · ${config.waterTemp.toInt()} °C",
+            Text("${dose.grams1()} : ${recipe.water.grams()} · ${waterTemp.toInt()} °C",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column(horizontalAlignment = Alignment.End) {

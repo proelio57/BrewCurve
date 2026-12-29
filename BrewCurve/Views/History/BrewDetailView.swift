@@ -481,6 +481,7 @@ struct BrewDetailView: View {
                 let base = RecipeLibrary.preset(id: brew.recipeID) ?? recipe
                 setup.select(base)
                 setup.dose = brew.dose
+                if brew.isEspresso { setup.setYield(recipe.water, forDose: recipe.dose) }
                 setup.milk = recipe.milk ?? 0
                 setup.waterTemp = waterTemp ?? brew.waterTemp
             }

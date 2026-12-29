@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
  * and saves the result without needing the screen: [BrewService] keeps the app running while you look elsewhere.
  */
 class LiveBrew(config: BrewConfig, val session: BrewSession, private val container: AppContainer, private val context: Context) {
-    /** Grind and temperature can still be changed until the pour. */
+    /** Dose, grind, temperature and yield can still be changed until the pour. */
     var config by mutableStateOf(config)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

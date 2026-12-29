@@ -1,6 +1,7 @@
 import { type AppData, type Equipment, type EquipmentType, defaultStartingValue } from '../domain/models'
 import { blankRecipe } from '../domain/library'
-import { scaled, type Recipe } from '../domain/recipe'
+import { roundHalfAway } from '../domain/format'
+import { scaled, withWater, type Recipe } from '../domain/recipe'
 import { recommendGrind } from '../analysis/recommender'
 import { Store } from './store'
 
@@ -10,6 +11,8 @@ export interface SetupState {
   recipe: Recipe
   dose: number
   waterTemp: number
+  /** Espresso: yield per gram of coffee set by hand, so it follows the dose; null = the recipe's ratio. */
+  yieldRatio: number | null
   beanId: string | null
   brewerId: string | null
   grinderId: string | null
@@ -67,6 +70,7 @@ export class BrewSetup {
       recipe,
       dose: recipe.dose,
       waterTemp: recipe.temperature,
+      yieldRatio: null,
       beanId: id(saved.beanId),
       brewerId: id(saved.brewerId),
       grinderId: initialGrinderId,
@@ -102,7 +106,7 @@ export class BrewSetup {
   }
 
   select(recipe: Recipe): void {
-    this.patch({ recipe, dose: recipe.dose, waterTemp: recipe.temperature })
+    this.patch({ recipe, dose: recipe.dose, waterTemp: recipe.temperature, yieldRatio: null })
   }
 
   /** Restores a custom recipe chosen last time once the repository has loaded. */
@@ -117,7 +121,20 @@ export class BrewSetup {
   }
 
   get scaledRecipe(): Recipe {
-    return scaled(this.value.recipe, this.value.dose)
+    return this.recipeFor(this.value.dose)
+  }
+
+  /** The selected recipe with your yield, for this dose. */
+  recipeFor = (dose: number): Recipe => {
+    const { recipe, yieldRatio } = this.value
+    const result = scaled(recipe, dose)
+    return yieldRatio != null && recipe.method === 'espresso' ? withWater(result, roundHalfAway(yieldRatio * dose)) : result
+  }
+
+  /** The yield set by hand for this dose. The recipe's own yield follows the recipe again. */
+  setYield(grams: number, forDose: number): void {
+    if (forDose <= 0 || grams <= 0) return
+    this.patch({ yieldRatio: grams === scaled(this.value.recipe, forDose).water ? null : grams / forDose })
   }
 
   private get grindContextKey(): string {

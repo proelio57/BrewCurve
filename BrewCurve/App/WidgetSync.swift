@@ -48,7 +48,7 @@ enum WidgetSync {
             brewsThisWeek: (try? context.fetchCount(recent)) ?? 0,
             activity: history.sorted { $0.date > $1.date }.prefix(400).map { WidgetSnapshot.Activity(date: $0.date, rating: $0.score) },
             setup: WidgetSnapshot.Setup(recipeName: setup.recipe.name, dose: setup.dose, method: setup.recipe.method.rawValue,
-                                        water: setup.recipe.dose > 0 ? setup.recipe.water * setup.dose / setup.recipe.dose : nil,
+                                        water: setup.recipe.dose > 0 ? setup.scaledRecipe.water : nil,
                                         temperature: setup.waterTemp),
             best: best.map(cup),
             shelf: shelf.map { info($0, photo: photos[$0.id]) },

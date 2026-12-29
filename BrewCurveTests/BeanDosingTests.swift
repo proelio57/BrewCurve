@@ -51,4 +51,49 @@ final class BeanDosingTests: XCTestCase {
         let empty = readings { _ in 0.1 }
         XCTAssertNil(BeanDosing.stableWeight(empty, now: 0.9), "an empty scale isn't a dose")
     }
+
+    // MARK: Dose and yield changed by hand before the shot
+
+    private func espressoSetup() throws -> BrewSetup {
+        let setup = BrewSetup(scope: .espresso, defaults: try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString)))
+        var recipe = try XCTUnwrap(RecipeLibrary.presets.first { $0.method.isEspresso })
+        recipe.dose = 18
+        recipe.water = 36
+        recipe.steps = [RecipeStep(kind: .preinfuse, time: 0), RecipeStep(kind: .extract, time: 8, target: 36)]
+        setup.select(recipe)
+        return setup
+    }
+
+    func testYieldFollowsTheDoseAlsoWhenSetByHand() throws {
+        let setup = try espressoSetup()
+        let session = BrewSession(recipe: setup.scaledRecipe, scale: ScaleManager(), machine: MachineManager(), quiet: true)
+        setup.dose = 20
+        session.setDose(20, recipe: setup.recipe(forDose:))
+        XCTAssertEqual(session.dose, 20)
+        XCTAssertEqual(session.recipe.water, 40)
+        setup.setYield(50, forDose: 20)
+        session.updateRecipe(setup.recipe(forDose:))
+        XCTAssertEqual(session.dose, 20)
+        XCTAssertEqual(session.recipe.water, 50)
+        XCTAssertEqual(session.recipe.steps[1].target, 50)
+        session.setDose(18, recipe: setup.recipe(forDose:))
+        XCTAssertEqual(session.recipe.water, 45)
+
+        setup.setYield(36, forDose: 18)
+        XCTAssertNil(setup.yieldRatio, "the recipe's own yield again")
+        setup.setYield(45, forDose: 18)
+        setup.select(setup.recipe)
+        XCTAssertEqual(setup.scaledRecipe.water, 36, "another recipe starts without the change")
+    }
+
+    func testDoseAndYieldAreFixedAfterReady() throws {
+        let setup = try espressoSetup()
+        let session = BrewSession(recipe: setup.scaledRecipe, scale: ScaleManager(), machine: MachineManager(), quiet: true)
+        session.ready()
+        session.setDose(20, recipe: setup.recipe(forDose:))
+        setup.setYield(50, forDose: 18)
+        session.updateRecipe(setup.recipe(forDose:))
+        XCTAssertEqual(session.dose, 18)
+        XCTAssertEqual(session.recipe.water, 36)
+    }
 }

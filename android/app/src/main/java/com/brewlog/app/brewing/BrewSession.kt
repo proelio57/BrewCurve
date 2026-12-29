@@ -435,6 +435,27 @@ class BrewSession(
         publish()
     }
 
+    /** The dose set by hand before the pour. It counts instead of one weighed before. [recipeFor]: the recipe for a dose. */
+    fun setDose(dose: Double, recipeFor: (Double) -> Recipe) {
+        if (!phase.isPreparing) return
+        plannedRecipe = recipeFor(dose)
+        recipe = plannedRecipe
+        weighedDose = null
+        // Beans weighed next to the rinsing only count close to the plan.
+        if (phase == BrewPhase.RINSING && settledDose?.let { abs(it - dose) >= BeanDosing.RESCALE_THRESHOLD } == true) settledDose = null
+        dosePinged = false
+        publish()
+    }
+
+    /** The yield changed by hand before the pour; a weighed dose stays. [recipeFor]: the recipe for a dose. */
+    fun updateRecipe(recipeFor: (Double) -> Recipe) {
+        if (!phase.isPreparing) return
+        val weighed = recipe.dose
+        plannedRecipe = recipeFor(plannedDose)
+        recipe = recipeFor(weighed)
+        publish()
+    }
+
     // MARK: Lifecycle
 
     /** Listens to the machine (espresso only). Returns the cleanup. */

@@ -192,6 +192,20 @@ struct Recipe: Codable, Hashable, Identifiable {
         return copy
     }
 
+    /// Returns a copy with another amount of water (or yield) for the same dose; the targets on the way follow it.
+    func with(water newWater: Double) -> Recipe {
+        guard water > 0, newWater > 0, abs(newWater - water) > 0.01 else { return self }
+        let factor = newWater / water
+        var copy = self
+        copy.water = newWater
+        copy.steps = steps.map { step in
+            var s = step
+            if let t = step.target { s.target = (t * factor).rounded() }
+            return s
+        }
+        return copy
+    }
+
     /// Expected cumulative weight over time, used to draw the "ideal" line on charts.
     func targetCurve() -> [(time: Double, weight: Double)] {
         var points: [(Double, Double)] = [(0, 0)]

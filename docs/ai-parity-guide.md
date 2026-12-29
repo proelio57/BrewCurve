@@ -118,6 +118,7 @@ Use this reference table to find the corresponding implementation files across p
 | Feature | iOS | Android | Web |
 |---|---|---|---|
 | Compact Brew tab, Back, Discard brew, learned stop lead, journal filters, accent color, What's new, full-screen bean photo, grind in the brew editor | yes | yes | no |
+| Coffee, grind, temperature and yield changed with a tap before the pour (`PrepareCard`, `BrewSession.setDose` / `updateRecipe`); espresso yield also on the Brew tab (`BrewSetup.yieldRatio`, follows the dose until another recipe is chosen). With a connected machine the temperature is the machine's own target | yes | yes | yes |
 | Milk drink (switch on the Brew tab, before and during the shot, remembered; weigh the milk before or after the shot), switching off after steaming (`SteamWatch`, `AfterSteaming`; Android: standby only), flush button | yes | yes | no |
 | Power button, auto-off and smart plug (Shortcuts), Settings in pages, light/dark/system choice in Settings → Appearance | yes | no (Android has light/dark/system already) | no |
 
