@@ -163,6 +163,12 @@ group's `widget-photos` folder. The group id comes from `ALTAppGroups` / `BrewCu
 AltStore rewrites `ALTAppGroups` to the group it registered). Widget links: `brewlog://brew`, `brewlog://weigh`
 (Quick weigh), `brewlog://journal`, `brewlog://beans`.
 
+## NFC stickers (Android)
+
+A sticker on a bag holds one NDEF URI record, `brewlog://bean/<bean id>` (id URL-encoded, about 56 bytes, so an NTAG213 is
+enough). Nothing about stickers is stored in the app or in backups. A tap chooses the beans for the next brew; if they are finished
+or unknown, the app offers to link the sticker to others. Stickers with other content are only overwritten after asking.
+
 ## Ask Claude (iOS)
 
 `POST https://api.anthropic.com/v1/messages` with the user's key (`x-api-key`, `anthropic-version: 2023-06-01`,

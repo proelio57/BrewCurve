@@ -162,7 +162,7 @@ class AppContainer(context: Context) {
         }
     }
 
-    /** A brewlog:// link from a widget, handled by the navigation once it's ready. */
+    /** A brewlog:// link from a widget, a reminder or a sticker, handled by the navigation once it's ready. */
     val pendingLink = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     init {
@@ -224,6 +224,14 @@ class AppContainer(context: Context) {
         milkWeighing = null
     }
 
+    /** These beans for the next brew, in the mode they were last brewed in. */
+    fun chooseBeans(id: String) {
+        repository.data.value.brews.filter { it.beanId == id }.maxByOrNull { it.date }
+            ?.let { brewMode = if (it.isEspresso) "espresso" else "filter" }
+        setup.beanId = id
+        espressoSetup.beanId = id
+    }
+
     /** "Brew this" on a recipe: the Brew tab starts the brew as soon as it shows. */
     var startBrewRequested by mutableStateOf(false)
 
@@ -276,6 +284,10 @@ class MainActivity : ComponentActivity() {
     private fun handleLink(intent: android.content.Intent?) {
         val uri = intent?.data ?: return
         if (uri.scheme != "brewlog") return
+        // Opened again from the recent apps: Android repeats the old link, but nobody tapped anything.
+        if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        // A sticker on a bag: brewlog://bean/<bean id>.
+        com.brewlog.app.domain.BeanSticker.beanId(uri.toString())?.let { container.pendingLink.value = "bean/$it"; return }
         // A review reminder: brewlog://review/<brew id>.
         container.pendingLink.value = if (uri.host == "review") "review/${uri.lastPathSegment.orEmpty()}" else uri.host
     }

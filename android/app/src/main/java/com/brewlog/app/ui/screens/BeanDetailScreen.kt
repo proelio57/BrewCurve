@@ -26,10 +26,12 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,11 +69,13 @@ import com.brewlog.app.ui.components.BeanVerdictChips
 import com.brewlog.app.ui.components.BestGrindBlock
 import com.brewlog.app.ui.components.BrewCard
 import com.brewlog.app.ui.components.BrewerTile
+import com.brewlog.app.ui.components.LinkStickerSheet
 import com.brewlog.app.ui.components.Palette
 import com.brewlog.app.ui.components.RemainingBar
 import com.brewlog.app.ui.components.SectionHeader
 import com.brewlog.app.ui.components.StarsLabel
 import com.brewlog.app.ui.components.rememberBeanPhoto
+import com.brewlog.app.ui.components.rememberHasNfc
 import com.brewlog.app.ui.components.riseIn
 import com.brewlog.app.ui.components.tint
 import com.brewlog.app.ui.switchTab
@@ -90,6 +95,8 @@ fun BeanDetailScreen(nav: NavHostController, beanId: String, inPane: Boolean = f
     val bestGrinds = remember(brews) { BestGrind.results(brews) }
     val photo = rememberBeanPhoto(beanId)
     var showPhoto by remember { mutableStateOf(false) }
+    val hasNfc = rememberHasNfc()
+    var linkSticker by rememberSaveable { mutableStateOf(false) }
     fun change(transform: (Bean) -> Bean) {
         repo.data.value.beans.firstOrNull { it.id == beanId }?.let { repo.upsertBean(transform(it)) }
         container.haptics.tap()
@@ -98,14 +105,14 @@ fun BeanDetailScreen(nav: NavHostController, beanId: String, inPane: Boolean = f
     BrewScreen(
         title = bean.name,
         onBack = if (inPane) null else ({ nav.popBackStack() }),
-        actions = { TextButton(onClick = { nav.navigate(Routes.bean(beanId)) }) { Text(tr("Edit"), fontWeight = FontWeight.SemiBold) } },
+        actions = {
+            if (hasNfc && !bean.isArchived) IconButton(onClick = { linkSticker = true }) { Icon(Icons.Filled.Nfc, tr("Link an NFC sticker")) }
+            TextButton(onClick = { nav.navigate(Routes.bean(beanId)) }) { Text(tr("Edit"), fontWeight = FontWeight.SemiBold) }
+        },
         bottomBar = {
             if (!bean.isArchived) Box(Modifier.padding(16.dp)) {
                 PrimaryButton(tr("Brew these beans"), Icons.Filled.WaterDrop) {
-                    // In the mode they were last brewed in.
-                    brews.firstOrNull()?.let { container.brewMode = if (it.isEspresso) "espresso" else "filter" }
-                    container.setup.beanId = beanId
-                    container.espressoSetup.beanId = beanId
+                    container.chooseBeans(beanId)
                     container.haptics.tap()
                     nav.switchTab(Routes.BREW)
                 }
@@ -183,6 +190,7 @@ fun BeanDetailScreen(nav: NavHostController, beanId: String, inPane: Boolean = f
         }
     }
     if (showPhoto && photo != null) BeanPhotoViewer(photo) { showPhoto = false }
+    if (linkSticker) LinkStickerSheet(bean) { linkSticker = false }
 }
 
 @Composable

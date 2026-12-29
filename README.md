@@ -42,6 +42,7 @@ BrewCurve is a pour-over and espresso companion: it guides the brew, records it,
 - "For today" suggests which open bag to brew, and why.
 - Enter the price of a bag to see what a cup costs (iOS, Android).
 - Each bean takes a color from its photo (iOS, Android).
+- Put an NFC sticker on a bag or jar: tap it with your phone and those beans are chosen for the next brew (Android).
 
 ### Taste feedback
 
