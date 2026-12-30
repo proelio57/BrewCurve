@@ -13,8 +13,10 @@ import com.brewlog.app.ui.components.Segment
 import com.brewlog.app.ui.components.SegmentBar
 import com.brewlog.app.ui.components.SectionHeader
 import com.brewlog.app.ui.components.beanWash
+import com.brewlog.app.ui.components.rememberBackupExport
 import com.brewlog.app.ui.components.rememberBeanColor
 import com.brewlog.app.ui.components.rememberBeanPhoto
+import com.brewlog.app.ui.components.rememberFileImport
 import com.brewlog.app.ui.components.riseIn
 import com.brewlog.app.ui.components.tint
 import androidx.compose.material.icons.filled.GridView
@@ -99,10 +101,6 @@ import com.brewlog.app.ui.components.CapsuleOption
 import com.brewlog.app.ui.components.CapsuleSwitch
 import com.brewlog.app.ui.components.StarsLabel
 import com.brewlog.app.ui.components.icon
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Keeps the filter when the phone is folded or unfolded. */
 private val journalFilterSaver = androidx.compose.runtime.saveable.listSaver<JournalFilter, Any?>(
@@ -136,45 +134,11 @@ fun JournalScreen(nav: NavHostController, tab: NavBackStackEntry) {
     val filterBeans = remember(brews, beans) { brews.mapNotNull { beans[it.beanId] }.distinctBy { it.displayName } }
     val filterRecipes = remember(brews) { JournalFilter.options(brews.map { it.recipeName }) }
 
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var importResult by remember { mutableStateOf<String?>(null) }
     var showMenu by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
 
-    val filePicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent(),
-    ) { uri ->
-        if (uri != null) {
-            try {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                if (bytes != null) {
-                    val summary = com.brewlog.app.data.DataImporter.importData(bytes, container.repository, container.presets)
-                    importResult = summary.message
-                }
-            } catch (e: Exception) {
-                importResult = tr("Import failed: {error}", "error" to (e.localizedMessage ?: tr("Unknown error")))
-            }
-        }
-    }
-
-    // Written straight into a file: as shared text, a backup over about 1 MB (photos, curves) made Android end the app.
-    val scope = rememberCoroutineScope()
-    val backupSaver = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) scope.launch {
-            val message = try {
-                withContext(Dispatchers.IO) {
-                    val json = com.brewlog.app.data.DataImporter.exportBackup(container.repository)
-                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(json.toByteArray()) }
-                }
-                tr("Backup saved")
-            } catch (e: Exception) {
-                tr("Backup failed: {error}", "error" to (e.localizedMessage ?: tr("Unknown error")))
-            }
-            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
-        }
-    }
+    val importFile = rememberFileImport()
+    val exportBackup = rememberBackupExport()
 
     val opened = rememberOpened(nav, tab) { Routes.brewDetail(it) }
     // Nothing opened yet: the latest brew. It stays while you rate it, even when the rating takes it out of the filter:
@@ -233,7 +197,7 @@ fun JournalScreen(nav: NavHostController, tab: NavBackStackEntry) {
                         text = { Text(tr("Export backup (JSON)")) },
                         onClick = {
                             showMenu = false
-                            backupSaver.launch("brewcurve-backup-${java.time.LocalDate.now()}.json")
+                            exportBackup()
                         },
                     )
                 }
@@ -323,18 +287,7 @@ fun JournalScreen(nav: NavHostController, tab: NavBackStackEntry) {
             onDismissRequest = { showImportDialog = false },
             onSelectFileToImport = {
                 showImportDialog = false
-                filePicker.launch("*/*")
-            },
-        )
-    }
-
-    importResult?.let { message ->
-        AlertDialog(
-            onDismissRequest = { importResult = null },
-            title = { Text(tr("Import")) },
-            text = { Text(message) },
-            confirmButton = {
-                TextButton(onClick = { importResult = null }) { Text(tr("OK")) }
+                importFile()
             },
         )
     }
