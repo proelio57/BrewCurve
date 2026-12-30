@@ -201,7 +201,7 @@ export class ScaleManager implements ScaleCommands {
     const weight = await service.getCharacteristic(dot ? DOT_NOTIFY_CHAR_UUID : WEIGHT_CHAR_UUID)
     weight.addEventListener('characteristicvaluechanged', this.onData)
     await weight.startNotifications()
-    const fallback = dot ? 'Timemore Dot' : 'BOOKOO'
+    const fallback = dot ? 'Timemore Dot' : tr('Bluetooth scale')
     // Advertised names are untrusted input: sanitize and bound them.
     this.patch({ connection: 'connected', name: sanitized(device.name ?? fallback, 40) || fallback })
     if (dot) {
