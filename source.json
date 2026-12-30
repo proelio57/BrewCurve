@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "3.12.0",
+          "buildVersion": "300",
+          "date": "2026-12-30T14:58:50Z",
+          "localizedDescription": "• Tap Coffee, Water or Yield before the shot to change it",
+          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.12.0/BrewCurve.ipa",
+          "size": 14512807,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "3.11.0",
           "buildVersion": "299",
           "date": "2026-12-30T13:41:53Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.6.1/BrewCurve.ipa",
           "size": 14224227,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "3.6.0",
-          "buildVersion": "290",
-          "date": "2026-12-24T09:24:07Z",
-          "localizedDescription": "• Switching tabs is quicker and calmer: the pages fade into each other with a small shift towards the chosen tab",
-          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.6.0/BrewCurve.ipa",
-          "size": 14220136,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewCurve connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "3.11.0",
-      "versionDate": "2026-12-30T13:41:53Z",
-      "versionDescription": "• The scale in Settings is called \"Bluetooth scale\" instead of \"BOOKOO scale\", since other scales work too",
-      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.11.0/BrewCurve.ipa",
-      "size": 14497563
+      "version": "3.12.0",
+      "versionDate": "2026-12-30T14:58:50Z",
+      "versionDescription": "• Tap Coffee, Water or Yield before the shot to change it",
+      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.12.0/BrewCurve.ipa",
+      "size": 14512807
     }
   ],
   "news": []
