@@ -130,7 +130,7 @@ fun BeanPickerRow(beans: List<Bean>, selectedId: String?, suggestEspresso: Boole
  * comes first with the reason, then the coffee brewed last.
  */
 @Composable
-private fun BeanSheet(beans: List<Bean>, selectedId: String?, suggestEspresso: Boolean?, onClose: () -> Unit, onSelect: (String?) -> Unit) {
+internal fun BeanSheet(beans: List<Bean>, selectedId: String?, suggestEspresso: Boolean?, onClose: () -> Unit, onSelect: (String?) -> Unit) {
     val container = LocalContainer.current
     val brews = container.repository.data.collectAsStateWithLifecycle().value.brews
     val picks = remember(beans, brews, suggestEspresso) {

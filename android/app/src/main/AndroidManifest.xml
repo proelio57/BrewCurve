@@ -25,6 +25,10 @@
          and, if you set one up, talking to your espresso machine (GaggiMate) in your Wi-Fi. No telemetry, ads or third-party servers. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Stickers on bags of beans. Android asks nothing for it, and it only works while the app is open. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+
     <!-- In-app APK updates from GitHub releases -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -64,6 +68,20 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="brewlog" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".StickerActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <!-- brewlog://bean/<id> on an NFC sticker. -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="brewlog" android:host="bean" />
             </intent-filter>
         </activity>
 
