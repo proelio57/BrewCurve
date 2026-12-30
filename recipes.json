@@ -425,6 +425,63 @@
     ]
   },
   {
+    "id": "heilandt",
+    "name": "heilandt",
+    "author": "BrewCurve Barista",
+    "method": "v60",
+    "summary": "Narrow ratio in five equal pours of 48 g, one every 30 s. For coffees that extract quickly because of their processing, so brewed cooler and slightly coarser than usual.",
+    "tasteNotes": "Silky and soft, with lots of sweetness and body and red fruit.",
+    "taste": {
+      "acidity": 2,
+      "sweetness": 5,
+      "body": 4,
+      "clarity": 3
+    },
+    "dose": 16,
+    "water": 240,
+    "temperature": 90,
+    "grind": "Medium, slightly coarser than usual (approx. 750–850 µm)",
+    "targetTime": 165,
+    "flowMin": 3,
+    "flowMax": 7,
+    "steps": [
+      {
+        "kind": "bloom",
+        "time": 0,
+        "target": 48,
+        "note": "Pour 1 of 5: 48 g, wet all the grounds evenly."
+      },
+      {
+        "kind": "pour",
+        "time": 30,
+        "target": 96,
+        "note": "Pour 2 of 5, to 96 g."
+      },
+      {
+        "kind": "pour",
+        "time": 60,
+        "target": 144,
+        "note": "Pour 3 of 5, to 144 g."
+      },
+      {
+        "kind": "pour",
+        "time": 90,
+        "target": 192,
+        "note": "Pour 4 of 5, to 192 g."
+      },
+      {
+        "kind": "pour",
+        "time": 120,
+        "target": 240,
+        "note": "Pour 5 of 5, to 240 g. Let it draw down."
+      }
+    ],
+    "tips": [
+      "Tastes bitter or dry: grind a little coarser first, then go down to 88 °C.",
+      "Tastes thin or sour: grind a little finer."
+    ]
+  },
+  {
     "id": "kasuya-switch-hybrid",
     "name": "Switch Hybrid",
     "author": "Tetsu Kasuya",
