@@ -446,7 +446,7 @@ fun SettingsScreen(nav: NavHostController) {
                 Spacer(Modifier.height(8.dp))
                 BrewCard {
                     Row(Modifier.fillMaxWidth().clickable { showScale = true }.padding(vertical = 6.dp)) {
-                        Text(container.scale.model.defaultName, Modifier.weight(1f))
+                        Text(tr("Bluetooth scale"), Modifier.weight(1f))
                         Text(if (isDemo) tr("Demo") else state.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     SwitchRow(tr("Demo scale (simulated pours)"), isDemo) { container.scale.setDemo(it) }
