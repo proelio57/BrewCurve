@@ -180,3 +180,13 @@ Pull requests run the unit tests of the apps they change, plus the web tests. Th
 ## Credits
 
 Recipes are based on the work of James Hoffmann, Tetsu Kasuya and Scott Rao, plus classic methods. Values are starting points. The BOOKOO protocol comes from [BOOKOO's open documentation](https://github.com/BooKooCode/OpenSource/blob/main/bookoo_mini_scale/protocols.md) and Beanconqueror's implementation.
+
+## License
+
+BrewCurve is licensed under [CC BY-NC-SA 4.0](LICENSE), © proelio57 and the BrewCurve contributors. You may use, share and change it if you name BrewCurve and link to this repository, say what you changed, keep the same license for your version, and don't use it commercially. Contributions come under the same license.
+
+These parts keep their own licenses:
+
+- The Nunito font: [SIL Open Font License 1.1](android/app/src/main/assets/licenses/Nunito-OFL.txt)
+- The Tesseract language data in `android/app/src/main/assets/tessdata` and the Gradle wrapper in `android/`: [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+- Libraries that the build downloads: the license of each library
