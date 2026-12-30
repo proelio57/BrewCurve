@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "3.11.0",
+          "buildVersion": "299",
+          "date": "2026-12-30T13:41:53Z",
+          "localizedDescription": "• The scale in Settings is called \"Bluetooth scale\" instead of \"BOOKOO scale\", since other scales work too",
+          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.11.0/BrewCurve.ipa",
+          "size": 14497563,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "3.10.0",
           "buildVersion": "298",
           "date": "2026-12-28T19:07:49Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.6.0/BrewCurve.ipa",
           "size": 14220136,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "3.5.0",
-          "buildVersion": "286",
-          "date": "2026-12-24T06:20:08Z",
-          "localizedDescription": "• The app now speaks German too: pick the language at the top of Settings, English stays the default\n• The accent colors are a touch warmer\n• Voice prompts, widgets and the built-in recipes are in German as well",
-          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.5.0/BrewCurve.ipa",
-          "size": 15405474,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewCurve connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "3.10.0",
-      "versionDate": "2026-12-28T19:07:49Z",
-      "versionDescription": "• \"Milk drink\" stays the way you set it, also after a restart and with another recipe\n• Forgot it? Switch \"Milk drink\" on or off before or during the shot\n• BrewCurve notices when you are done steaming and asks to switch the machine off. After two times yes it goes off by itself\n• When weighing the milk, a milk pitcher fills up to the target instead of a thin bar\n• The Flush button is bigger and stays at the bottom of the rating screen, within reach of your thumb",
-      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.10.0/BrewCurve.ipa",
-      "size": 14494822
+      "version": "3.11.0",
+      "versionDate": "2026-12-30T13:41:53Z",
+      "versionDescription": "• The scale in Settings is called \"Bluetooth scale\" instead of \"BOOKOO scale\", since other scales work too",
+      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.11.0/BrewCurve.ipa",
+      "size": 14497563
     }
   ],
   "news": []
