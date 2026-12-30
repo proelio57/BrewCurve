@@ -51,7 +51,7 @@ struct SettingsView: View {
             }
             Section {
                 SettingsLink(title: tr("Scale"), symbol: "scalemass",
-                             summary: "\(scale.model.defaultName) · \(scale.isDemo ? tr("Demo") : scale.state.label)") {
+                             summary: scale.isDemo ? tr("Demo") : scale.state.label) {
                     SettingsScaleView()
                 }
             }
@@ -161,7 +161,7 @@ struct SettingsScaleView: View {
         Form {
             Section {
                 Button { showScale = true } label: {
-                    LabeledContent(scale.model.defaultName, value: scale.isDemo ? tr("Demo") : scale.state.label)
+                    LabeledContent(tr("Bluetooth scale"), value: scale.isDemo ? tr("Demo") : scale.state.label)
                 }
                 Toggle(tr("Demo scale (simulated pours)"), isOn: $scale.isDemo)
             } footer: {

@@ -5,9 +5,10 @@ import CoreBluetooth
 enum ScaleModel: String, CaseIterable {
     case bookoo, timemoreDot
 
+    /// Shown for a scale that doesn't send a name.
     var defaultName: String {
         switch self {
-        case .bookoo: return tr("BOOKOO scale")
+        case .bookoo: return tr("Bluetooth scale")
         case .timemoreDot: return "Timemore Dot"
         }
     }

@@ -110,6 +110,7 @@ import com.brewlog.app.ui.components.SectionHeader
 import com.brewlog.app.ui.components.StatView
 import com.brewlog.app.ui.components.TasteProfileBars
 import com.brewlog.app.ui.components.icon
+import com.brewlog.app.ui.components.rememberFileImport
 import com.brewlog.app.ui.switchTab
 
 @Composable
@@ -120,23 +121,8 @@ fun RecipeListScreen(nav: NavHostController, tab: NavBackStackEntry) {
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     var showMenu by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
-    var importResult by remember { mutableStateOf<String?>(null) }
 
-    val filePicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent(),
-    ) { uri ->
-        if (uri != null) {
-            try {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                if (bytes != null) {
-                    val summary = com.brewlog.app.data.DataImporter.importData(bytes, container.repository, container.presets)
-                    importResult = summary.message
-                }
-            } catch (e: Exception) {
-                importResult = tr("Import failed: {error}", "error" to (e.localizedMessage ?: tr("Unknown error")))
-            }
-        }
-    }
+    val importFile = rememberFileImport()
 
     val opened = rememberOpened(nav, tab) { Routes.recipe(it) }
     // Nothing opened yet: the recipe chosen for the next brew.
@@ -206,17 +192,8 @@ fun RecipeListScreen(nav: NavHostController, tab: NavBackStackEntry) {
             onDismissRequest = { showImportDialog = false },
             onSelectFileToImport = {
                 showImportDialog = false
-                filePicker.launch("*/*")
+                importFile()
             },
-        )
-    }
-
-    importResult?.let { message ->
-        AlertDialog(
-            onDismissRequest = { importResult = null },
-            title = { Text(tr("Import")) },
-            text = { Text(message) },
-            confirmButton = { TextButton(onClick = { importResult = null }) { Text(tr("OK")) } },
         )
     }
 }

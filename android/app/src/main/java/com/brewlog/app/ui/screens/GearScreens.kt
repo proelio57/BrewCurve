@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -89,6 +91,8 @@ import com.brewlog.app.ui.components.BrewCard
 import com.brewlog.app.ui.components.FilterIcon
 import com.brewlog.app.ui.components.PillChip
 import com.brewlog.app.ui.components.SectionHeader
+import com.brewlog.app.ui.components.rememberBackupExport
+import com.brewlog.app.ui.components.rememberFileImport
 import com.brewlog.app.ui.theme.GoodGreen
 import com.brewlog.app.ui.theme.WarnOrange
 import kotlinx.coroutines.launch
@@ -423,6 +427,8 @@ fun SettingsScreen(nav: NavHostController) {
     val machine by container.machine.state.collectAsStateWithLifecycle()
     var showScale by remember { mutableStateOf(false) }
     var showPressure by remember { mutableStateOf(false) }
+    val importFile = rememberFileImport()
+    val exportBackup = rememberBackupExport()
     fun update(transform: (com.brewlog.app.domain.AppSettings) -> com.brewlog.app.domain.AppSettings) = container.settings.update(transform)
 
     BrewScreen(title = tr("Settings"), onBack = { nav.popBackStack() }) { padding ->
@@ -446,7 +452,7 @@ fun SettingsScreen(nav: NavHostController) {
                 Spacer(Modifier.height(8.dp))
                 BrewCard {
                     Row(Modifier.fillMaxWidth().clickable { showScale = true }.padding(vertical = 6.dp)) {
-                        Text(container.scale.model.defaultName, Modifier.weight(1f))
+                        Text(tr("Bluetooth scale"), Modifier.weight(1f))
                         Text(if (isDemo) tr("Demo") else state.label, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     SwitchRow(tr("Demo scale (simulated pours)"), isDemo) { container.scale.setDemo(it) }
@@ -563,10 +569,14 @@ fun SettingsScreen(nav: NavHostController) {
                 }
             }
             item {
-                SectionHeader(tr(if (Features.askAi) "Backup & AI" else "Backup"))
+                SectionHeader(tr(if (Features.askAi) "Backup & AI" else "Backup & import"))
                 Spacer(Modifier.height(8.dp))
                 BrewCard {
+                    LinkRow(tr("Export backup"), Icons.Filled.FileUpload, exportBackup)
+                    LinkRow(tr("Import…"), Icons.Filled.FileDownload, importFile)
                     LinkRow(tr("Git backup"), Icons.Filled.CloudUpload) { nav.navigate(Routes.GIT_BACKUP) }
+                    Text(tr("Your data lives only on this device. Save a backup now and then. The backup works in the iOS and web app too, so you can move your journal between devices. Importing adds what's new and never deletes anything. Import also reads recipe files, GaggiMate profiles (exported from its web interface) and Beanconqueror backups (.zip or .json)."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
                     if (Features.askAi) {
                         HorizontalDivider(Modifier.padding(vertical = 6.dp))
                         LinkRow(tr("Ask Claude (AI)"), Icons.Filled.AutoAwesome) { nav.navigate(Routes.AI) }
