@@ -294,6 +294,7 @@ private fun brewAgain(container: com.brewlog.app.AppContainer, brew: Brew, water
     if (recipe != null) {
         setup.select(container.allRecipes().firstOrNull { it.id == brew.recipeId } ?: recipe)
         setup.dose = brew.dose
+        if (isEspresso) setup.setYield(recipe.water, forDose = recipe.dose)
         setup.milk = recipe.milk ?: 0.0
         setup.waterTemp = waterTemp ?: brew.waterTemp
     }

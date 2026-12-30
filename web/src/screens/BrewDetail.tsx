@@ -247,6 +247,7 @@ function brewAgain(brew: Brew, waterTemp: number | null): void {
   if (brew.recipe) {
     setup.select(allRecipes().find((r) => r.id === brew.recipeId) ?? brew.recipe)
     setup.patch({ dose: brew.dose, waterTemp: waterTemp ?? brew.waterTemp })
+    if (brew.recipe.method === 'espresso') setup.setYield(brew.recipe.water, brew.recipe.dose)
   }
   setup.patch({ beanId: brew.beanId, grindText: brew.grindSetting })
   if (exists(brew.brewerId)) setup.patch({ brewerId: brew.brewerId })

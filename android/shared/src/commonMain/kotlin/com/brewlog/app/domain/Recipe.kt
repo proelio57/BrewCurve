@@ -161,6 +161,19 @@ data class Recipe(
         )
     }
 
+    /** Copy with another amount of water (or yield) for the same dose; the targets on the way follow it. */
+    fun withWater(newWater: Double): Recipe {
+        if (water <= 0 || newWater <= 0 || abs(newWater - water) <= 0.01) return this
+        val factor = newWater / water
+        return copy(
+            water = newWater,
+            steps = steps.map { step ->
+                val target = step.target
+                if (target != null) step.copy(target = roundHalfAway(target * factor)) else step
+            },
+        )
+    }
+
     /** Expected cumulative weight over time, used to draw the "ideal" line on charts. */
     fun targetCurve(): List<Pair<Double, Double>> {
         val points = mutableListOf(0.0 to 0.0)

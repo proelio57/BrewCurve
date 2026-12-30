@@ -380,4 +380,60 @@ class DosingAndAdviceTest {
         now += 17_000; session.ingest(recipe.water + 1, now)
         assertTrue(session.stopRequested)
     }
+
+    // Dose and yield changed by hand before the shot
+
+    private fun espressoSetup(): com.brewlog.app.data.BrewSetupState {
+        val recipe = bundledRecipes().first { it.method.isEspresso }.copy(dose = 18.0, water = 36.0, steps = listOf(
+            com.brewlog.app.domain.RecipeStep(com.brewlog.app.domain.StepKind.PREINFUSE, 0.0),
+            com.brewlog.app.domain.RecipeStep(com.brewlog.app.domain.StepKind.EXTRACT, 8.0, 36.0)))
+        return com.brewlog.app.data.BrewSetupState(FakeSharedPreferences(), listOf(recipe), com.brewlog.app.data.SetupScope.ESPRESSO)
+    }
+
+    @Test
+    fun yieldFollowsTheDoseAlsoWhenSetByHand() {
+        val setup = espressoSetup()
+        val session = BrewSession(setup.scaledRecipe, FakeScale(), { AppSettings() }, {}, { 0L })
+        setup.dose = 20.0
+        session.setDose(20.0, setup::recipeFor)
+        assertEquals(20.0, session.dose, 0.0)
+        assertEquals(40.0, session.recipe.water, 0.0)
+        setup.setYield(50.0, forDose = 20.0)
+        session.updateRecipe(setup::recipeFor)
+        assertEquals(20.0, session.dose, 0.0)
+        assertEquals(50.0, session.recipe.water, 0.0)
+        assertEquals(50.0, session.recipe.steps[1].target!!, 0.0)
+        session.setDose(18.0, setup::recipeFor)
+        assertEquals(45.0, session.recipe.water, 0.0)
+
+        // The recipe's own yield again, and another recipe starts without the change.
+        setup.setYield(36.0, forDose = 18.0)
+        assertNull(setup.yieldRatio)
+        setup.setYield(45.0, forDose = 18.0)
+        setup.select(setup.recipe)
+        assertEquals(36.0, setup.scaledRecipe.water, 0.0)
+    }
+
+    /** The accidental start went back to Ready: the weighed dose is still there. */
+    @Test
+    fun aWeighedDoseStaysWithANewYieldButNotWithANewDose() {
+        val setup = espressoSetup()
+        var now = 0L
+        val session = BrewSession(setup.scaledRecipe, FakeScale(), { AppSettings(rinsePaper = false) }, {}, { now })
+        session.prepare()
+        repeat(12) { now += 100; session.ingest(18.7, now) }
+        session.ready()
+        session.setDose(20.0, setup::recipeFor)
+        assertEquals("fixed after Ready", 18.7, session.dose, 0.001)
+        session.startManually()
+        session.undoStart()
+        assertEquals(37.0, session.recipe.water, 0.0)
+        setup.setYield(40.0, forDose = session.recipe.dose)
+        session.updateRecipe(setup::recipeFor)
+        assertEquals(18.7, session.dose, 0.001)
+        assertEquals(40.0, session.recipe.water, 0.0)
+        session.setDose(20.0, setup::recipeFor)
+        assertEquals(20.0, session.dose, 0.0)
+        assertNull(session.state.value.weighedDose)
+    }
 }

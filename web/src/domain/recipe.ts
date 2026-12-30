@@ -163,6 +163,13 @@ export function scaled(recipe: Recipe, newDose: number): Recipe {
   }
 }
 
+/** A copy with another amount of water (or yield) for the same dose; the targets on the way follow it. */
+export function withWater(recipe: Recipe, water: number): Recipe {
+  if (recipe.water <= 0 || water <= 0 || Math.abs(water - recipe.water) <= 0.01) return recipe
+  const factor = water / recipe.water
+  return { ...recipe, water, steps: recipe.steps.map((s) => (s.target != null ? { ...s, target: roundHalfAway(s.target * factor) } : s)) }
+}
+
 /** Expected cumulative weight over time, used to draw the "ideal" line on charts. */
 export function targetCurve(recipe: Recipe): [number, number][] {
   const points: [number, number][] = [[0, 0]]

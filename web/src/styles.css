@@ -173,7 +173,9 @@ textarea.input { resize: vertical; min-height: 72px; }
 .live-scale { width: 48px; display: flex; flex-direction: column; align-items: center; white-space: nowrap; }
 /* Before the pour: a card in the brewer's color with the brewer, the task and the numbers. */
 .prepare .facts { gap: 6px; }
-.prepare .facts > div { flex: 1 1 auto; max-width: 100%; padding: 8px; }
+.prepare .facts > :is(div, button) { flex: 1 1 auto; max-width: 100%; padding: 8px; }
+.prepare .facts button { border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.prepare .facts button span { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .prepare { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 24px; background: linear-gradient(160deg, color-mix(in srgb, var(--tint) 30%, transparent), color-mix(in srgb, var(--tint) 7%, transparent) 70%), var(--card); }
 .stages { display: flex; gap: 6px; }
 .stages span { flex: 1; padding-top: 8px; font-size: 12px; font-weight: 600; color: var(--muted); background: linear-gradient(var(--fill), var(--fill)) top / 100% 4px no-repeat; }
@@ -185,7 +187,7 @@ textarea.input { resize: vertical; min-height: 72px; }
 .dose-readout { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
 .dose-readout b { font-size: 40px; font-weight: 600; line-height: 1; }
 .facts { display: flex; gap: 8px; }
-.facts > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, var(--card) 55%, transparent); }
+.facts > div, .facts > button { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, var(--card) 55%, transparent); }
 .facts b { color: var(--text); font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .readouts { display: flex; align-items: flex-end; justify-content: space-between; }
 .readout-label { font-size: 11px; font-weight: 600; color: var(--muted); }

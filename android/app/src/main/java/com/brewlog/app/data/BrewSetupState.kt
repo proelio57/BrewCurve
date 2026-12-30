@@ -12,6 +12,7 @@ import com.brewlog.app.domain.EquipmentType
 import com.brewlog.app.domain.MilkStep
 import com.brewlog.app.domain.Recipe
 import com.brewlog.app.domain.RecipeLibrary
+import com.brewlog.app.domain.roundHalfAway
 
 /** Which brew setup: pour-over keeps the `setup.*` keys, espresso has its own `espresso.*` keys. */
 enum class SetupScope(val keyPrefix: String) {
@@ -37,6 +38,10 @@ class BrewSetupState(
         private set
     var dose: Double by mutableDoubleStateOf(recipe.dose)
     var waterTemp: Double by mutableDoubleStateOf(recipe.temperature)
+
+    /** Espresso: yield per gram of coffee set by hand, so it follows the dose; null = the recipe's ratio. */
+    var yieldRatio: Double? by mutableStateOf(null)
+        private set
 
     /** The milk when the app was last closed. */
     private val savedMilk = saved("milk")
@@ -178,10 +183,21 @@ class BrewSetupState(
     val isGrindPinned: Boolean get() = pinnedGrindContext == grindContextKey
 
     val scaledRecipe: Recipe
-        get() = recipe.scaled(dose).let {
-            val milk = milk.takeIf { grams -> it.isEspresso && grams > 0 }
-            if (it.milk == milk) it else it.copy(milk = milk)
-        }
+        get() = recipeFor(dose)
+
+    /** The selected recipe with your yield and milk, for this dose. */
+    fun recipeFor(dose: Double): Recipe {
+        val ratio = yieldRatio
+        val scaled = recipe.scaled(dose).let { if (ratio != null && it.isEspresso) it.withWater(roundHalfAway(ratio * dose)) else it }
+        val milk = milk.takeIf { grams -> scaled.isEspresso && grams > 0 }
+        return if (scaled.milk == milk) scaled else scaled.copy(milk = milk)
+    }
+
+    /** The yield set by hand for this dose. The recipe's own yield follows the recipe again. */
+    fun setYield(grams: Double, forDose: Double) {
+        if (forDose <= 0 || grams <= 0) return
+        yieldRatio = if (grams == recipe.scaled(forDose).water) null else grams / forDose
+    }
 
     /** bean|grinder|recipe for which a history recommendation was last applied (emulates SwiftUI's onChange). */
     var lastRecommendationContext: String? = null
@@ -223,6 +239,7 @@ class BrewSetupState(
 
     fun select(recipe: Recipe) {
         this.recipe = recipe
+        yieldRatio = null
         dose = recipe.dose
         waterTemp = recipe.temperature
         milk = recipe.milk ?: saved("milkByHand") ?: 0.0

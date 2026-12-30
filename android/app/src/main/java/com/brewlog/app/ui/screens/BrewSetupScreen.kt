@@ -549,7 +549,7 @@ fun EspressoSetupCard(setup: BrewSetupState, machine: MachineManager) {
             onPlus = { setup.dose = minOf(30.0, setup.dose + 0.5) },
         )
         Spacer(Modifier.height(6.dp))
-        ValueRow(tr("Yield"), Icons.Filled.WaterDrop, "${recipe.water.grams()} · ${recipe.ratioText}")
+        YieldRow(recipe) { setup.setYield(it, forDose = setup.dose) }
         if (!machine.isConnected) {
             Spacer(Modifier.height(6.dp))
             ValueStepperRow(tr("Brew temperature"), Icons.Filled.Thermostat, "${setup.waterTemp.toInt()} °C",
@@ -558,6 +558,13 @@ fun EspressoSetupCard(setup: BrewSetupState, machine: MachineManager) {
             )
         }
     }
+}
+
+/** The yield with its ratio. */
+@Composable
+internal fun YieldRow(recipe: com.brewlog.app.domain.Recipe, onChange: (Double) -> Unit) {
+    ValueStepperRow(tr("Yield"), Icons.Filled.WaterDrop, "${recipe.water.grams()} · ${recipe.ratioText}",
+        onMinus = { onChange(maxOf(5.0, recipe.water - 1)) }, onPlus = { onChange(minOf(200.0, recipe.water + 1)) })
 }
 
 /** Milk drink or plain espresso, a section of the shot card: after the shot the machine switches to steam and the milk is weighed. */

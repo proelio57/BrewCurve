@@ -3,7 +3,7 @@ import SwiftUI
 /// Before the pour: the brewer to take, what to do with it now, and what goes in. In the brewer's color.
 struct PrepareCard: View {
     let session: BrewSession
-    /// Grind and temperature can be changed here, with a tap on their tile.
+    /// Every number can be changed here, with a tap on its tile.
     @Binding var config: BrewConfig
     @Environment(BrewSetup.self) private var setup
     @Environment(MachineManager.self) private var machine
@@ -44,21 +44,27 @@ struct PrepareCard: View {
                 if let weight = session.rinsingDose {
                     weighingFact(weight)
                 } else {
-                    fact(tr("Coffee"), session.dose.grams1)
+                    adjustableFact(tr("Coffee"), session.dose.grams1, .dose)
                 }
                 adjustableFact(tr("Grind"), grind ?? "–", .grind)
-                if machineSetsTemperature {
-                    fact(tr("Water"), "\(Int(config.waterTemp)) °C")
+                if machineTemperature != nil, !machine.kind.capabilities.contains(.temperatureNudge) {
+                    fact(tr("Water"), "\(Int(waterTemp)) °C")
                 } else {
-                    adjustableFact(tr("Water"), "\(Int(config.waterTemp)) °C", .temperature)
+                    adjustableFact(tr("Water"), "\(Int(waterTemp)) °C", .temperature)
                 }
-                if session.isEspresso { fact(tr("Yield|short"), session.recipe.water.grams) }
+                if session.isEspresso { adjustableFact(tr("Yield|short"), session.recipe.water.grams, .yield) }
             }
         }
         .padding(16)
         .background(gradient(method.tint), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .sheet(item: $adjusting) { AdjustSheet(kind: $0, config: byHand).appTint() }
+        .sheet(item: $adjusting) {
+            AdjustSheet(kind: $0, session: session, config: byHand, dose: dose, temperature: temperature) { grams in
+                setup.setYield(grams, forDose: session.recipe.dose)
+                session.updateRecipe(setup.recipe(forDose:))
+            }
+            .appTint()
+        }
     }
 
     /// Changes count for this brew and stay on the Brew tab for the next one.
@@ -76,9 +82,32 @@ struct PrepareCard: View {
         }
     }
 
-    /// GaggiMate's own target temperature is the one that counts.
-    private var machineSetsTemperature: Bool {
-        session.isEspresso && EspressoSetupView.machineTemperature(machine) != nil
+    private var dose: Binding<Double> {
+        Binding {
+            session.dose
+        } set: { new in
+            setup.dose = new
+            session.setDose(new, recipe: setup.recipe(forDose:))
+        }
+    }
+
+    /// GaggiMate's own target temperature is the one that counts, so it is the one changed.
+    private var machineTemperature: Double? {
+        session.isEspresso ? EspressoSetupView.machineTemperature(machine) : nil
+    }
+
+    private var waterTemp: Double { machineTemperature ?? config.waterTemp }
+
+    private var temperature: Binding<Double> {
+        Binding {
+            waterTemp
+        } set: { new in
+            if let current = machineTemperature {
+                machine.nudgeTemperature(up: new > current)
+            } else {
+                byHand.wrappedValue.waterTemp = new
+            }
+        }
     }
 
     private func gradient(_ tint: Color) -> LinearGradient {
@@ -94,20 +123,23 @@ struct PrepareCard: View {
         case .onTarget: .green
         case .over: .orange
         }
-        return fact(tr("Coffee"), Text(weight.scaleReadout).foregroundStyle(color)
-            + Text(" /\(planned)").font(.caption).foregroundStyle(.secondary))
-            .accessibilityIdentifier("brew.rinsingDose")
+        return adjustableFact(tr("Coffee"), Text(weight.scaleReadout).foregroundStyle(color)
+            + Text(" /\(planned)").font(.caption).foregroundStyle(.secondary), .dose, identifier: "brew.rinsingDose")
     }
 
     private func adjustableFact(_ label: String, _ value: String, _ kind: PrepareAdjustment) -> some View {
+        adjustableFact(label, Text(value), kind, identifier: "brew.adjust.\(kind.rawValue)")
+    }
+
+    private func adjustableFact(_ label: String, _ value: Text, _ kind: PrepareAdjustment, identifier: String) -> some View {
         Button {
             Haptics.tap()
             adjusting = kind
         } label: {
-            fact(label, Text(value), adjustable: true)
+            fact(label, value, adjustable: true)
         }
         .buttonStyle(PressableButtonStyle())
-        .accessibilityIdentifier("brew.adjust.\(kind.rawValue)")
+        .accessibilityIdentifier(identifier)
     }
 
     private func fact(_ label: String, _ value: String) -> some View { fact(label, Text(value)) }
@@ -155,14 +187,35 @@ struct PrepareCard: View {
 
 /// What a tap on a tile of the `PrepareCard` changes.
 private enum PrepareAdjustment: String, Identifiable {
-    case grind, temperature
+    case dose, grind, temperature, yield
     var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .dose: return tr("Coffee")
+        case .grind: return tr("Grind")
+        case .temperature: return tr("Temperature")
+        case .yield: return tr("Yield")
+        }
+    }
+
+    var height: CGFloat {
+        switch self {
+        case .grind: return 260
+        case .yield: return 195
+        case .dose, .temperature: return 170
+        }
+    }
 }
 
-/// Grind or temperature with the same controls as on the Brew tab, over the live screen.
+/// One of the numbers with the same controls as on the Brew tab, over the live screen.
 private struct AdjustSheet: View {
     let kind: PrepareAdjustment
+    let session: BrewSession
     @Binding var config: BrewConfig
+    @Binding var dose: Double
+    @Binding var temperature: Double
+    let onYield: (Double) -> Void
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
 
@@ -171,23 +224,28 @@ private struct AdjustSheet: View {
             ScrollView {
                 Group {
                     switch kind {
+                    case .dose:
+                        AmountStepper(title: tr("Coffee"), symbol: "circle.grid.3x3.fill", text: dose.grams1, value: $dose,
+                                      range: 5...(session.isEspresso ? 30 : 60), step: 0.5)
+                    case .yield:
+                        YieldStepper(recipe: session.recipe, onChange: onYield)
                     case .grind:
                         GrindInputView(spec: config.grinder?.grinderSpec, value: $config.grindValue, text: $config.grindText,
                                        recommendation: nil, focus: $focused, fieldIdentifier: "brew.adjust.grindValue")
                     case .temperature:
-                        AmountStepper(title: tr("Temperature"), symbol: "thermometer.medium", text: "\(Int(config.waterTemp)) °C",
-                                      value: $config.waterTemp, range: 70...100, step: 1)
+                        AmountStepper(title: tr("Temperature"), symbol: "thermometer.medium", text: "\(Int(temperature)) °C",
+                                      value: $temperature, range: 70...100, step: 1)
                     }
                 }
                 .padding()
             }
-            .navigationTitle(tr(kind == .grind ? "Grind" : "Temperature"))
+            .navigationTitle(kind.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(tr("Done")) { dismiss() } }
             }
         }
-        .presentationDetents([.height(kind == .grind ? 260 : 170)])
+        .presentationDetents([.height(kind.height)])
         .presentationDragIndicator(.visible)
     }
 }

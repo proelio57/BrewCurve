@@ -12,7 +12,7 @@ import { num1, tr } from '../domain/lang'
 import { GrindConverter } from '../domain/grindConverter'
 import {
   type Equipment, type GrinderSpec, beanAgeText, beanDisplayName, equipmentSubtitle, formatGrind, grindSuffix, ROAST_NAMES, machineReadsPressure, shownRange, type WeightSample } from '../domain/models'
-import { METHOD_NAMES, ratioText, shownTasteNotes, shownText } from '../domain/recipe'
+import { METHOD_NAMES, ratioText, shownTasteNotes, shownText, type Recipe } from '../domain/recipe'
 import { CONNECTION_LABELS, bluetoothSupported, insecureAddress } from '../scale/scaleManager'
 import { CapsuleSwitch, Card, IconCircle, NumberInput, SectionHeader, SelectRow, Sheet, Stat, Stepper, TasteBars, Toggle, TopBar } from '../ui/components'
 import { BrewerArt, IconTile, METHOD_TINT, BeanBagArt, RemainingBar } from '../ui/art'
@@ -181,6 +181,7 @@ export function BrewSetupScreen() {
               onMinus={() => curSetup.patch({ dose: Math.max(5, s.dose - 0.5) })}
               onPlus={() => curSetup.patch({ dose: Math.min(30, s.dose + 0.5) })}
             />
+            <YieldStepper recipe={recipe} onChange={(yieldGrams) => curSetup.setYield(yieldGrams, s.dose)} />
             {machineState.connection === 'connected' ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '6px 0' }}>
                 <div className="row">
@@ -416,6 +417,14 @@ function GearRow({ label, addLabel, icon, items, value, onChange }: { label: str
     )
   }
   return <SelectRow label={label} icon={icon} options={items.map((e) => ({ id: e.id, name: e.name }))} value={value} onChange={onChange} />
+}
+
+/** The yield with its ratio. */
+export function YieldStepper({ recipe, onChange }: { recipe: Recipe; onChange: (grams: number) => void }) {
+  return (
+    <Stepper label={tr('Yield')} value={`${grams(recipe.water)} · ${ratioText(recipe)}`} icon={Droplet}
+      onMinus={() => onChange(Math.max(5, recipe.water - 1))} onPlus={() => onChange(Math.min(200, recipe.water + 1))} />
+  )
 }
 
 export function GrindInput({ spec, value, onValue, text, onText, recommendation }:

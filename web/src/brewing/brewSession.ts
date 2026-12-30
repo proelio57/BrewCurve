@@ -128,7 +128,7 @@ export class BrewSession {
 
   constructor(
     /** The recipe as planned (scaled to the dose chosen on the Brew tab). */
-    readonly plannedRecipe: Recipe,
+    public plannedRecipe: Recipe,
     private readonly scale: ScaleCommands,
     private readonly settings: () => AppSettings,
     private readonly onCue: (cue: BrewCue) => void,
@@ -264,6 +264,29 @@ export class BrewSession {
     if (this.phase !== 'dosing') return
     this.scale.dosingFinished()
     this.phase = 'preparing'
+    this.publish()
+  }
+
+  private get isPreparing(): boolean {
+    return this.phase === 'rinsing' || this.phase === 'dosing' || this.phase === 'preparing'
+  }
+
+  /** The dose set by hand before the pour. It counts instead of one weighed before. `recipeFor`: the recipe for a dose. */
+  setDose(dose: number, recipeFor: (dose: number) => Recipe): void {
+    if (!this.isPreparing) return
+    this.plannedRecipe = recipeFor(dose)
+    this.recipe = this.plannedRecipe
+    this.weighedDose = null
+    this.dosePinged = false
+    this.publish()
+  }
+
+  /** The yield changed by hand before the pour; a weighed dose stays. `recipeFor`: the recipe for a dose. */
+  updateRecipe(recipeFor: (dose: number) => Recipe): void {
+    if (!this.isPreparing) return
+    const weighed = this.recipe.dose
+    this.plannedRecipe = recipeFor(this.plannedDose)
+    this.recipe = recipeFor(weighed)
     this.publish()
   }
 

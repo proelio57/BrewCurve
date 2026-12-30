@@ -1,17 +1,18 @@
-import { ArrowDownToLine, CircleCheck, Droplet, Gauge, Play, Scale, SkipForward, Square, TriangleAlert, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { ArrowDownToLine, CircleCheck, Droplet, Gauge, Pencil, Play, Scale, SkipForward, Square, Thermometer, TriangleAlert, X, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { RESCALE_THRESHOLD, doseProgress, type DoseStatus } from '../brewing/dosing'
-import { goBack, live, machine, navigate, pressure, repository, scale, settings, wakeLock, type BrewConfig } from '../app'
+import { espressoSetup, goBack, live, machine, navigate, pressure, repository, scale, settings, setup as filterSetup, wakeLock, type BrewConfig } from '../app'
 import type { BrewSession, BrewSnapshot } from '../brewing/brewSession'
 import { useStore } from '../data/store'
 import { grams, grams1, mmss, newId, scaleReadout } from '../domain/format'
 import { num1, tr } from '../domain/lang'
-import { formatGrind, machineReadsPressure, type Brew } from '../domain/models'
+import { MACHINE_CAPABILITIES, formatGrind, machineReadsPressure, type Brew } from '../domain/models'
 import { METHOD_NAMES, STEP_TITLES, isPour, isPourTime, pourStyle, startLights, shownNote, stepHeadline, type RecipeStep } from '../domain/recipe'
 import { BrewerArt, METHOD_TINT } from '../ui/art'
 import { POUR_LABELS, PourPattern, StartLights } from '../ui/pour'
 import { BrewChart, MachineChart } from '../ui/chart'
-import { Card, STEP_ICONS } from '../ui/components'
+import { Card, STEP_ICONS, Sheet, Stepper } from '../ui/components'
+import { GrindInput, YieldStepper } from './BrewSetup'
 
 export function LiveBrew() {
   const active = live.brew
@@ -22,7 +23,13 @@ export function LiveBrew() {
   return <LiveBrewInner config={active.config} session={active.session} />
 }
 
-function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewSession }) {
+function LiveBrewInner({ config: started, session }: { config: BrewConfig; session: BrewSession }) {
+  // The numbers can still be changed until the pour.
+  const [config, setConfig] = useState(started)
+  const changeConfig = (patch: Partial<BrewConfig>) => {
+    if (live.brew) live.brew.config = { ...live.brew.config, ...patch }
+    setConfig((current) => ({ ...current, ...patch }))
+  }
   const snapshot = useStore(session.state)
   const scaleState = useStore(scale.state)
   const machineState = useStore(machine.state)
@@ -30,6 +37,11 @@ function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewS
   const keepAwake = useStore(settings).keepAwake
   const espresso = session.isEspresso
   const showMachine = session.hasPressure || (espresso && machineState.connection === 'connected')
+
+  // The machine's own target temperature is the one that counts, also when it is changed here.
+  const target = machineState.status.targetTemperature
+  const machineTemp = espresso && machineState.connection === 'connected' && target != null && target >= 70 && target <= 105 ? target : null
+  const waterTemp = machineTemp ?? config.waterTemp
 
   const close = () => {
     session.discard()
@@ -44,7 +56,7 @@ function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewS
     const brew: Brew = {
       id: newId(), date: Date.now(), recipeId: session.recipe.id, recipeName: session.recipe.name, recipe: session.recipe,
       dose: session.dose, targetWater: session.recipe.water, finalWeight: session.finalWeight, totalTime: session.elapsed,
-      waterTemp: config.waterTemp, grindSetting: config.grindText, grindValue: config.grindValue, suggestedGrind: null,
+      waterTemp, grindSetting: config.grindText, grindValue: config.grindValue, suggestedGrind: null,
       brewerId: config.brewer?.id ?? null, brewerName: config.brewer?.name ?? '',
       grinderId: config.grinder?.id ?? null, grinderName: config.grinder?.name ?? '', grinderSpec: config.grinder?.grinder ?? null,
       filterId: config.filter?.id ?? null, filterName: config.filter?.name ?? '', filterFlow: config.filter?.filterFlow ?? null,
@@ -110,7 +122,7 @@ function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewS
         <button className="icon-btn filled" aria-label={tr('Close')} onClick={confirmClose}><X size={22} /></button>
         <div className="grow" style={{ textAlign: 'center' }}>
           <div className="title">{session.recipe.name}</div>
-          <div className="small muted">{grams1(snapshot.weighedDose ?? config.dose)} : {grams(session.recipe.water)} · {Math.round(config.waterTemp)} °C</div>
+          <div className="small muted">{grams1(snapshot.weighedDose ?? config.dose)} : {grams(session.recipe.water)} · {Math.round(waterTemp)} °C</div>
         </div>
         <span className="live-scale">
           <span className="row" style={{ justifyContent: 'center', gap: 4 }}>
@@ -122,7 +134,7 @@ function LiveBrewInner({ config, session }: { config: BrewConfig; session: BrewS
         </span>
       </div>
 
-      {preparing ? <PrepareCard config={config} session={session} snapshot={snapshot} /> : espresso ? (
+      {preparing ? <PrepareCard config={config} session={session} snapshot={snapshot} waterTemp={waterTemp} machineTemp={machineTemp} onConfig={changeConfig} /> : espresso ? (
         <EspressoShotReadouts snapshot={snapshot} session={session} machineState={machineState} pressureState={pressureState} />
       ) : (
         <div className="readouts">
@@ -429,8 +441,13 @@ const CARAFE = 'M30 10h52l-4 24c14 10 22 26 22 44 0 24-12 38-22 38H34c-10 0-22-1
 const WAVE = 'M-88 0q22-8 44 0t44 0 44 0 44 0 44 0 44 0V12H-88z'
 const SPLASH = [-46, -30, -17, -5, 8, 21, 34, 48]
 
-/** Before the pour: the brewer to take, what to do with it now, and what goes in. */
-function PrepareCard({ config, session, snapshot }: { config: BrewConfig; session: BrewSession; snapshot: BrewSnapshot }) {
+type Adjustment = 'dose' | 'grind' | 'temperature' | 'yield'
+
+/** Before the pour: the brewer to take, what to do with it now, and what goes in. Every number can be changed with a tap on it. */
+function PrepareCard({ config, session, snapshot, waterTemp, machineTemp, onConfig }: {
+  config: BrewConfig; session: BrewSession; snapshot: BrewSnapshot; waterTemp: number; machineTemp: number | null; onConfig: (patch: Partial<BrewConfig>) => void
+}) {
+  const [adjusting, setAdjusting] = useState<Adjustment | null>(null)
   const espresso = session.isEspresso
   const method = config.brewer?.method ?? session.recipe.method
   const brewer = config.brewer?.name || (method === 'universal' ? null : METHOD_NAMES[method])
@@ -440,10 +457,29 @@ function PrepareCard({ config, session, snapshot }: { config: BrewConfig; sessio
   const beansNext = phase === 'dosing' || (phase === 'rinsing' && settings.get().weighBeansFirst && scale.isReady)
   const stages = [...(settings.get().rinsePaper && !espresso ? [tr('Rinse')] : []), beansNext ? tr('Beans') : tr('Set up'), espresso ? tr('Shot') : tr('Pour')]
   const stage = phase === 'rinsing' ? 0 : stages.length - 2
-  const facts: [string, string][] = [
-    [tr('Coffee'), grams1(dose)], ...(grind ? [[tr('Grind'), grind] as [string, string]] : []),
-    [tr('Water'), `${Math.round(config.waterTemp)} °C`], ...(espresso ? [[tr('Yield|short'), grams(session.recipe.water)] as [string, string]] : []),
+  // What is changed here also stays on the Brew tab, for the next brew.
+  const setup = espresso ? espressoSetup : filterSetup
+  const setDose = (value: number) => {
+    setup.patch({ dose: value })
+    session.setDose(value, setup.recipeFor)
+    onConfig({ dose: value, recipe: session.plannedRecipe })
+  }
+  const setYield = (value: number) => {
+    setup.setYield(value, session.recipe.dose)
+    session.updateRecipe(setup.recipeFor)
+    onConfig({ recipe: session.plannedRecipe })
+  }
+  const nudgeTemp = (up: boolean) => {
+    if (machineTemp != null) return machine.nudgeTemperature(up)
+    const value = Math.min(100, Math.max(70, config.waterTemp + (up ? 1 : -1)))
+    setup.patch({ waterTemp: value })
+    onConfig({ waterTemp: value })
+  }
+  const canSetTemp = machineTemp == null || MACHINE_CAPABILITIES[machine.state.get().kind].has('temperatureNudge')
+  const facts: [Adjustment, string, string][] = [
+    ['dose', tr('Coffee'), grams1(dose)], ['grind', tr('Grind'), grind || '–'], ['temperature', tr('Water'), `${Math.round(waterTemp)} °C`],
   ]
+  if (espresso) facts.push(['yield', tr('Yield|short'), grams(session.recipe.water)])
   const title = phase === 'rinsing' ? tr('Rinse the paper')
     : phase === 'dosing' ? (espresso ? tr('Weigh the beans') : tr('Pour in the beans'))
       : espresso ? tr('Lock in the portafilter, cup on the scale') : snapshot.usesScale ? tr('Put it on the scale') : tr('Add the coffee')
@@ -464,8 +500,27 @@ function PrepareCard({ config, session, snapshot }: { config: BrewConfig; sessio
         </div>
       </div>
       <div className="facts">
-        {facts.map(([label, value]) => <div key={label}><span className="tiny muted">{label}</span><b className="tnum">{value}</b></div>)}
+        {facts.map(([kind, label, value]) => kind === 'temperature' && !canSetTemp
+          ? <div key={kind}><span className="tiny muted">{label}</span><b className="tnum">{value}</b></div>
+          : (
+            <button key={kind} onClick={() => setAdjusting(kind)}>
+              <span className="tiny muted">{label}<Pencil size={10} /></span><b className="tnum">{value}</b>
+            </button>
+          ))}
       </div>
+      {adjusting && (
+        <Sheet onClose={() => setAdjusting(null)}>
+          {adjusting === 'dose' && <Stepper label={tr('Coffee')} value={grams1(dose)} icon={Scale}
+            onMinus={() => setDose(Math.max(5, dose - 0.5))} onPlus={() => setDose(Math.min(espresso ? 30 : 60, dose + 0.5))} />}
+          {adjusting === 'grind' && <GrindInput spec={config.grinder?.grinder ?? null} value={config.grindValue} text={config.grindText} recommendation={null}
+            onValue={(grindValue) => { setup.setGrind(grindValue); onConfig({ grindValue }) }}
+            onText={(grindText) => { setup.patch({ grindText }); onConfig({ grindText }) }} />}
+          {adjusting === 'temperature' && <Stepper label={tr('Temperature')} value={`${Math.round(waterTemp)} °C`} icon={Thermometer}
+            onMinus={() => nudgeTemp(false)} onPlus={() => nudgeTemp(true)} />}
+          {adjusting === 'yield' && <YieldStepper recipe={session.recipe} onChange={setYield} />}
+          <button className="btn-primary" onClick={() => setAdjusting(null)}>{tr('Done')}</button>
+        </Sheet>
+      )}
     </div>
   )
 }

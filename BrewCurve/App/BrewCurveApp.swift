@@ -120,6 +120,8 @@ final class BrewSetup {
     var recipe: Recipe
     var dose: Double
     var waterTemp: Double
+    /// Espresso: yield per gram of coffee set by hand, so it follows the dose; nil = the recipe's ratio.
+    var yieldRatio: Double?
     /// Espresso: milk in grams for this drink (0 = espresso only). Starts at the recipe's amount, or without one at
     /// what was last set by hand.
     var milk: Double = 0 { didSet { defaults.set(milk, forKey: scope.key("milk")) } }
@@ -195,14 +197,25 @@ final class BrewSetup {
     /// The key under which this setup remembers its recipe (custom recipes are restored from it at launch).
     var recipeIDKey: String { scope.key("recipeID") }
 
-    var scaledRecipe: Recipe {
+    var scaledRecipe: Recipe { recipe(forDose: dose) }
+
+    /// The selected recipe with your yield and milk, for this dose.
+    func recipe(forDose dose: Double) -> Recipe {
         var scaled = recipe.scaled(toDose: dose)
+        if let yieldRatio, recipe.method.isEspresso { scaled = scaled.with(water: (yieldRatio * dose).rounded()) }
         scaled.milk = recipe.method.isEspresso && milk > 0 ? milk : nil
         return scaled
     }
 
+    /// The yield set by hand for this dose. The recipe's own yield follows the recipe again.
+    func setYield(_ grams: Double, forDose dose: Double) {
+        guard dose > 0, grams > 0 else { return }
+        yieldRatio = grams == recipe.scaled(toDose: dose).water ? nil : grams / dose
+    }
+
     func select(_ recipe: Recipe) {
         self.recipe = recipe
+        yieldRatio = nil
         dose = recipe.dose
         waterTemp = recipe.temperature
         milk = recipe.milk ?? defaults.double(forKey: milkByHandKey)
@@ -268,15 +281,16 @@ extension BrewSetup {
         }
     }
 
-    /// Dose, temperature and milk follow the recipe unless they were changed by hand.
+    /// Dose, yield, temperature and milk follow the recipe unless they were changed by hand.
     private func refresh(_ new: Recipe, replacing old: Recipe) {
         guard new.method.isEspresso == (scope == .espresso) else {
             // Now a recipe for the other mode, where it can be picked.
             if let preset = RecipeLibrary.presets.first(where: { $0.method.isEspresso == (scope == .espresso) }) { select(preset) }
             return
         }
-        let (dose, waterTemp, milk) = (self.dose, self.waterTemp, self.milk)
+        let (dose, waterTemp, milk, yieldRatio) = (self.dose, self.waterTemp, self.milk, self.yieldRatio)
         select(new)
+        self.yieldRatio = yieldRatio
         if dose != old.dose { self.dose = dose }
         if waterTemp != old.temperature { self.waterTemp = waterTemp }
         self.milk = milk != old.milk ?? 0 ? milk : new.milk ?? 0

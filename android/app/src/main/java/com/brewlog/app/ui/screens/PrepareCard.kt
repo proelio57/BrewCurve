@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -73,11 +75,13 @@ val BrewConfig.brewerLabel: String?
 /** Before the pour: the brewer to take, what to do with it now, and what goes in. In the brewer's color. */
 @Composable
 fun PrepareCard(config: BrewConfig, session: BrewSession, snapshot: BrewSnapshot, scaleReady: Boolean, rinses: Boolean, weighsBeans: Boolean,
-                machineSetsTemperature: Boolean, onConfig: (BrewConfig) -> Unit) {
-    // Grind and temperature can be changed here, with a tap on their tile.
+                waterTemp: Double, onTemperature: ((up: Boolean) -> Unit)?, onDose: (Double) -> Unit, onYield: (Double) -> Unit,
+                onConfig: (BrewConfig) -> Unit) {
+    // Every number can be changed here, with a tap on its tile. Without [onTemperature] only the machine sets that one.
     var adjusting by rememberSaveable { mutableStateOf<PrepareAdjustment?>(null) }
     val tint = config.brewerMethod.tint
     val espresso = session.isEspresso
+    val dose = snapshot.weighedDose ?: config.dose
     val beans = snapshot.phase == BrewPhase.DOSING || (snapshot.phase == BrewPhase.RINSING && weighsBeans && scaleReady)
     val stages = listOfNotNull(tr("Rinse").takeIf { rinses && !espresso }, if (beans) tr("Beans") else tr("Set up"), if (espresso) tr("Shot") else tr("Pour"))
     val card = MaterialTheme.colorScheme.surface
@@ -103,40 +107,45 @@ fun PrepareCard(config: BrewConfig, session: BrewSession, snapshot: BrewSnapshot
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val rinsingDose = snapshot.rinsingDose
-            if (rinsingDose != null) WeighingFact(rinsingDose, session.plannedDose, Modifier.weight(1f))
-            else Fact(tr("Coffee"), (snapshot.weighedDose ?: config.dose).grams1(), Modifier.weight(1f))
+            if (rinsingDose != null) WeighingFact(rinsingDose, session.plannedDose, Modifier.weight(1f)) { adjusting = PrepareAdjustment.DOSE }
+            else Fact(tr("Coffee"), dose.grams1(), Modifier.weight(1f)) { adjusting = PrepareAdjustment.DOSE }
             val grind = config.grindValue?.let { value -> config.grinder?.grinder?.format(value) } ?: config.grindText
             Fact(tr("Grind"), grind.ifEmpty { "–" }, Modifier.weight(1f)) { adjusting = PrepareAdjustment.GRIND }
-            Fact(tr("Water"), "${config.waterTemp.toInt()} °C", Modifier.weight(1f),
-                onClick = if (machineSetsTemperature) null else ({ adjusting = PrepareAdjustment.TEMPERATURE }))
-            if (espresso) Fact(tr("Yield|short"), session.recipe.water.grams(), Modifier.weight(1f))
+            Fact(tr("Water"), "${waterTemp.toInt()} °C", Modifier.weight(1f),
+                onClick = if (onTemperature == null) null else ({ adjusting = PrepareAdjustment.TEMPERATURE }))
+            if (espresso) Fact(tr("Yield|short"), session.recipe.water.grams(), Modifier.weight(1f)) { adjusting = PrepareAdjustment.YIELD }
         }
     }
-    adjusting?.let { AdjustSheet(it, config, onConfig) { adjusting = null } }
-}
-
-/** What a tap on a tile of the [PrepareCard] changes. */
-private enum class PrepareAdjustment { GRIND, TEMPERATURE }
-
-/** Grind or temperature with the same controls as on the Brew tab, over the live screen. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AdjustSheet(kind: PrepareAdjustment, config: BrewConfig, onConfig: (BrewConfig) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    adjusting?.let { kind ->
+        AdjustSheet(onDismiss = { adjusting = null }) {
             when (kind) {
+                PrepareAdjustment.DOSE -> StepperRow(tr("Coffee"), dose.grams1(), Icons.Filled.Scale,
+                    onMinus = { onDose(maxOf(5.0, dose - 0.5)) },
+                    onPlus = { onDose(minOf(if (espresso) 30.0 else 60.0, dose + 0.5)) })
                 PrepareAdjustment.GRIND -> {
                     Text(tr("Grind"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     GrindInput(config.grinder?.grinder, config.grindValue, { onConfig(config.copy(grindValue = it)) },
                         config.grindText, { onConfig(config.copy(grindText = it)) }, recommendation = null)
                 }
-                PrepareAdjustment.TEMPERATURE -> StepperRow(tr("Temperature"), "${config.waterTemp.toInt()} °C", Icons.Filled.Thermostat,
-                    onMinus = { onConfig(config.copy(waterTemp = maxOf(70.0, config.waterTemp - 1))) },
-                    onPlus = { onConfig(config.copy(waterTemp = minOf(100.0, config.waterTemp + 1))) })
+                PrepareAdjustment.TEMPERATURE -> StepperRow(tr("Temperature"), "${waterTemp.toInt()} °C", Icons.Filled.Thermostat,
+                    onMinus = { onTemperature?.invoke(false) }, onPlus = { onTemperature?.invoke(true) })
+                PrepareAdjustment.YIELD -> YieldRow(session.recipe, onYield)
             }
         }
+    }
+}
+
+/** What a tap on a tile of the [PrepareCard] changes. */
+private enum class PrepareAdjustment { DOSE, GRIND, TEMPERATURE, YIELD }
+
+/** One of the numbers with the same controls as on the Brew tab, over the live screen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AdjustSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
@@ -156,7 +165,7 @@ private fun Fact(label: String, value: String, modifier: Modifier, onClick: (() 
 
 /** "15.1 /15 g": the beans can be weighed while the water runs through. */
 @Composable
-private fun WeighingFact(weight: Double, dose: Double, modifier: Modifier) {
+private fun WeighingFact(weight: Double, dose: Double, modifier: Modifier, onClick: () -> Unit) {
     val color = when (BeanDosing.status(weight, dose)) {
         BeanDosing.Status.ON_TARGET -> GoodGreen
         BeanDosing.Status.OVER -> WarnOrange
@@ -166,7 +175,7 @@ private fun WeighingFact(weight: Double, dose: Double, modifier: Modifier) {
     Fact(tr("Coffee"), buildAnnotatedString {
         withStyle(SpanStyle(color = color)) { append(weight.scaleReadout()) }
         withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)) { append(" /$planned") }
-    }, modifier)
+    }, modifier, onClick)
 }
 
 @Composable

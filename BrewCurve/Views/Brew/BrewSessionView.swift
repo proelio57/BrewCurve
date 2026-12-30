@@ -67,6 +67,7 @@ struct BrewSessionView: View {
             if milkBeforePending { session.waitForMilk() } else { session.activate() }
             UIDevice.current.beginGeneratingDeviceOrientationNotifications()
         }
+        .onChange(of: session.plannedRecipe.water) { loadBestCup() }
         .onDisappear {
             MachinePower.shared.brewScreenOpen = false
             session.deactivate()
@@ -167,6 +168,11 @@ struct BrewSessionView: View {
         showLandscapeChart = true
     }
 
+    /// The machine's target counts, also when it was changed on this screen.
+    private var waterTemp: Double {
+        (session.isEspresso ? EspressoSetupView.machineTemperature(machine) : nil) ?? config.waterTemp
+    }
+
     private var header: some View {
         HStack {
             Button {
@@ -192,7 +198,7 @@ struct BrewSessionView: View {
             Spacer()
             VStack(spacing: 2) {
                 Text(session.recipe.name).font(.headline)
-                Text("\(session.dose.grams1) : \(session.recipe.water.grams) · \(Int(config.waterTemp)) °C")
+                Text("\(session.dose.grams1) : \(session.recipe.water.grams) · \(Int(waterTemp)) °C")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -388,7 +394,7 @@ struct BrewSessionView: View {
         let recipeID = config.recipe.id
         let descriptor = FetchDescriptor<Brew>(predicate: #Predicate { $0.recipeID == recipeID && $0.rating >= 4 })
         guard let brews = try? context.fetch(descriptor) else { return }
-        bestCup = BestCup.curve(in: brews, recipeID: recipeID, beanID: config.bean?.id, water: config.recipe.water)
+        bestCup = BestCup.curve(in: brews, recipeID: recipeID, beanID: config.bean?.id, water: session.plannedRecipe.water)
     }
 
     private func primaryButton(_ title: String, symbol: String, tint: Color = .accentColor, action: @escaping () -> Void) -> some View {

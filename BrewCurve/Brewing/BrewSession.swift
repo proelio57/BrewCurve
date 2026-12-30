@@ -165,6 +165,25 @@ final class BrewSession {
         recipe.milk = grams
     }
 
+    /// The dose set by hand before the pour. It counts instead of one weighed before. `recipe`: the recipe for a dose.
+    func setDose(_ dose: Double, recipe recipeFor: (Double) -> Recipe) {
+        guard isPreparing else { return }
+        plannedRecipe = recipeFor(dose)
+        recipe = plannedRecipe
+        weighedDose = nil
+        // Beans weighed next to the rinsing only count close to the plan.
+        if phase == .rinsing, let settledDose, abs(settledDose - dose) >= BeanDosing.rescaleThreshold { self.settledDose = nil }
+        dosePinged = false
+    }
+
+    /// The yield changed by hand before the pour; a weighed dose stays. `recipe`: the recipe for a dose.
+    func updateRecipe(_ recipeFor: (Double) -> Recipe) {
+        guard isPreparing else { return }
+        let weighed = recipe.dose
+        plannedRecipe = recipeFor(plannedDose)
+        recipe = recipeFor(weighed)
+    }
+
     /// "Weigh the milk: Before the shot": the Live Activity starts with that step, before `activate()`.
     func waitForMilk() {
         milkComesFirst = true
