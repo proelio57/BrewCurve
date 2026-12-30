@@ -48,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavHostController
@@ -171,12 +172,23 @@ fun AppRoot() {
         if (container.activeBrew == null && container.pendingLink.value != null) container.forgetFinishedBrew()
         if ((container.activeBrew != null || container.finishedBrew != null) && nav.currentDestination?.route != Routes.LIVE) nav.navigate(Routes.LIVE)
     }
-    // Widgets open the app with brewlog://brew, …/weigh, …/journal or …/beans.
+    // A tapped sticker without beans to brew.
+    var unusedSticker by rememberSaveable { mutableStateOf<String?>(null) }
+    unusedSticker?.let { id ->
+        com.brewlog.app.ui.components.UnusedStickerDialog(id, onShow = { unusedSticker = null; nav.navigate(Routes.beanPage(it)) }) { unusedSticker = null }
+    }
+    // Widgets open the app with brewlog://brew, …/weigh, …/journal or …/beans, a sticker with …/bean/<id>.
     val link by container.pendingLink.collectAsState()
+    fun toast(text: String) = android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
     LaunchedEffect(link) {
         val target = link ?: return@LaunchedEffect
-        container.pendingLink.value = null
-        if (!container.settings.current.onboardingDone || container.activeBrew != null) return@LaunchedEffect
+        // Only this one: a newer link may have come in meanwhile.
+        container.pendingLink.compareAndSet(target, null)
+        if (!container.settings.current.onboardingDone) return@LaunchedEffect
+        if (container.activeBrew != null) {
+            if (target.startsWith("bean/")) toast(tr("Finish this brew first, then tap the sticker again."))
+            return@LaunchedEffect
+        }
         // The live screen may close before it gets to this, and the old brew would open again next time.
         container.forgetFinishedBrew()
         when (target) {
@@ -184,7 +196,17 @@ fun AppRoot() {
             "journal" -> nav.switchTab(Routes.JOURNAL)
             "beans" -> nav.switchTab(Routes.BEANS)
             "weigh" -> { nav.switchTab(Routes.BREW); nav.navigate(Routes.WEIGH) }
-            else -> if (target.startsWith("review/")) {
+            else -> if (target.startsWith("bean/")) {
+                val id = target.removePrefix("bean/")
+                val bean = container.repository.data.value.beans.firstOrNull { it.id == id && !it.isArchived }
+                if (bean == null) unusedSticker = id else {
+                    unusedSticker = null
+                    container.chooseBeans(id)
+                    container.haptics.tap()
+                    nav.switchTab(Routes.BREW)
+                    toast(tr("Next brew: {name}", "name" to bean.name))
+                }
+            } else if (target.startsWith("review/")) {
                 val id = target.removePrefix("review/")
                 if (id.isNotEmpty() && container.repository.data.value.brews.any { it.id == id }) {
                     nav.switchTab(Routes.JOURNAL)
