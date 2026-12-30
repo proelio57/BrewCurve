@@ -189,4 +189,5 @@ These parts keep their own licenses:
 
 - The Nunito font: [SIL Open Font License 1.1](android/app/src/main/assets/licenses/Nunito-OFL.txt)
 - The Tesseract language data in `android/app/src/main/assets/tessdata` and the Gradle wrapper in `android/`: [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+- La Marzocco's request signing follows [pylamarzocco](https://github.com/zweckj/pylamarzocco): [MIT License](https://github.com/zweckj/pylamarzocco/blob/main/LICENSE), © Josef Zweck
 - Libraries that the build downloads: the license of each library
