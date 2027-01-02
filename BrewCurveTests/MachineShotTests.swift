@@ -103,7 +103,7 @@ final class MachineShotTests: XCTestCase {
     func testAShotTheButtonStopsOnTheMachineLastsUntilThen() throws {
         machine.kind = .demo
         let (session, _) = try espresso(demoScale: false)
-        session.ready()
+        // Not "Ready" first: the demo machine would then wait 2.5 s for its planned shot, on a clock that stands still.
         machine.startShot()
         XCTAssertEqual(session.phase, .brewing)
         now.addTimeInterval(20)
