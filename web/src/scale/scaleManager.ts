@@ -2,6 +2,7 @@ import { Store } from '../data/store'
 import { tr } from '../domain/lang'
 import { pourSteps, type Recipe } from '../domain/recipe'
 import { sanitized } from '../domain/validation'
+import { bluetoothError } from './bluetooth'
 import { COMMAND_CHAR_UUID, type Command, PacketValidator, SERVICE_UUID, WEIGHT_CHAR_UUID, commandPacket } from './bookoo'
 import { DOT_COMMAND_CHAR_UUID, DOT_INIT_SEQUENCE, DOT_NOTIFY_CHAR_UUID, DOT_SERVICE_UUID, DotParser, dotPacket } from './timemoreDot'
 
@@ -27,6 +28,8 @@ export interface ScaleState {
   name: string | null
   rejectedPackets: number
   error: string | null
+  /** The last search ended without a device: offer the list of all devices. */
+  searchFailed: boolean
 }
 
 /** What the brew engine needs from a scale. */
@@ -67,7 +70,7 @@ export class ScaleManager implements ScaleCommands {
   constructor(demoEnabled: boolean, private readonly onDemoChange: (enabled: boolean) => void) {
     this.state = new Store<ScaleState>({
       connection: bluetoothSupported() ? 'idle' : 'unsupported',
-      isDemo: demoEnabled, weight: 0, battery: null, name: null, rejectedPackets: 0, error: null,
+      isDemo: demoEnabled, weight: 0, battery: null, name: null, rejectedPackets: 0, error: null, searchFailed: false,
     })
     if (demoEnabled) this.demo.start()
   }
@@ -101,26 +104,31 @@ export class ScaleManager implements ScaleCommands {
     this.onDemoChange(enabled)
   }
 
-  /** Opens the browser's device chooser (must be called from a tap/click). */
-  async connect(): Promise<void> {
+  /**
+   * Opens the browser's device chooser (must be called from a tap/click). With `anyDevice` it lists everything nearby, for
+   * browsers whose filters miss the scale.
+   */
+  async connect(anyDevice = false): Promise<void> {
     if (!bluetoothSupported()) return
+    let picked = false
     try {
-      this.patch({ error: null })
+      this.patch({ error: null, searchFailed: false })
       const device = await navigator.bluetooth.requestDevice({
-        filters: [
+        ...(anyDevice ? { acceptAllDevices: true } : { filters: [
           { namePrefix: 'BOOKOO' }, { namePrefix: 'bookoo' }, { namePrefix: 'Bookoo' }, { services: [SERVICE_UUID] },
           // Timemore Black Mirror Dot
           { namePrefix: 'TIMEMORE' }, { namePrefix: 'Timemore' }, { namePrefix: 'TES017' }, { namePrefix: 'Dot' }, { namePrefix: 'DOT' },
           { services: [DOT_SERVICE_UUID] },
-        ],
+        ] }),
         optionalServices: [SERVICE_UUID, DOT_SERVICE_UUID],
       })
+      picked = true
       this.device = device
       device.addEventListener('gattserverdisconnected', this.onDisconnected)
       await this.openConnection()
     } catch (error) {
       // User cancelled the chooser or the connection failed.
-      if (error instanceof Error && error.name !== 'NotFoundError') this.patch({ error: error.message.slice(0, 200) })
+      this.patch({ error: bluetoothError(error), searchFailed: !picked })
       if (this.state.get().connection === 'connecting') this.patch({ connection: 'idle' })
     }
   }
