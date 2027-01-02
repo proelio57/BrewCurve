@@ -2,6 +2,7 @@ import { Store } from '../data/store'
 import { tr } from '../domain/lang'
 import type { Recipe } from '../domain/recipe'
 import { sanitized } from '../domain/validation'
+import { bluetoothError, fullUuid } from './bluetooth'
 import { bluetoothSupported, monotonicMillis, type ConnectionState } from './scaleManager'
 
 // BOOKOO Espresso Monitor (pressure sensor). Same protocol as BookooMonitorProtocol.swift / BookooPressureProtocol.kt,
@@ -9,9 +10,9 @@ import { bluetoothSupported, monotonicMillis, type ConnectionState } from './sca
 // service 0x0FFF, commands on 0xFF01, data notifications on 0xFF02;
 // data `02 1B 00 00 <bar×100 hi> <lo> <battery> 00 00 00`; start `02 0C 01 00 00 00 0F`, stop `02 0C 00 00 00 00 0E`.
 
-export const MONITOR_SERVICE = 0x0fff
-export const MONITOR_COMMAND = 0xff01
-export const MONITOR_DATA = 0xff02
+export const MONITOR_SERVICE = fullUuid(0x0fff)
+export const MONITOR_COMMAND = fullUuid(0xff01)
+export const MONITOR_DATA = fullUuid(0xff02)
 export const START_COMMAND = [0x02, 0x0c, 0x01, 0x00, 0x00, 0x00, 0x0f]
 
 export interface PressureReading { bar: number; batteryPercent: number }
@@ -88,7 +89,7 @@ export class PressureMonitor {
       device.addEventListener('gattserverdisconnected', this.onDisconnected)
       await this.openConnection()
     } catch (error) {
-      if (error instanceof Error && error.name !== 'NotFoundError') this.patch({ error: error.message.slice(0, 200) })
+      this.patch({ error: bluetoothError(error) })
       if (this.state.get().connection === 'connecting') this.patch({ connection: 'idle' })
     }
   }

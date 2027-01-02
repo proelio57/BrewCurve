@@ -1,12 +1,14 @@
+import { fullUuid } from './bluetooth'
+
 // BOOKOO Themis Mini BLE protocol. 1:1 port of BookooProtocol.swift / .kt (no browser APIs, unit-testable).
 // Source: https://github.com/BooKooCode/OpenSource/blob/main/bookoo_mini_scale/protocols.md
 // and Beanconqueror's field-tested implementation.
 
-export const SERVICE_UUID = 0x0ffe
+export const SERVICE_UUID = fullUuid(0x0ffe)
 /** Weight notifications (20-byte packets). */
-export const WEIGHT_CHAR_UUID = 0xff11
+export const WEIGHT_CHAR_UUID = fullUuid(0xff11)
 /** Commands (6-byte packets). */
-export const COMMAND_CHAR_UUID = 0xff12
+export const COMMAND_CHAR_UUID = fullUuid(0xff12)
 export const WEIGHT_PACKET_LENGTH = 20
 /** Anything longer than this is rejected outright. */
 export const MAX_PACKET_LENGTH = 64

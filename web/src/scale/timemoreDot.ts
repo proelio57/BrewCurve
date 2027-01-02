@@ -1,11 +1,13 @@
+import { fullUuid } from './bluetooth'
+
 // Timemore Black Mirror Dot (TES017). Port of TimemoreDotProtocol.swift; community-documented protocol
 // (decentespresso/decaid #739, Sofronio/dot-scale-mate), not an official Timemore spec.
 // Frames: A5 5A | opcode | cmd | length (2, big-endian) | payload | 2-byte tail. Commands carry a CRC-16/MODBUS tail;
 // notifications leave it at 00 00, so incoming frames are checked for shape and plausibility, not CRC.
 
-export const DOT_SERVICE_UUID = 0xfff0
-export const DOT_NOTIFY_CHAR_UUID = 0xfff1
-export const DOT_COMMAND_CHAR_UUID = 0xfff2
+export const DOT_SERVICE_UUID = fullUuid(0xfff0)
+export const DOT_NOTIFY_CHAR_UUID = fullUuid(0xfff1)
+export const DOT_COMMAND_CHAR_UUID = fullUuid(0xfff2)
 const HEADER = 6
 const TAIL = 2
 const MAX_PAYLOAD = 64

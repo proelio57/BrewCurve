@@ -7,6 +7,7 @@ import type { Recipe } from '../domain/recipe'
 import { num1, tr } from '../domain/lang'
 import { MACHINE_MODES, gaggiMateUrl, isBrewing } from '../machine/gaggimate'
 import { type MachineKind, machineBlockedByHttps } from '../machine/machineManager'
+import { bluetoothError } from '../scale/bluetooth'
 import { CONNECTION_LABELS, bluetoothSupported } from '../scale/scaleManager'
 import { Card, Chip, SectionHeader, Sheet, Stat, Toggle } from '../ui/components'
 
@@ -118,6 +119,7 @@ export function EspressoSettings() {
   const state = useStore(machine.state)
   const sensor = useStore(pressure.state)
   const [host, setHost] = useState(state.host)
+  const [decentError, setDecentError] = useState<string | null>(null)
 
   const valid = gaggiMateUrl(host) != null
   const choose = (kind: MachineKind) => machine.configure(kind, valid ? host : state.host)
@@ -170,7 +172,10 @@ export function EspressoSettings() {
               <button
                 className="btn tinted"
                 style={{ marginTop: 8 }}
-                onClick={() => void machine.decent.connect()}
+                onClick={() => {
+                  setDecentError(null)
+                  machine.decent.connect().catch((error: unknown) => setDecentError(bluetoothError(error)))
+                }}
                 disabled={state.connection === 'connecting'}
               >
                 {state.connection === 'connected' ? tr('Connected') : tr('Search for Decent DE1')}
@@ -180,6 +185,7 @@ export function EspressoSettings() {
                 {tr('Web Bluetooth is not supported in this browser. Use Chrome or Edge.')}
               </div>
             )}
+            {decentError && <div className="small" style={{ color: 'var(--warn)' }}>{decentError}</div>}
           </>
         )}
 
