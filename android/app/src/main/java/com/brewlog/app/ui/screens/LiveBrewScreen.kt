@@ -177,7 +177,7 @@ fun LiveBrewScreen(nav: NavHostController) {
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted && container.activeBrew === brew) {
-            com.brewlog.app.brewing.BrewNotificationManager.show(context, brew.notificationContent(), brew.brewingFor)
+            com.brewlog.app.brewing.BrewNotificationManager.show(context, brew.notificationContent(), brew.notificationClock)
         }
     }
     LaunchedEffect(Unit) {

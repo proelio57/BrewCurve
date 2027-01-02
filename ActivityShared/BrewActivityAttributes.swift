@@ -39,9 +39,17 @@ struct BrewActivityAttributes: ActivityAttributes {
         var shortTitle = ""
         /// `weight` and `pourTarget` are the beans: shown in tenths of a gram.
         var isDosing = false
+        /// The time shown large runs down to `nextDate`, so you are back in time. A shot counts up: its time is the result.
+        var countsDown = false
 
         /// Rinsing, weighing the beans, taring: the timer doesn't run yet.
         var isWaiting: Bool { startDate == nil }
+
+        /// The current step, from its start to the next one, nil when there is nothing to count down to.
+        var countdown: ClosedRange<Date>? {
+            guard countsDown, finishedAt == nil, let stepDate, let nextDate, nextDate > stepDate else { return nil }
+            return stepDate...nextDate
+        }
     }
 
     var recipeName: String
