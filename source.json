@@ -16,6 +16,15 @@
       "category": "lifestyle",
       "versions": [
         {
+          "version": "3.14.0",
+          "buildVersion": "302",
+          "date": "2027-01-02T12:43:59Z",
+          "localizedDescription": "• The Coffee tile shows the live weight while you weigh the beans, for espresso too\n• Tap the Coffee tile to set the dose and use it without weighing\n• \"Hold to finish\" ends the brew at your first touch: the time you hold the button no longer counts. Let go early and the brew simply goes on\n• The step for the beans is no longer skipped when rinse water happens to weigh as much as the dose\n• The Live Activity counts down to the next step, with a progress ring in the Dynamic Island",
+          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.14.0/BrewCurve.ipa",
+          "size": 14536617,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "3.13.0",
           "buildVersion": "301",
           "date": "2026-12-30T15:40:26Z",
@@ -95,15 +104,6 @@
           "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.7.1/BrewCurve.ipa",
           "size": 14360781,
           "minOSVersion": "17.0"
-        },
-        {
-          "version": "3.7.0",
-          "buildVersion": "292",
-          "date": "2026-12-25T10:48:38Z",
-          "localizedDescription": "• Compare two brews from the journal: both curves in one chart and what was different\n• A bean's page shows which grind tasted best so far, for each grinder\n• Enter what a bag cost to see the price per cup, also in the statistics",
-          "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.7.0/BrewCurve.ipa",
-          "size": 14355441,
-          "minOSVersion": "17.0"
         }
       ],
       "appPermissions": {
@@ -114,11 +114,11 @@
           "NSLocalNetworkUsageDescription": "BrewCurve connects to your espresso machine (GaggiMate) in your Wi-Fi to record pressure and temperature and to start shots."
         }
       },
-      "version": "3.13.0",
-      "versionDate": "2026-12-30T15:40:26Z",
-      "versionDescription": "• New filter recipe \"heilandt\": 16 g and 240 ml in five pours, for a silky, sweet cup",
-      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.13.0/BrewCurve.ipa",
-      "size": 14515762
+      "version": "3.14.0",
+      "versionDate": "2027-01-02T12:43:59Z",
+      "versionDescription": "• The Coffee tile shows the live weight while you weigh the beans, for espresso too\n• Tap the Coffee tile to set the dose and use it without weighing\n• \"Hold to finish\" ends the brew at your first touch: the time you hold the button no longer counts. Let go early and the brew simply goes on\n• The step for the beans is no longer skipped when rinse water happens to weigh as much as the dose\n• The Live Activity counts down to the next step, with a progress ring in the Dynamic Island",
+      "downloadURL": "https://github.com/proelio57/BrewCurve/releases/download/v3.14.0/BrewCurve.ipa",
+      "size": 14536617
     }
   ],
   "news": []
