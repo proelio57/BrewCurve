@@ -39,6 +39,11 @@ final class BeanDosingTests: XCTestCase {
         XCTAssertEqual(BeanDosing.recipe(recipe, forDose: recipe.dose - 0.5).dose, recipe.dose - 0.5)
     }
 
+    func testPlusAndMinusGoToTheNextHalfGram() {
+        XCTAssertEqual([17.7, 18, 18.5].map { BeanDosing.stepped($0, up: true) }, [18, 18.5, 19])
+        XCTAssertEqual([18.3, 18, 17.5].map { BeanDosing.stepped($0, up: false) }, [18, 17.5, 17])
+    }
+
     func testSettledWeightIgnoresLiftingAndPouring() {
         func readings(_ grams: (Int) -> Double) -> [(t: TimeInterval, grams: Double)] {
             (0..<10).map { index -> (t: TimeInterval, grams: Double) in (t: Double(index) * 0.1, grams: grams(index)) }

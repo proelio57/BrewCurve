@@ -1,6 +1,6 @@
 import { ArrowDownToLine, CircleCheck, Droplet, Gauge, Pencil, Play, Scale, SkipForward, Square, Thermometer, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { RESCALE_THRESHOLD, doseProgress, type DoseStatus } from '../brewing/dosing'
+import { RESCALE_THRESHOLD, doseProgress, doseStatus, steppedDose, type DoseStatus } from '../brewing/dosing'
 import { espressoSetup, goBack, live, machine, navigate, pressure, repository, scale, settings, setup as filterSetup, wakeLock, type BrewConfig } from '../app'
 import type { BrewSession, BrewSnapshot } from '../brewing/brewSession'
 import { useStore } from '../data/store'
@@ -226,7 +226,10 @@ function LiveBrewInner({ config: started, session }: { config: BrewConfig; sessi
 
       {(snapshot.phase === 'brewing' || snapshot.phase === 'finished') && <div className="grow" />}
       {snapshot.phase === 'rinsing' && <>
-        <div className="action-row"><ActionTile title={tr('Skip rinsing')} icon={SkipForward} onClick={() => session.rinseDone()} /></div>
+        <div className="action-row">
+          {scaleLive && <ActionTile title={tr('Tare')} icon={ArrowDownToLine} tinted onClick={() => session.tareDose()} />}
+          <ActionTile title={tr('Skip rinsing')} icon={SkipForward} onClick={() => session.rinseDone()} />
+        </div>
         <button className="btn-primary" onClick={() => session.rinseDone()}><CircleCheck size={20} />{tr('Rinsed')}</button>
       </>}
       {snapshot.phase === 'dosing' && <>
@@ -504,20 +507,26 @@ function PrepareCard({ config, session, snapshot, waterTemp, machineTemp, onConf
           ? <div key={kind}><span className="tiny muted">{label}</span><b className="tnum">{value}</b></div>
           : (
             <button key={kind} onClick={() => setAdjusting(kind)}>
-              <span className="tiny muted">{label}<Pencil size={10} /></span><b className="tnum">{value}</b>
+              <span className="tiny muted">{label}<Pencil size={10} /></span>{kind === 'dose' && snapshot.weighingDose != null
+                ? <WeighingValue weight={snapshot.weighingDose} dose={session.plannedDose} /> : <b className="tnum">{value}</b>}
             </button>
           ))}
       </div>
       {adjusting && (
         <Sheet onClose={() => setAdjusting(null)}>
           {adjusting === 'dose' && <Stepper label={tr('Coffee')} value={grams1(dose)} icon={Scale}
-            onMinus={() => setDose(Math.max(5, dose - 0.5))} onPlus={() => setDose(Math.min(espresso ? 30 : 60, dose + 0.5))} />}
+            onMinus={() => setDose(Math.max(5, steppedDose(dose, false)))} onPlus={() => setDose(Math.min(espresso ? 30 : 60, steppedDose(dose, true)))} />}
           {adjusting === 'grind' && <GrindInput spec={config.grinder?.grinder ?? null} value={config.grindValue} text={config.grindText} recommendation={null}
             onValue={(grindValue) => { setup.setGrind(grindValue); onConfig({ grindValue }) }}
             onText={(grindText) => { setup.patch({ grindText }); onConfig({ grindText }) }} />}
           {adjusting === 'temperature' && <Stepper label={tr('Temperature')} value={`${Math.round(waterTemp)} °C`} icon={Thermometer}
             onMinus={() => nudgeTemp(false)} onPlus={() => nudgeTemp(true)} />}
           {adjusting === 'yield' && <YieldStepper recipe={session.recipe} onChange={setYield} />}
+          {adjusting === 'dose' && (phase === 'dosing' || snapshot.weighingDose != null) && (
+            <button className="btn tinted" style={{ justifyContent: 'center' }} onClick={() => { session.useDoseUnweighed(); setAdjusting(null) }}>
+              {tr('Use {dose} without weighing', { dose: grams1(dose) })}
+            </button>
+          )}
           <button className="btn-primary" onClick={() => setAdjusting(null)}>{tr('Done')}</button>
         </Sheet>
       )}
@@ -533,6 +542,18 @@ function preparingHint(session: BrewSession, usesScale: boolean): string {
   }
   return usesScale ? tr('With the coffee in, shaken level. Ready tares, and the timer starts with your pour.')
     : tr('Shake it level. No scale connected: tap Ready, then start the timer when you pour.')
+}
+
+/** "12.4 /18 g" on the coffee tile: the beans on the scale against the plan. */
+function WeighingValue({ weight, dose }: { weight: number; dose: number }) {
+  const status = doseStatus(weight, dose)
+  const planned = Math.abs(dose - Math.round(dose)) < 0.05 ? grams(dose) : grams1(dose)
+  return (
+    <b className="tnum">
+      <span style={{ display: 'inline', color: status === 'onTarget' ? 'var(--good)' : status === 'over' ? 'var(--warn)' : undefined }}>{num1(weight)}</span>
+      <small className="muted"> /{planned}</small>
+    </b>
+  )
 }
 
 function DoseReadout({ weight, dose, status, intoBrewer }: { weight: number; dose: number; status: DoseStatus; intoBrewer: boolean }) {

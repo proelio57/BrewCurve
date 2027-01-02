@@ -86,20 +86,26 @@ class LiveBrew(config: BrewConfig, val session: BrewSession, private val contain
                 delay(50)
             }
         }
-        // While weighing, the notification follows the scale about once a second.
+        // The notification follows the scale and the step about once a second, and a new step right away.
         scope.launch {
             var shown: NotificationContent? = null
             while (isActive) {
                 val content = notificationContent()
-                if (content != shown) BrewNotificationManager.show(context, content, brewingFor)
+                if (content != shown) BrewNotificationManager.show(context, content, notificationClock)
                 shown = content
-                delay(1_000)
+                val left = countdown?.let { (it.remaining * 1000).toLong() + 50 } ?: 1_000
+                delay(left.coerceAtMost(1_000))
             }
         }
         BrewService.start(context)
     }
 
-    val brewingFor: Double? get() = session.elapsed.takeIf { session.phase == BrewPhase.BREWING }
+    private val countdown: StepCountdown? get() = stepCountdown(session.recipe, session.state.value)
+
+    /** Down to the next step, or the brew time when nothing comes next. */
+    val notificationClock: NotificationClock?
+        get() = countdown?.let { NotificationClock(it.remaining, countsDown = true) }
+            ?: session.elapsed.takeIf { session.phase == BrewPhase.BREWING }?.let { NotificationClock(it, countsDown = false) }
 
     fun notificationContent(): NotificationContent {
         val milk = session.recipe.milk
@@ -108,7 +114,8 @@ class LiveBrew(config: BrewConfig, val session: BrewSession, private val contain
         val scaleReady = if (snapshot.phase.isPreparing) container.scale.isReady else snapshot.usesScale
         val title = prepareTitle(snapshot.phase, session.isEspresso, session.followsMachine, scaleReady)
         return NotificationContent(session.recipe.name,
-            notificationText(session.recipe, snapshot, title, config.brewerLabel, session.plannedDose), snapshot.phase == BrewPhase.BREWING)
+            notificationText(session.recipe, snapshot, title, config.brewerLabel, session.plannedDose), snapshot.phase == BrewPhase.BREWING,
+            progress = stepCountdown(session.recipe, snapshot)?.let { (it.length - it.remaining).toInt() to it.length.toInt() })
     }
 
     /** Started by accident: back to Ready, with the dose, the recipe and the gear as they were. */
@@ -125,10 +132,11 @@ class LiveBrew(config: BrewConfig, val session: BrewSession, private val contain
         end(savedAs = null)
     }
 
-    fun finish() {
+    /** [heldFor]: see [BrewSession.finish]. */
+    fun finish(heldFor: Double = 0.0) {
         if (session.phase != BrewPhase.BREWING) return
         if (container.pressure.isReady) container.pressure.brewFinished()
-        session.finish()
+        session.finish(heldFor)
         val config = config
         val brew = Brew(
             recipeId = session.recipe.id,

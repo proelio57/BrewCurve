@@ -97,6 +97,42 @@ final class LiveActivityStateTests: XCTestCase {
         XCTAssertFalse(state.isWaiting)
         XCTAssertEqual(state.dose, session.dose)
     }
+
+    /// The time runs down to the next step, then to the target time. Same numbers as BrewStatusTextTest.kt.
+    private func brewing(_ method: BrewMethod) -> (at: (TimeInterval) -> BrewActivityAttributes.ContentState, end: () -> Void) {
+        var recipe = RecipeLibrary.blankRecipe()
+        recipe.method = method
+        recipe.targetTime = 135
+        recipe.steps = [RecipeStep(kind: .bloom, time: 0, target: 40), RecipeStep(kind: .pour, time: 30, target: 120)]
+        let start = Date()
+        var now = start
+        let session = BrewSession(recipe: recipe, scale: ScaleManager(), machine: MachineManager(), clock: { now }, quiet: true)
+        session.startManually()
+        return ({ seconds in
+            now = start + seconds
+            session.tick()
+            return session.liveActivityState()
+        }, { session.deactivate() })
+    }
+
+    func testCountsDownToTheNextStep() {
+        let brew = brewing(.hybrid)
+        defer { brew.end() }
+        func countdown(_ seconds: TimeInterval) -> [TimeInterval]? {
+            let state = brew.at(seconds)
+            guard let start = state.startDate else { return nil }
+            return state.countdown.map { [$0.lowerBound.timeIntervalSince(start), $0.upperBound.timeIntervalSince(start)] }
+        }
+        XCTAssertEqual(countdown(21), [0, 30])
+        XCTAssertEqual(countdown(40), [30, 135])
+        XCTAssertNil(countdown(140), "past the target time the brew time counts up")
+    }
+
+    func testAShotCountsUp() {
+        let brew = brewing(.espresso)
+        defer { brew.end() }
+        XCTAssertNil(brew.at(10).countdown)
+    }
 }
 
 /// The beans on the scale while the paper is rinsed. Same scenarios as DosingAndAdviceTest.kt.
@@ -131,19 +167,62 @@ final class RinsingDoseTests: XCTestCase {
     func testBeansWeighedWhileRinsingAreTheDose() {
         let (session, scale) = rinsing([9])
         defer { session.deactivate() }
-        XCTAssertEqual(session.rinsingDose, 9)
+        XCTAssertEqual(session.weighingDose, 9)
         hold(15.1, on: scale)
         // Cup off, brewer on and zeroed: the dose stays.
         hold(-80, on: scale)
-        XCTAssertEqual(session.rinsingDose ?? 0, 15.1, accuracy: 0.001)
+        XCTAssertEqual(session.weighingDose ?? 0, 15.1, accuracy: 0.001)
         hold(400, on: scale)
         session.tare()
         hold(0, on: scale)
-        XCTAssertEqual(session.rinsingDose ?? 0, 15.1, accuracy: 0.001)
+        XCTAssertEqual(session.weighingDose ?? 0, 15.1, accuracy: 0.001)
+        // The step for the beans still comes: it may have been rinse water. Without another weight the dose stays.
         session.rinseDone()
-        XCTAssertEqual(session.phase, .preparing)
+        XCTAssertEqual(session.phase, .dosing)
+        XCTAssertEqual(session.weighingDose ?? 0, 15.1, accuracy: 0.001)
+        session.ready()
         XCTAssertEqual(session.dose, 15.1, accuracy: 0.001)
-        XCTAssertNil(session.rinsingDose)
+        XCTAssertNil(session.weighingDose)
+    }
+
+    func testTheTileFollowsTheBeansWhileWeighing() {
+        let (session, scale) = rinsing([15.3])
+        defer { session.deactivate() }
+        session.rinseDone()
+        hold(0, on: scale)
+        hold(9, on: scale)
+        XCTAssertEqual(session.weighingDose, 9)
+        hold(17, on: scale)
+        XCTAssertEqual(session.weighingDose, 17)
+        session.ready()
+        XCTAssertEqual(session.dose, 17, accuracy: 0.001)
+    }
+
+    func testTheDoseCanBeTakenWithoutWeighing() {
+        let recipeFor = { (dose: Double) in RecipeLibrary.blankRecipe().scaled(toDose: dose) }
+        for whileRinsing in [true, false] {
+            let (session, scale) = rinsing([15])
+            defer { session.deactivate() }
+            if !whileRinsing { session.rinseDone() }
+            session.setDose(18, recipe: recipeFor)
+            session.useDoseUnweighed()
+            hold(18.4, on: scale)
+            XCTAssertNil(session.weighingDose)
+            session.rinseDone()
+            XCTAssertEqual(session.phase, .preparing)
+            session.ready()
+            XCTAssertEqual(session.dose, 18)
+        }
+    }
+
+    func testADoseSetByHandReplacesOneOffTheScaleAgain() {
+        let (session, scale) = rinsing([15])
+        defer { session.deactivate() }
+        session.rinseDone()
+        hold(0, on: scale)
+        session.setDose(18) { RecipeLibrary.blankRecipe().scaled(toDose: $0) }
+        session.ready()
+        XCTAssertEqual(session.dose, 18)
     }
 
     func testOtherWeightsWhileRinsingAreNotTheDose() {
@@ -157,7 +236,7 @@ final class RinsingDoseTests: XCTestCase {
         }
         let (session, _) = rinsing([400])
         defer { session.deactivate() }
-        XCTAssertNil(session.rinsingDose)
+        XCTAssertNil(session.weighingDose)
     }
 
     func testUndoingTheStartKeepsTheDose() {
@@ -186,7 +265,7 @@ final class RinsingDoseTests: XCTestCase {
         scale.isDemo = false
         XCTAssertFalse(scale.isReady)
         session.tick()
-        XCTAssertNil(session.rinsingDose)
+        XCTAssertNil(session.weighingDose)
         scale.isDemo = true
         session.tick()
     }
@@ -195,13 +274,13 @@ final class RinsingDoseTests: XCTestCase {
         let (session, scale) = rinsing([15.1, 0])
         defer { session.deactivate() }
         reconnect(scale, session)
-        XCTAssertEqual(session.rinsingDose, 0)
+        XCTAssertEqual(session.weighingDose, 0)
         // The cup, no longer zeroed: it is zeroed again and never counts as beans.
         hold(120, on: scale)
         hold(0, on: scale)
-        XCTAssertEqual(session.rinsingDose, 0)
+        XCTAssertEqual(session.weighingDose, 0)
         hold(9, on: scale)
-        XCTAssertEqual(session.rinsingDose, 9)
+        XCTAssertEqual(session.weighingDose, 9)
         session.rinseDone()
         XCTAssertEqual(session.phase, .dosing)
         reconnect(scale, session)

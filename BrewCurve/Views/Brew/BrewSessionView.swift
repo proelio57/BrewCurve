@@ -349,7 +349,7 @@ struct BrewSessionView: View {
         case .brewing:
             HStack(alignment: .top, spacing: 10) {
                 if session.justStarted { undoStartButton }
-                StopButton(title: stopTitle) { finish() }
+                StopButton(title: stopTitle) { finish(heldFor: $0) }
             }
             .animation(.easeInOut(duration: 0.25), value: session.justStarted)
         case .finished:
@@ -435,9 +435,10 @@ struct BrewSessionView: View {
         }
     }
 
-    private func finish() {
+    /// `heldFor`: see `BrewSession.finish(heldFor:)`.
+    private func finish(heldFor: TimeInterval = 0) {
         guard session.phase == .brewing, savedBrew == nil else { return }
-        session.finish()
+        session.finish(heldFor: heldFor)
         let brew = Brew()
         context.insert(brew)
         brew.date = Date()
@@ -964,12 +965,14 @@ private struct MachineWarningAlert: ViewModifier {
 
 
 /// Ends the brew when held for `holdDuration`: a red fill runs across while it is held, letting go early cancels.
+/// The time since the first touch goes along, because it doesn't count for the brew.
 struct StopButton: View {
     static let holdDuration: Double = 1.5
 
     let title: String
-    let action: () -> Void
+    let action: (_ heldFor: TimeInterval) -> Void
     @State private var holding = false
+    @State private var touchedAt: Date?
     @State private var progress: CGFloat = 0
     @State private var ending = false
 
@@ -994,11 +997,12 @@ struct StopButton: View {
                 guard !ending else { return }
                 ending = true
                 UINotificationFeedbackGenerator().notificationOccurred(.warning)
-                action()
+                action(touchedAt.map { Date().timeIntervalSince($0) } ?? 0)
             } onPressingChanged: { pressing in
                 guard !ending else { return }
                 holding = pressing
                 if pressing {
+                    touchedAt = Date()
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     withAnimation(.linear(duration: Self.holdDuration)) { progress = 1 }
                 } else {
@@ -1006,7 +1010,7 @@ struct StopButton: View {
                 }
             }
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction { guard !ending else { return }; ending = true; action() }
+            .accessibilityAction { guard !ending else { return }; ending = true; action(0) }
             .padding(.bottom, 4)
     }
 }

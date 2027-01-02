@@ -50,6 +50,11 @@ extension BeanDosing {
         abs(dose - recipe.dose) >= rescaleThreshold ? recipe.scaled(toDose: dose) : recipe
     }
 
+    /// Plus and minus go to the next half gram, so 18 g can also be set after 17.7 g were weighed.
+    static func stepped(_ dose: Double, up: Bool) -> Double {
+        (up ? (dose * 2 + 0.001).rounded(.down) + 1 : (dose * 2 - 0.001).rounded(.up) - 1) / 2
+    }
+
     /// A settled reading: the readings of the last second (at least 4) lie within ±0.2 g. Lifting the cup off or
     /// still pouring beans in doesn't count, so "Ready" keeps what was actually weighed.
     static func stableWeight(_ readings: [(t: TimeInterval, grams: Double)], now: TimeInterval) -> Double? {

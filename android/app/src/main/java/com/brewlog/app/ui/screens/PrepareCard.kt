@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -108,8 +109,8 @@ fun PrepareCard(config: BrewConfig, session: BrewSession, snapshot: BrewSnapshot
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val rinsingDose = snapshot.rinsingDose
-            if (rinsingDose != null) WeighingFact(rinsingDose, session.plannedDose, Modifier.weight(1f)) { adjusting = PrepareAdjustment.DOSE }
+            val weighingDose = snapshot.weighingDose
+            if (weighingDose != null) WeighingFact(weighingDose, session.plannedDose, Modifier.weight(1f)) { adjusting = PrepareAdjustment.DOSE }
             else Fact(tr("Coffee"), dose.grams1(), Modifier.weight(1f)) { adjusting = PrepareAdjustment.DOSE }
             val grind = config.grindValue?.let { value -> config.grinder?.grinder?.format(value) } ?: config.grindText
             Fact(tr("Grind"), grind.ifEmpty { "–" }, Modifier.weight(1f)) { adjusting = PrepareAdjustment.GRIND }
@@ -121,9 +122,16 @@ fun PrepareCard(config: BrewConfig, session: BrewSession, snapshot: BrewSnapshot
     adjusting?.let { kind ->
         AdjustSheet(onDismiss = { adjusting = null }) {
             when (kind) {
-                PrepareAdjustment.DOSE -> StepperRow(tr("Coffee"), dose.grams1(), Icons.Filled.Scale,
-                    onMinus = { onDose(maxOf(5.0, dose - 0.5)) },
-                    onPlus = { onDose(minOf(if (espresso) 30.0 else 60.0, dose + 0.5)) })
+                PrepareAdjustment.DOSE -> {
+                    StepperRow(tr("Coffee"), dose.grams1(), Icons.Filled.Scale,
+                        onMinus = { onDose(maxOf(5.0, BeanDosing.stepped(dose, up = false))) },
+                        onPlus = { onDose(minOf(if (espresso) 30.0 else 60.0, BeanDosing.stepped(dose, up = true))) })
+                    if (snapshot.phase == BrewPhase.DOSING || snapshot.weighingDose != null) {
+                        FilledTonalButton(onClick = { session.useDoseUnweighed(); adjusting = null }, modifier = Modifier.fillMaxWidth()) {
+                            Text(tr("Use {dose} without weighing", "dose" to dose.grams1()))
+                        }
+                    }
+                }
                 PrepareAdjustment.GRIND -> {
                     Text(tr("Grind"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     GrindInput(config.grinder?.grinder, config.grindValue, { onConfig(config.copy(grindValue = it)) },
@@ -163,7 +171,7 @@ private fun hint(config: BrewConfig, session: BrewSession, snapshot: BrewSnapsho
 @Composable
 private fun Fact(label: String, value: String, modifier: Modifier, onClick: (() -> Unit)? = null) = Fact(label, AnnotatedString(value), modifier, onClick)
 
-/** "15.1 /15 g": the beans can be weighed while the water runs through. */
+/** "15.1 /15 g": the beans on the scale, also while the water still runs through. */
 @Composable
 private fun WeighingFact(weight: Double, dose: Double, modifier: Modifier, onClick: () -> Unit) {
     val color = when (BeanDosing.status(weight, dose)) {

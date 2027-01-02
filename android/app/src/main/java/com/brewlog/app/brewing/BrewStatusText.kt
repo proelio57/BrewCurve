@@ -25,11 +25,29 @@ fun prepareTitle(phase: BrewPhase, espresso: Boolean, followsMachine: Boolean, s
     }
 }
 
+/** The current step in seconds, and what follows it. */
+data class StepCountdown(val length: Double, val remaining: Double, val next: String)
+
+/**
+ * Until the next step, then until the target time, so you are back in time. Null when there is nothing to count down to,
+ * and for a shot: its time is the result. Same as `countdown` of the iOS Live Activity.
+ */
+fun stepCountdown(recipe: Recipe, snapshot: BrewSnapshot): StepCountdown? {
+    if (snapshot.phase != BrewPhase.BREWING || recipe.method.isEspresso) return null
+    val start = snapshot.currentStepIndex?.let { recipe.steps.getOrNull(it) }?.time ?: 0.0
+    val next = snapshot.nextStepIndex?.let { recipe.steps.getOrNull(it) }
+    val end = next?.time ?: recipe.targetTime
+    if (end <= start || end <= snapshot.elapsed) return null
+    return StepCountdown(end - start, end - snapshot.elapsed, next?.headline ?: tr("Target time"))
+}
+
 /** The line in the notification: the step and the weight while brewing, before that what to do and with which brewer. */
 fun notificationText(recipe: Recipe, snapshot: BrewSnapshot, title: String, brewer: String?, dose: Double): String {
     if (snapshot.phase == BrewPhase.BREWING) {
         val step = snapshot.currentStepIndex?.let { recipe.steps.getOrNull(it) }?.headline ?: tr("Brewing")
-        return if (snapshot.usesScale) "$step · ${maxOf(snapshot.weight, 0.0).toInt()} g" else step
+        val next = stepCountdown(recipe, snapshot)?.let { tr("Then: {step}", "step" to it.next) }
+        val weight = if (snapshot.usesScale) "${maxOf(snapshot.weight, 0.0).toInt()} g" else null
+        return listOfNotNull(step, weight, next).joinToString(" · ")
     }
     val detail = when (snapshot.phase) {
         BrewPhase.DOSING -> tr("{weight} of {dose}", "weight" to num1(maxOf(snapshot.weight, 0.0)), "dose" to dose.grams1())

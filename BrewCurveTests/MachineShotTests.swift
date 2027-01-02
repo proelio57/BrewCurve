@@ -87,6 +87,56 @@ final class MachineShotTests: XCTestCase {
         XCTAssertEqual(session.elapsed, 28, accuracy: 0.1)
     }
 
+    /// The button ends the brew when it was held long enough, but the brew was over at the first touch.
+    func testHoldingTheButtonDoesNotCount() throws {
+        let recipe = try XCTUnwrap(RecipeLibrary.presets.first { !$0.method.isEspresso })
+        let session = BrewSession(recipe: recipe, scale: ScaleManager(), machine: machine,
+                                  clock: { [unowned self] in self.now }, quiet: true)
+        session.ready()
+        session.startManually()
+        now.addTimeInterval(180)
+        session.finish(heldFor: 1.5)
+        XCTAssertEqual(session.elapsed, 178.5, accuracy: 0.01)
+    }
+
+    /// Then the machine's pump ran on until the button let go of it: that is part of the shot.
+    func testAShotTheButtonStopsOnTheMachineLastsUntilThen() throws {
+        machine.kind = .demo
+        let (session, _) = try espresso(demoScale: false)
+        // The machine dates its start with the real clock, so the test's has to be right too.
+        now = Date()
+        // Not "Ready" first: the demo machine would then wait 2.5 s for its planned shot, on a clock that stands still.
+        machine.startShot()
+        XCTAssertEqual(session.phase, .brewing)
+        now.addTimeInterval(100)
+        session.tick()
+        let running = session.elapsed
+        XCTAssertGreaterThan(running, 10)
+        session.finish(heldFor: 1.5)
+        XCTAssertEqual(session.elapsed, running, accuracy: 0.01)
+    }
+
+    func testHoldingTheButtonAfterThePumpStoppedKeepsThePumpTime() throws {
+        let session = try runningShot(startedAgo: 28)
+        machine.onShot?(false, now)
+        pass(1, session)
+        session.finish(heldFor: 0.5)
+        XCTAssertEqual(session.elapsed, 28, accuracy: 0.1)
+    }
+
+    /// Stopped by hand, then the button held: the pressure falling meanwhile isn't part of the shot.
+    func testThePressureCurveEndsAtTheFirstTouch() throws {
+        let session = try runningShot(startedAgo: 28)
+        var status = MachineStatus()
+        status.pressure = 9
+        machine.onReading?(status, now.addingTimeInterval(-2))
+        status.pressure = 0
+        machine.onReading?(status, now)
+        session.finish(heldFor: 1.5)
+        XCTAssertEqual(session.elapsed, 26.5, accuracy: 0.1)
+        XCTAssertEqual(session.machineSamples.map(\.p), [9])
+    }
+
     func testAPumpThatStartsAgainKeepsTheShotGoing() throws {
         let session = try runningShot(startedAgo: 8)
         machine.onShot?(false, now)

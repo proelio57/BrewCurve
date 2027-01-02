@@ -116,6 +116,7 @@ import com.brewlog.app.analysis.PressureZone
 import com.brewlog.app.domain.PressureSample
 import com.brewlog.app.domain.num1
 import com.brewlog.app.domain.tr
+import com.brewlog.app.scale.monotonicMillis
 import com.brewlog.app.ui.components.icon
 import com.brewlog.app.ui.theme.GoodGreen
 import com.brewlog.app.ui.theme.WarnOrange
@@ -176,7 +177,7 @@ fun LiveBrewScreen(nav: NavHostController) {
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted && container.activeBrew === brew) {
-            com.brewlog.app.brewing.BrewNotificationManager.show(context, brew.notificationContent(), brew.brewingFor)
+            com.brewlog.app.brewing.BrewNotificationManager.show(context, brew.notificationContent(), brew.notificationClock)
         }
     }
     LaunchedEffect(Unit) {
@@ -318,7 +319,7 @@ fun LiveBrewScreen(nav: NavHostController) {
             espresso = session.isEspresso,
             onStart = { if (session.isEspresso) session.startShot() else session.startManually() },
             onUndoStart = { brew.undoStart(); container.haptics.tap() },
-            onFinish = { brew.finish() },
+            onFinish = { heldFor -> brew.finish(heldFor) },
         )
     }
     val plan: @Composable (Modifier) -> Unit = { modifier ->
@@ -1196,7 +1197,7 @@ private fun Controls(
     espresso: Boolean,
     onStart: () -> Unit,
     onUndoStart: () -> Unit,
-    onFinish: () -> Unit,
+    onFinish: (heldFor: Double) -> Unit,
 ) {
     when (snapshot.phase) {
         BrewPhase.RINSING -> {
@@ -1271,11 +1272,14 @@ internal fun rescaleNote(weight: Double, dose: Double): String =
     if (kotlin.math.abs(weight - dose) >= BeanDosing.RESCALE_THRESHOLD) " " + tr("Ready scales the recipe to {weight}.", "weight" to weight.grams1()) else ""
 
 
-/** Ends the brew when held for [STOP_HOLD_MS]: a red fill runs across while it is held, letting go early cancels. */
+/**
+ * Ends the brew when held for [STOP_HOLD_MS]: a red fill runs across while it is held, letting go early cancels.
+ * The time since the first touch goes along, because it doesn't count for the brew.
+ */
 private const val STOP_HOLD_MS = 1500
 
 @Composable
-private fun StopButton(title: String, onFinish: () -> Unit) {
+private fun StopButton(title: String, onFinish: (heldFor: Double) -> Unit) {
     val progress = remember { androidx.compose.animation.core.Animatable(0f) }
     var holding by remember { mutableStateOf(false) }
     var ending by remember { mutableStateOf(false) }
@@ -1293,13 +1297,14 @@ private fun StopButton(title: String, onFinish: () -> Unit) {
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
                     if (ending) return@detectTapGestures
+                    val touchedAt = monotonicMillis()
                     holding = true
                     haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                     val run = scope.launch {
                         progress.animateTo(1f, tween(STOP_HOLD_MS, easing = androidx.compose.animation.core.LinearEasing))
                         ending = true
                         haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                        finish()
+                        finish((monotonicMillis() - touchedAt) / 1000.0)
                     }
                     tryAwaitRelease()
                     holding = false

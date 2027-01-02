@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clarityAdvice, type AnalysisInput } from '../src/analysis/analyzer'
 import { BrewSession, type BrewCue } from '../src/brewing/brewSession'
-import { acceptedDose, doseProgress, doseStatus, recipeForDose, stableWeight } from '../src/brewing/dosing'
+import { acceptedDose, doseProgress, doseStatus, recipeForDose, stableWeight, steppedDose } from '../src/brewing/dosing'
 import { BrewSetup } from '../src/data/setup'
 import { PRESET_RECIPES } from '../src/domain/library'
 import { DEFAULT_SETTINGS } from '../src/domain/models'
-import type { Recipe } from '../src/domain/recipe'
+import { scaled, type Recipe } from '../src/domain/recipe'
 import { clearerAlternative, matchesMethod } from '../src/domain/recipeFilter'
 import { FakeScale, memoryStorage } from './helpers'
 
@@ -118,6 +118,116 @@ describe('weighing the beans', () => {
     noScale.prepare()
     expect(noScale.phase).toBe('preparing')
     expect(noScale.dose).toBe(preset('everyday-3-pour').dose)
+  })
+})
+
+describe('the beans on the coffee tile', () => {
+  const begin = (settings = DEFAULT_SETTINGS) => {
+    const scale = new FakeScale()
+    const cues: BrewCue[] = []
+    let now = 0
+    const session = new BrewSession({ ...preset('everyday-3-pour'), dose: 15 }, scale, () => settings, (c) => cues.push(c), () => now)
+    session.prepare()
+    return {
+      scale, cues, session,
+      shown: () => session.state.get().weighingDose,
+      hold: (grams: number) => { for (let i = 0; i < 12; i++) { now += 100; session.ingest(grams, now) } session.tick() },
+      reconnect: () => { scale.isReady = false; session.tick(); scale.isReady = true; session.tick() },
+    }
+  }
+
+  it('shows beans weighed while rinsing, and the step for the beans still comes', () => {
+    const { session, scale, cues, shown, hold } = begin()
+    expect(shown()).toBe(0)
+    hold(9)
+    expect(shown()).toBe(9)
+    hold(15.1)
+    expect(cues).toEqual(['target'])
+    // Cup off, brewer on and zeroed: the dose stays.
+    hold(-80)
+    expect(shown()).toBeCloseTo(15.1)
+    hold(400)
+    session.tareDose()
+    hold(0)
+    expect(shown()).toBeCloseTo(15.1)
+    session.rinseDone()
+    expect(session.phase).toBe('dosing')
+    expect(scale.commands).toEqual(['tare', 'dose'])
+    session.ready()
+    expect(session.dose).toBe(15.1)
+    expect(shown()).toBeNull()
+  })
+
+  it('ignores the brewer, and a cup that is zeroed afterwards', () => {
+    const brewer = begin()
+    brewer.hold(400)
+    expect(brewer.shown()).toBeNull()
+    const cup = begin()
+    cup.hold(15)
+    cup.session.tareDose()
+    cup.hold(0)
+    expect(cup.shown()).toBe(0)
+  })
+
+  it('follows the beans while weighing', () => {
+    const { session, shown, hold } = begin()
+    hold(15.3)
+    session.rinseDone()
+    hold(0)
+    hold(9)
+    expect(shown()).toBe(9)
+    hold(17)
+    session.ready()
+    expect(session.dose).toBe(17)
+  })
+
+  it('takes the dose without weighing', () => {
+    for (const whileRinsing of [true, false]) {
+      const { session, shown, hold } = begin()
+      hold(15)
+      if (!whileRinsing) session.rinseDone()
+      session.setDose(18, (dose) => scaled(session.plannedRecipe, dose))
+      session.useDoseUnweighed()
+      hold(18.4)
+      expect(shown()).toBeNull()
+      session.rinseDone()
+      expect(session.phase).toBe('preparing')
+      session.ready()
+      expect(session.dose).toBe(18)
+    }
+  })
+
+  it('a dose set by hand replaces one that is off the scale again', () => {
+    const { session, hold } = begin()
+    hold(15)
+    session.rinseDone()
+    hold(0)
+    session.setDose(18, (dose) => scaled(session.plannedRecipe, dose))
+    session.ready()
+    expect(session.dose).toBe(18)
+  })
+
+  it('zeroes the cup again when the scale comes back', () => {
+    const { scale, shown, hold, reconnect } = begin()
+    hold(15.1)
+    hold(0)
+    reconnect()
+    expect(shown()).toBe(0)
+    hold(120)
+    hold(400)
+    expect(scale.commands).toEqual(['tare'])
+    const dosing = begin(NO_RINSE)
+    dosing.reconnect()
+    dosing.hold(120)
+    dosing.hold(15.1)
+    expect(dosing.scale.commands).toEqual(['dose', 'tare'])
+    dosing.session.ready()
+    expect(dosing.session.dose).toBe(15.1)
+  })
+
+  it('plus and minus go to the next half gram', () => {
+    expect([17.7, 18, 18.5].map((g) => steppedDose(g, true))).toEqual([18, 18.5, 19])
+    expect([18.3, 18, 17.5].map((g) => steppedDose(g, false))).toEqual([18, 17.5, 17])
   })
 })
 

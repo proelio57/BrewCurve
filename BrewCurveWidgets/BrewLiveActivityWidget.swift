@@ -66,7 +66,7 @@ struct BrewLiveActivityWidget: Widget {
                     if state.isWaiting {
                         EmptyBrewer(shape: context.attributes.shape, size: 52).padding(.leading, 4)
                     } else {
-                        BrewTimer(state: state)
+                        MainTimer(state: state)
                             .font(.system(size: 30, weight: .semibold, design: .rounded))
                             .padding(.leading, 4)
                     }
@@ -96,8 +96,14 @@ struct BrewLiveActivityWidget: Widget {
                     EmptyBrewer(shape: context.attributes.shape, size: 24)
                 } else {
                     HStack(spacing: 4) {
-                        Image(systemName: state.stepSymbol)
-                        BrewTimer(state: state).frame(maxWidth: 42)
+                        if let countdown = state.countdown {
+                            CountdownRing(range: countdown, symbol: state.stepSymbol, accent: accent).frame(width: 22, height: 22)
+                            // Without a scale there is room for it on the other side.
+                            if state.weight != nil { MainTimer(state: state).frame(maxWidth: 42) }
+                        } else {
+                            Image(systemName: state.stepSymbol)
+                            BrewTimer(state: state).frame(maxWidth: 42)
+                        }
                     }
                     .foregroundStyle(accent)
                 }
@@ -106,18 +112,17 @@ struct BrewLiveActivityWidget: Widget {
                     Text("\(state.amount(weight)) g").monospacedDigit().foregroundStyle(state.pourColor(accent: accent))
                 } else if state.isWaiting {
                     Text(state.shortTitle).fontWeight(.semibold).foregroundStyle(accent)
-                } else if let date = state.nextDate, date > Date() {
+                } else if state.countdown != nil {
                     // Without a scale: the time until the next step.
-                    Text(timerInterval: Date()...date, countsDown: true)
-                        .monospacedDigit()
-                        .frame(maxWidth: 42)
-                        .foregroundStyle(accent)
+                    MainTimer(state: state).frame(maxWidth: 42).foregroundStyle(accent)
                 } else {
                     Image(systemName: "timer").foregroundStyle(accent)
                 }
             } minimal: {
                 if state.isWaiting {
                     EmptyBrewer(shape: context.attributes.shape, size: 22)
+                } else if let countdown = state.countdown {
+                    CountdownRing(range: countdown, symbol: state.stepSymbol, accent: accent)
                 } else if let progress = state.pourProgress, state.finishedAt == nil {
                     ProgressView(value: progress) { Image(systemName: state.stepSymbol).font(.caption2) }
                         .progressViewStyle(.circular)
@@ -163,7 +168,7 @@ private struct LockScreenView: View {
                 }
             } else {
                 HStack(alignment: .firstTextBaseline) {
-                    BrewTimer(state: state)
+                    MainTimer(state: state)
                         .font(.system(size: 36, weight: .semibold, design: .rounded))
                     Spacer(minLength: 8)
                     WeightText(state: state, size: 36)
@@ -219,6 +224,7 @@ private struct WaitingText: View {
 /// Elapsed brew time. Counts by itself, so the app doesn't have to update every second.
 private struct BrewTimer: View {
     let state: BrewActivityAttributes.ContentState
+    var alignment = TextAlignment.leading
 
     var body: some View {
         Group {
@@ -231,7 +237,37 @@ private struct BrewTimer: View {
             }
         }
         .monospacedDigit()
-        .multilineTextAlignment(.leading)
+        .multilineTextAlignment(alignment)
+    }
+}
+
+/// The time shown large: what is left until the next step, or the brew time when nothing comes next. Runs by itself and
+/// stops at 0:00, should the app not get to send the next step.
+private struct MainTimer: View {
+    let state: BrewActivityAttributes.ContentState
+
+    var body: some View {
+        if let countdown = state.countdown {
+            Text(timerInterval: countdown, countsDown: true)
+                .monospacedDigit()
+                .multilineTextAlignment(.leading)
+        } else {
+            BrewTimer(state: state)
+        }
+    }
+}
+
+/// The current step as a ring that fills by itself until the next one.
+private struct CountdownRing: View {
+    let range: ClosedRange<Date>
+    let symbol: String
+    let accent: Color
+
+    var body: some View {
+        ProgressView(timerInterval: range, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+            .progressViewStyle(.circular)
+            .tint(accent)
+            .overlay { Image(systemName: symbol).font(.system(size: 9, weight: .semibold)).foregroundStyle(accent) }
     }
 }
 
@@ -298,20 +334,27 @@ private struct StepBar: View {
     }
 }
 
-/// What comes next, with a countdown.
+/// What comes next, and the time that isn't shown large: the brew time, or the countdown during a shot.
 private struct NextRow: View {
     let state: BrewActivityAttributes.ContentState
 
     var body: some View {
-        if let label = state.nextLabel, let date = state.nextDate, date > Date() {
+        if let label = state.nextLabel, let date = state.nextDate, state.countdown != nil || date > Date() {
             HStack(spacing: 4) {
-                Text(state.isUpcoming ? tr("Starts in") : tr("Then: {step}", ["step": label])).lineLimit(1)
+                // The next pour already stands above as the step.
+                if !state.isUpcoming { Text(tr("Then: {step}", ["step": label])).lineLimit(1) }
                 Spacer(minLength: 4)
-                Text(timerInterval: Date()...date, countsDown: true)
-                    .monospacedDigit()
-                    .fontWeight(.semibold)
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 48, alignment: .trailing)
+                if state.countdown != nil { Image(systemName: "stopwatch").accessibilityLabel(tr("Total time")) }
+                Group {
+                    if state.countdown != nil {
+                        BrewTimer(state: state, alignment: .trailing)
+                    } else {
+                        Text(timerInterval: Date()...date, countsDown: true).monospacedDigit()
+                    }
+                }
+                .fontWeight(.semibold)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: 48, alignment: .trailing)
             }
             .font(.caption)
             .foregroundStyle(.secondary)

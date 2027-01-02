@@ -45,6 +45,10 @@ object BeanDosing {
         else -> previous
     }
 
+    /** Plus and minus go to the next half gram, so 18 g can also be set after 17.7 g were weighed. */
+    fun stepped(dose: Double, up: Boolean): Double =
+        (if (up) kotlin.math.floor(dose * 2 + 0.001) + 1 else kotlin.math.ceil(dose * 2 - 0.001) - 1) / 2
+
     /**
      * A settled reading: the readings of the last second (at least 4) lie within ±0.2 g. Lifting the cup off or
      * still pouring beans in doesn't count, so "Ready" keeps what was actually weighed. [readings]: (ms, grams).

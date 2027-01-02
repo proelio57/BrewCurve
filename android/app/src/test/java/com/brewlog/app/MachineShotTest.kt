@@ -179,6 +179,49 @@ class MachineShotTest {
         assertEquals(emptyList<String>(), machine.commands.filter { it != "stop" })
     }
 
+    /** The button ends the brew when it was held long enough, but the brew was over at the first touch. */
+    @Test fun holdingTheButtonDoesNotCount() {
+        val session = session(null)
+        session.ready()
+        session.startManually()
+        now += 180_000
+        session.finish(heldFor = 1.5)
+        assertEquals(178.5, session.elapsed, 0.01)
+    }
+
+    /** Then the machine's pump ran on until the button let go of it: that is part of the shot. */
+    @Test fun aShotTheButtonStopsOnTheMachineLastsUntilThen() {
+        val machine = FakeMachine(MachineKind.GAGGIMATE)
+        val session = runningShot(machine)
+        session.run(28.0) { it }
+        session.finish(heldFor = 1.5)
+        assertEquals(listOf("stop"), machine.commands.takeLast(1))
+        assertEquals(28.0, session.elapsed, 0.1)
+    }
+
+    @Test fun holdingTheButtonAfterThePumpStoppedKeepsThePumpTime() {
+        val machine = FakeMachine(MachineKind.GAGGIMATE)
+        val session = runningShot(machine, withScale = false)
+        session.run(28.0)
+        machine.pump(false, now)
+        session.run(1.0)
+        session.finish(heldFor = 0.5)
+        assertEquals(28.0, session.elapsed, 0.1)
+    }
+
+    /** Stopped by hand, then the button held: the pressure falling meanwhile isn't part of the shot. */
+    @Test fun thePressureCurveEndsAtTheFirstTouch() {
+        val machine = FakeMachine(MachineKind.LA_MARZOCCO)
+        val session = runningShot(machine, withScale = false)
+        session.run(28.0)
+        machine.reading(MachineStatus(pressure = 9.0), now)
+        session.run(1.5)
+        machine.reading(MachineStatus(pressure = 0.0), now)
+        session.finish(heldFor = 1.5)
+        assertEquals(28.0, session.elapsed, 0.1)
+        assertEquals(listOf(9.0), session.recordedMachineSamples().map { it.p })
+    }
+
     @Test fun theShotTimeEndsWithThePumpAndTheWeightSettlesAfterwards() {
         val machine = FakeMachine(MachineKind.GAGGIMATE)
         val session = runningShot(machine)

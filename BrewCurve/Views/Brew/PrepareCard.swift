@@ -41,7 +41,7 @@ struct PrepareCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 8) {
-                if let weight = session.rinsingDose {
+                if let weight = session.weighingDose {
                     weighingFact(weight)
                 } else {
                     adjustableFact(tr("Coffee"), session.dose.grams1, .dose)
@@ -114,7 +114,7 @@ struct PrepareCard: View {
         LinearGradient(colors: [tint.opacity(0.3), tint.opacity(0.07)], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
-    /// "15.1 /15 g": the beans can be weighed while the water runs through.
+    /// "15.1 /15 g": the beans on the scale, also while the water still runs through.
     private func weighingFact(_ weight: Double) -> some View {
         let dose = session.plannedDose
         let planned = abs(dose - dose.rounded()) < 0.05 ? dose.grams : dose.grams1
@@ -124,7 +124,7 @@ struct PrepareCard: View {
         case .over: .orange
         }
         return adjustableFact(tr("Coffee"), Text(weight.scaleReadout).foregroundStyle(color)
-            + Text(" /\(planned)").font(.caption).foregroundStyle(.secondary), .dose, identifier: "brew.rinsingDose")
+            + Text(" /\(planned)").font(.caption).foregroundStyle(.secondary), .dose, identifier: "brew.weighingDose")
     }
 
     private func adjustableFact(_ label: String, _ value: String, _ kind: PrepareAdjustment) -> some View {
@@ -219,14 +219,27 @@ private struct AdjustSheet: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
 
+    /// The beans are on the scale or would be next.
+    private var weighing: Bool { session.phase == .dosing || session.weighingDose != nil }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                Group {
+                VStack {
                     switch kind {
                     case .dose:
                         AmountStepper(title: tr("Coffee"), symbol: "circle.grid.3x3.fill", text: dose.grams1, value: $dose,
-                                      range: 5...(session.isEspresso ? 30 : 60), step: 0.5)
+                                      range: 5...(session.isEspresso ? 30 : 60), step: 0.5, stepped: BeanDosing.stepped)
+                        if weighing {
+                            Button(tr("Use {dose} without weighing", ["dose": dose.grams1])) {
+                                session.useDoseUnweighed()
+                                dismiss()
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.large)
+                            .padding(.top, 8)
+                            .accessibilityIdentifier("brew.adjust.unweighed")
+                        }
                     case .yield:
                         YieldStepper(recipe: session.recipe, onChange: onYield)
                     case .grind:
@@ -245,7 +258,7 @@ private struct AdjustSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button(tr("Done")) { dismiss() } }
             }
         }
-        .presentationDetents([.height(kind.height)])
+        .presentationDetents([.height(kind.height + (kind == .dose && weighing ? 70 : 0))])
         .presentationDragIndicator(.visible)
     }
 }
