@@ -43,6 +43,8 @@ final class BrewSession {
     private(set) var weighedDose: Double?
     /// The last settled reading while weighing; "Ready" keeps it even after the cup is lifted off.
     private(set) var settledDose: Double?
+    /// The planned dose was taken without weighing while the paper is still being rinsed.
+    private var weighingSkipped = false
 
     // Espresso shot (see `ShotMonitor`)
     /// Seconds into the shot of the first gram in the cup.
@@ -171,8 +173,9 @@ final class BrewSession {
         plannedRecipe = recipeFor(dose)
         recipe = plannedRecipe
         weighedDose = nil
-        // Beans weighed next to the rinsing only count close to the plan.
-        if phase == .rinsing, let settledDose, abs(settledDose - dose) >= BeanDosing.rescaleThreshold { self.settledDose = nil }
+        // Beans weighed before (next to the rinsing, or off the scale again) only count close to the plan.
+        let onlyBefore = phase == .rinsing || BeanDosing.status(weight: weight, dose: dose) == .empty
+        if onlyBefore, let settledDose, abs(settledDose - dose) >= BeanDosing.rescaleThreshold { self.settledDose = nil }
         dosePinged = false
     }
 
@@ -264,26 +267,39 @@ final class BrewSession {
 
     // MARK: Rinsing the paper
 
-    /// The beans on the scale while rinsing, against the plan: what the scale shows, or the dose already weighed once
-    /// they are off it again. Nil without a scale, or with something on it that can't be the beans.
-    var rinsingDose: Double? {
-        guard phase == .rinsing, scale.isReady else { return nil }
-        if BeanDosing.status(weight: weight, dose: plannedDose) != .empty,
-           BeanDosing.couldBeBeans(weight: weight, dose: plannedDose) { return weight }
-        if let settledDose { return settledDose }
-        return BeanDosing.couldBeBeans(weight: weight, dose: plannedDose) ? max(weight, 0) : nil
+    /// The beans on the scale, against the plan: what the scale shows, or the dose already weighed once they are off it
+    /// again. Nil without a scale, and while rinsing with something on it that can't be the beans.
+    var weighingDose: Double? {
+        guard scale.isReady else { return nil }
+        guard phase == .dosing || (phase == .rinsing && !weighingSkipped) else { return nil }
+        let beans = phase == .dosing || BeanDosing.couldBeBeans(weight: weight, dose: plannedDose)
+        if beans && doseStatus != .empty { return weight }
+        return settledDose ?? (beans ? max(weight, 0) : nil)
     }
 
-    /// Paper rinsed (or skipped): on to weighing the beans if that's switched on and they weren't weighed meanwhile.
+    /// Paper rinsed (or skipped): on to weighing the beans if that's switched on, also when a weight close to the dose was
+    /// on the scale meanwhile, as that may have been rinse water. "Ready" keeps that weight if nothing else is weighed.
     func rinseDone() {
         guard phase == .rinsing else { return }
         phase = .preparing
         tapHaptic()
-        if let settledDose {
-            // Close to the plan (see `BeanDosing.doseWhileRinsing`), so the recipe stays as it is.
-            weighedDose = BeanDosing.acceptedDose(weight: settledDose, planned: plannedDose)
-        } else if AppSettings.weighBeansFirst {
+        let weighed = settledDose
+        if AppSettings.weighBeansFirst && !weighingSkipped && scale.isReady {
             weighBeans()
+            settledDose = weighed
+        } else if let weighed {
+            // Close to the plan (see `BeanDosing.doseWhileRinsing`), so the recipe stays as it is.
+            weighedDose = BeanDosing.acceptedDose(weight: weighed, planned: plannedDose)
+        }
+    }
+
+    /// The planned dose counts, without weighing it (or what is on the scale).
+    func useDoseUnweighed() {
+        if phase == .dosing {
+            skipDosing()
+        } else if phase == .rinsing {
+            weighingSkipped = true
+            settledDose = nil
         }
     }
 
@@ -770,7 +786,7 @@ final class BrewSession {
         switch phase {
         case .rinsing:
             let now = date.timeIntervalSinceReferenceDate
-            guard scale.isReady, let settled = BeanDosing.stableWeight(
+            guard scale.isReady, !weighingSkipped, let settled = BeanDosing.stableWeight(
                 recent.map { ($0.date.timeIntervalSinceReferenceDate, $0.grams) }, now: now), !zeroedAgain(settled) else { return }
             settledDose = BeanDosing.doseWhileRinsing(settled: settled, planned: plannedDose, previous: settledDose)
             // Only once it has settled: rinse water runs past the dose without a ping.

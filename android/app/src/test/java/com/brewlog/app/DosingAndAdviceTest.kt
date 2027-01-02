@@ -183,7 +183,7 @@ class DosingAndAdviceTest {
         val cues = mutableListOf<BrewCue>()
         private var now = 0L
         val session = BrewSession(RecipeLibrary.blankRecipe().copy(dose = 15.0), scale, { settings }, { cues += it }, clock = { now }).also { it.prepare() }
-        val shown get() = session.state.value.rinsingDose
+        val shown get() = session.state.value.weighingDose
         /** [grams] stays on the scale for more than a second. */
         fun hold(grams: Double) {
             repeat(12) { now += 100; session.ingest(grams, now) }
@@ -212,11 +212,50 @@ class DosingAndAdviceTest {
         rinse.session.tare()
         rinse.hold(0.0)
         assertEquals(15.1, rinse.shown!!, 0.001)
+        // The step for the beans still comes: it may have been rinse water. Without another weight the dose stays.
         rinse.session.rinseDone()
-        assertEquals(BrewPhase.PREPARING, rinse.session.phase)
+        assertEquals(BrewPhase.DOSING, rinse.session.phase)
+        assertEquals(listOf("tare", "dose"), rinse.scale.commands)
+        assertEquals(15.1, rinse.shown!!, 0.001)
+        rinse.session.ready()
         assertEquals(15.1, rinse.session.dose, 0.0)
-        assertEquals(listOf("tare"), rinse.scale.commands)
         assertNull(rinse.shown)
+    }
+
+    @Test fun theTileFollowsTheBeansWhileWeighing() {
+        val rinse = Rinse().apply { hold(15.3); session.rinseDone(); hold(0.0); hold(9.0) }
+        assertEquals(9.0, rinse.shown!!, 0.0)
+        rinse.hold(17.0)
+        assertEquals(17.0, rinse.shown!!, 0.0)
+        rinse.session.ready()
+        assertEquals(17.0, rinse.session.dose, 0.0)
+    }
+
+    @Test fun theDoseCanBeTakenWithoutWeighing() {
+        for (whileRinsing in listOf(true, false)) {
+            val rinse = Rinse().apply { hold(15.0) }
+            if (!whileRinsing) rinse.session.rinseDone()
+            rinse.session.setDose(18.0) { rinse.session.plannedRecipe.scaled(it) }
+            rinse.session.useDoseUnweighed()
+            rinse.hold(18.4)
+            assertNull(rinse.shown)
+            rinse.session.rinseDone()
+            assertEquals(BrewPhase.PREPARING, rinse.session.phase)
+            rinse.session.ready()
+            assertEquals(18.0, rinse.session.dose, 0.0)
+        }
+    }
+
+    @Test fun aDoseSetByHandReplacesOneOffTheScaleAgain() {
+        val rinse = Rinse().apply { hold(15.0); session.rinseDone(); hold(0.0) }
+        rinse.session.setDose(18.0) { rinse.session.plannedRecipe.scaled(it) }
+        rinse.session.ready()
+        assertEquals(18.0, rinse.session.dose, 0.0)
+    }
+
+    @Test fun plusAndMinusGoToTheNextHalfGram() {
+        assertEquals(listOf(18.0, 18.5, 19.0), listOf(17.7, 18.0, 18.5).map { BeanDosing.stepped(it, up = true) })
+        assertEquals(listOf(18.0, 17.5, 17.0), listOf(18.3, 18.0, 17.5).map { BeanDosing.stepped(it, up = false) })
     }
 
     @Test fun otherWeightsWhileRinsingAreNotTheDose() {

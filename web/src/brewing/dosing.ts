@@ -34,6 +34,22 @@ export const RESCALE_THRESHOLD = 0.5
 export const recipeForDose = (recipe: Recipe, dose: number): Recipe =>
   Math.abs(dose - recipe.dose) >= RESCALE_THRESHOLD ? scaled(recipe, dose) : recipe
 
+/** Weighed next to the rinsing: more than this is the brewer or rinse water on the scale, not the beans. */
+export const couldBeBeans = (weight: number, dose: number): boolean => Number.isFinite(weight) && weight < dose * 2
+
+/**
+ * The dose weighed next to the rinsing, after another settled reading. Only a reading close to the plan counts, as
+ * nobody said that these are the beans. Other amounts of beans drop it; the brewer put on afterwards doesn't.
+ */
+export function doseWhileRinsing(settled: number, planned: number, previous: number | null): number | null {
+  if (Math.abs(settled - planned) < RESCALE_THRESHOLD) return settled
+  return couldBeBeans(settled, planned) ? null : previous
+}
+
+/** Plus and minus go to the next half gram, so 18 g can also be set after 17.7 g were weighed. */
+export const steppedDose = (dose: number, up: boolean): number =>
+  (up ? Math.floor(dose * 2 + 0.001) + 1 : Math.ceil(dose * 2 - 0.001) - 1) / 2
+
 /**
  * A settled reading: the readings of the last second (at least 4) lie within ±0.2 g. Lifting the cup off or still
  * pouring beans in doesn't count, so "Ready" keeps what was actually weighed. [readings]: [ms, grams].

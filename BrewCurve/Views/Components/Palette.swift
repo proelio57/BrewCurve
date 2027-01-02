@@ -236,6 +236,8 @@ struct AmountStepper: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
     let step: Double
+    /// Where a tap on plus (true) or minus leads, when it isn't just one `step` further.
+    var stepped: ((Double, Bool) -> Double)?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -255,7 +257,7 @@ struct AmountStepper: View {
     }
 
     private func button(_ symbol: String, _ delta: Double) -> some View {
-        let next = min(max(value + delta, range.lowerBound), range.upperBound)
+        let next = min(max(stepped?(value, delta > 0) ?? value + delta, range.lowerBound), range.upperBound)
         return Button {
             withAnimation(.snappy(duration: 0.2)) { value = next }
             Haptics.tap()

@@ -4,7 +4,7 @@ import { roundHalfAway } from '../domain/format'
 import type { AppSettings, MachineSample, WeightSample } from '../domain/models'
 import { isPour, valveChange, type Recipe } from '../domain/recipe'
 import { LIMITS } from '../domain/validation'
-import { acceptedDose, doseStatus, recipeForDose, stableWeight, type DoseStatus } from './dosing'
+import { RESCALE_THRESHOLD, acceptedDose, couldBeBeans, doseStatus, doseWhileRinsing, recipeForDose, stableWeight, type DoseStatus } from './dosing'
 import { type GaggiMateStatus, hasWeight, isBrewing } from '../machine/gaggimate'
 import type { MachineManager, ShotEvent } from '../machine/machineManager'
 import type { PressureMonitor } from '../scale/pressure'
@@ -42,6 +42,8 @@ export interface BrewSnapshot {
   /** The bean dose read from the scale, null when the beans weren't weighed. */
   weighedDose: number | null
   doseStatus: DoseStatus
+  /** The beans on the scale while rinsing and weighing, null when they aren't being weighed. */
+  weighingDose: number | null
   firstDropsTime: number | null
   liveRatio: number | null
   stopRequested: boolean
@@ -108,6 +110,11 @@ export class BrewSession {
   private weighsViaMachine = false
   private weighedDose: number | null = null
   private dosePinged = false
+  /** The planned dose was taken without weighing while the paper is still being rinsed. */
+  private weighingSkipped = false
+  /** The scale dropped out while weighing; it is back but may have forgotten its zero. */
+  private scaleGone = false
+  private zeroLost = false
   private prepared = false
   private shotMonitor: ShotMonitor | null = null
   private previewed = new Set<number>()
@@ -218,12 +225,80 @@ export class BrewSession {
     }
   }
 
-  /** Paper rinsed (or skipped): on to weighing the beans if that's switched on. */
+  /**
+   * Paper rinsed (or skipped): on to weighing the beans if that's switched on, also when a weight close to the dose was
+   * on the scale meanwhile, as that may have been rinse water. "Ready" keeps that weight if nothing else is weighed.
+   */
   rinseDone(): void {
     if (this.phase !== 'rinsing') return
     this.phase = 'preparing'
-    if (this.settings().weighBeansFirst) this.weighBeans()
-    else this.publish()
+    const weighed = this.settledDose
+    if (this.settings().weighBeansFirst && !this.weighingSkipped && this.scale.isReady) {
+      this.weighBeans()
+      this.settledDose = weighed
+    } else if (weighed != null) {
+      // Close to the plan (see `doseWhileRinsing`), so the recipe stays as it is.
+      this.weighedDose = acceptedDose(weighed, this.plannedDose)
+    }
+    this.publish()
+  }
+
+  /**
+   * The beans on the scale, against the plan: what the scale shows, or the dose already weighed once they are off it
+   * again. Null without a scale, and while rinsing with something on it that can't be the beans.
+   */
+  private get weighingDose(): number | null {
+    if (!this.scale.isReady) return null
+    if (this.phase !== 'dosing' && (this.phase !== 'rinsing' || this.weighingSkipped)) return null
+    const beans = this.phase === 'dosing' || couldBeBeans(this.weight, this.plannedDose)
+    if (beans && doseStatus(this.weight, this.plannedDose) !== 'empty') return this.weight
+    return this.settledDose ?? (beans ? Math.max(this.weight, 0) : null)
+  }
+
+  /** The planned dose counts, without weighing it (or what is on the scale). */
+  useDoseUnweighed(): void {
+    if (this.phase === 'dosing') this.skipDosing()
+    else if (this.phase === 'rinsing') {
+      this.weighingSkipped = true
+      this.settledDose = null
+      this.publish()
+    }
+  }
+
+  /**
+   * A scale that dropped out and came back starts over: it forgot its zero, and neither its last reading nor the dose
+   * weighed before says what is on it now.
+   */
+  private followScale(): void {
+    if (this.phase !== 'rinsing' && this.phase !== 'dosing') {
+      this.scaleGone = false
+      this.zeroLost = false
+      return
+    }
+    if (!this.scale.isReady) {
+      this.scaleGone = true
+      return
+    }
+    if (!this.scaleGone) return
+    this.scaleGone = false
+    this.zeroLost = true
+    this.weight = 0
+    this.settledDose = null
+    this.dosePinged = false
+    this.recent = []
+  }
+
+  /**
+   * The first thing that settles on a scale that came back: too heavy for the beans, it is the cup (or the brewer) that
+   * was zeroed before, so zero it again.
+   */
+  private zeroedAgain(settled: number): boolean {
+    if (!this.zeroLost) return false
+    this.zeroLost = false
+    if (couldBeBeans(settled, this.plannedDose)) return false
+    this.recent = []
+    this.scale.tare()
+    return true
   }
 
   /** Tare the scale and weigh the beans against the planned dose. */
@@ -231,17 +306,22 @@ export class BrewSession {
     if (!this.scale.isReady || this.phase !== 'preparing') return
     this.phase = 'dosing'
     this.dosePinged = false
+    this.zeroLost = false
     this.settledDose = null
     this.scale.prepareForDosing(this.plannedDose)
     this.publish()
   }
 
-  /** Tare while weighing (e.g. after putting the cup on the scale). */
+  /** Tare while rinsing or weighing (e.g. after putting the cup on the scale). */
   tareDose(): void {
-    if (this.phase !== 'dosing') return
+    if (this.phase !== 'dosing' && (this.phase !== 'rinsing' || !this.scale.isReady)) return
     this.scale.tare()
-    this.settledDose = null
-    this.dosePinged = false
+    // While rinsing, zeroing the brewer keeps the dose. With the weighed thing still on the scale it was the cup.
+    if (this.phase === 'dosing' || (this.settledDose != null && Math.abs(this.weight - this.settledDose) < RESCALE_THRESHOLD)) {
+      this.settledDose = null
+      this.dosePinged = false
+    }
+    this.zeroLost = false
     this.recent = []
     this.publish()
   }
@@ -277,6 +357,8 @@ export class BrewSession {
     this.plannedRecipe = recipeFor(dose)
     this.recipe = this.plannedRecipe
     this.weighedDose = null
+    // Beans weighed before (next to the rinsing, or off the scale again) only count close to the plan.
+    if ((this.phase === 'rinsing' || doseStatus(this.weight, dose) === 'empty') && this.settledDose != null && Math.abs(this.settledDose - dose) >= RESCALE_THRESHOLD) this.settledDose = null
     this.dosePinged = false
     this.publish()
   }
@@ -413,15 +495,28 @@ export class BrewSession {
 
   ingest(grams: number, atMs: number): void {
     if (!Number.isFinite(grams)) return
+    this.followScale()
     this.weight = grams
     this.recent.push([atMs, grams])
     while (this.recent.length && atMs - this.recent[0][0] > 3_000) this.recent.shift()
     while (this.recent.length > MAX_RECENT_READINGS) this.recent.shift()
     this.flowRate = slope(this.recent, 1.2, atMs)
 
-    if (this.phase === 'dosing') {
+    if (this.phase === 'rinsing') {
+      const settled = this.scale.isReady && !this.weighingSkipped ? stableWeight(this.recent, atMs) : null
+      if (settled == null || this.zeroedAgain(settled)) return
+      this.settledDose = doseWhileRinsing(settled, this.plannedDose, this.settledDose)
+      // Only once it has settled: rinse water runs past the dose without a ping.
+      if (!this.dosePinged && doseStatus(settled, this.plannedDose) === 'onTarget') {
+        this.dosePinged = true
+        this.onCue('target')
+      }
+    } else if (this.phase === 'dosing') {
       const settled = stableWeight(this.recent, atMs)
-      if (settled != null) this.settledDose = settled
+      if (settled != null) {
+        if (this.zeroedAgain(settled)) return
+        this.settledDose = settled
+      }
       // One ping when the dose is reached, so you can stop adding beans without staring at the number.
       if (!this.dosePinged && doseStatus(grams, this.plannedDose) === 'onTarget') {
         this.dosePinged = true
@@ -499,6 +594,7 @@ export class BrewSession {
   }
 
   tick(): void {
+    this.followScale()
     const now = this.clock()
     if (this.flash && now >= this.flashUntil) this.flash = null
     if (this.phase === 'brewing' && this.startMs != null) {
@@ -727,6 +823,7 @@ export class BrewSession {
       machineSamples: this.machineSamples.slice(),
       weighedDose: this.weighedDose,
       doseStatus: doseStatus(this.weight, this.plannedDose),
+      weighingDose: this.weighingDose,
       firstDropsTime: this.firstDropsTime,
       liveRatio: this.liveRatio,
       stopRequested: this.stopRequested,
