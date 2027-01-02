@@ -952,7 +952,8 @@ final class BrewSession {
             stepDate: finished ? nil : currentStepIndex.map { start.addingTimeInterval(recipe.steps[$0].time) } ?? start,
             targetReached: usesScale && !finished && (activeTarget.map { weight >= $0 - pingLead } ?? false),
             over: finished ? nil : overpour?.rounded(),
-            dose: dose
+            dose: dose,
+            countsDown: !finished && !isEspresso
         )
     }
 

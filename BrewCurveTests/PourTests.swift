@@ -97,6 +97,42 @@ final class LiveActivityStateTests: XCTestCase {
         XCTAssertFalse(state.isWaiting)
         XCTAssertEqual(state.dose, session.dose)
     }
+
+    /// The time runs down to the next step, then to the target time. Same numbers as BrewStatusTextTest.kt.
+    private func brewing(_ method: BrewMethod) -> (at: (TimeInterval) -> BrewActivityAttributes.ContentState, end: () -> Void) {
+        var recipe = RecipeLibrary.blankRecipe()
+        recipe.method = method
+        recipe.targetTime = 135
+        recipe.steps = [RecipeStep(kind: .bloom, time: 0, target: 40), RecipeStep(kind: .pour, time: 30, target: 120)]
+        let start = Date()
+        var now = start
+        let session = BrewSession(recipe: recipe, scale: ScaleManager(), machine: MachineManager(), clock: { now }, quiet: true)
+        session.startManually()
+        return ({ seconds in
+            now = start + seconds
+            session.tick()
+            return session.liveActivityState()
+        }, { session.deactivate() })
+    }
+
+    func testCountsDownToTheNextStep() {
+        let brew = brewing(.hybrid)
+        defer { brew.end() }
+        func countdown(_ seconds: TimeInterval) -> [TimeInterval]? {
+            let state = brew.at(seconds)
+            guard let start = state.startDate else { return nil }
+            return state.countdown.map { [$0.lowerBound.timeIntervalSince(start), $0.upperBound.timeIntervalSince(start)] }
+        }
+        XCTAssertEqual(countdown(21), [0, 30])
+        XCTAssertEqual(countdown(40), [30, 135])
+        XCTAssertNil(countdown(140), "past the target time the brew time counts up")
+    }
+
+    func testAShotCountsUp() {
+        let brew = brewing(.espresso)
+        defer { brew.end() }
+        XCTAssertNil(brew.at(10).countdown)
+    }
 }
 
 /// The beans on the scale while the paper is rinsed. Same scenarios as DosingAndAdviceTest.kt.
