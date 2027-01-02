@@ -13,5 +13,5 @@ export function bluetoothError(error: unknown): string | null {
   if (typeof message === 'string' && message) return message.slice(0, 200)
   // Bluefy rejects with a bare number instead of an Error, also when its list is closed.
   const code = typeof error === 'number' || typeof error === 'string' ? String(error).slice(0, 200) : '?'
-  return tr('No device connected. Bluetooth reports: {code}', { code })
+  return `${tr('Not connected')} (Bluetooth: ${code})`
 }
