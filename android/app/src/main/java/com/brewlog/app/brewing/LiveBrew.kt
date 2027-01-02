@@ -125,10 +125,11 @@ class LiveBrew(config: BrewConfig, val session: BrewSession, private val contain
         end(savedAs = null)
     }
 
-    fun finish() {
+    /** [heldFor]: see [BrewSession.finish]. */
+    fun finish(heldFor: Double = 0.0) {
         if (session.phase != BrewPhase.BREWING) return
         if (container.pressure.isReady) container.pressure.brewFinished()
-        session.finish()
+        session.finish(heldFor)
         val config = config
         val brew = Brew(
             recipeId = session.recipe.id,

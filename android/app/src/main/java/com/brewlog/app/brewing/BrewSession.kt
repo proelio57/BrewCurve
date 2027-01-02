@@ -657,14 +657,22 @@ class BrewSession(
 
     fun startManually() = begin(clock())
 
-    fun finish() {
+    /**
+     * [heldFor]: seconds the button was held to end the brew. The brew was over at the first touch, so they don't count,
+     * unless only the end of the hold stops the machine's pump: until then coffee ran.
+     */
+    fun finish(heldFor: Double = 0.0) {
         if (phase != BrewPhase.BREWING) return
         val start = startMs ?: return
         val now = clock()
         val running = (now - start) / 1000.0
         // Nobody heard the pump stop: the cup knows best how long the shot was.
         machineLostAt?.let { lost -> pumpStoppedAt = cupFilledAt()?.let { max(lost, it) } }
-        elapsed = shotSeconds(start, now)
+        val stopsPump = followsMachine && machine?.canControl == true && machine.status.isPullingShot
+        val held = if (stopsPump) 0.0 else max(heldFor, 0.0)
+        elapsed = shotSeconds(start, now - (held * 1000).toLong())
+        // The pressure falling while the button is held isn't part of the shot.
+        if (held > 0) machineSamples.removeAll { it.t > elapsed }
         cancelPendingFinish()
         phase = BrewPhase.FINISHED
         if (usesScale) {

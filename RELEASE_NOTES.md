@@ -3,8 +3,7 @@
      subjects. Write a line under every platform it applies to: a line that is the same for several platforms is
      shown once ("iOS & Android", "All platforms"), so identical lines are never repeated. -->
 iOS
-• New filter recipe "heilandt": 16 g and 240 ml in five pours, for a silky, sweet cup
+• "Hold to finish" ends the brew at your first touch: the time you hold the button no longer counts. Let go early and the brew simply goes on
 
 Android
-• New: put an NFC sticker on a bag or jar, tap it with your phone and those beans are chosen for the next brew. The NFC icon on a bag's page links a sticker
-• New filter recipe "heilandt": 16 g and 240 ml in five pours, for a silky, sweet cup
+• "Hold to finish" ends the brew at your first touch: the time you hold the button no longer counts. Let go early and the brew simply goes on

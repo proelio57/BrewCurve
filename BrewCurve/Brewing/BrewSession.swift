@@ -648,13 +648,19 @@ final class BrewSession {
         begin(at: clock())
     }
 
-    func finish() {
+    /// `heldFor`: seconds the button was held to end the brew. The brew was over at the first touch, so they don't count,
+    /// unless only the end of the hold stops the machine's pump: until then coffee ran.
+    func finish(heldFor: TimeInterval = 0) {
         guard phase == .brewing, let startDate else { return }
         let now = clock()
         let running = now.timeIntervalSince(startDate)
         // Nobody heard the pump stop: the cup knows best how long the shot was.
         if let lost = machineLostAt { pumpStoppedAt = cupFilledAt.map { max(lost, $0) } }
-        elapsed = shotSeconds(from: startDate, now: now)
+        let stopsPump = followsMachine && machine.canControl && machine.status.isPullingShot
+        let held = stopsPump ? 0 : max(heldFor, 0)
+        elapsed = shotSeconds(from: startDate, now: now.addingTimeInterval(-held))
+        // The pressure falling while the button is held isn't part of the shot.
+        if held > 0 { machineSamples.removeAll { $0.t > elapsed } }
         cancelPendingFinish()
         phase = .finished
         if usesScale {
