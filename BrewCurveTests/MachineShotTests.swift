@@ -103,13 +103,17 @@ final class MachineShotTests: XCTestCase {
     func testAShotTheButtonStopsOnTheMachineLastsUntilThen() throws {
         machine.kind = .demo
         let (session, _) = try espresso(demoScale: false)
+        // The machine dates its start with the real clock, so the test's has to be right too.
+        now = Date()
         // Not "Ready" first: the demo machine would then wait 2.5 s for its planned shot, on a clock that stands still.
         machine.startShot()
         XCTAssertEqual(session.phase, .brewing)
-        now.addTimeInterval(20)
+        now.addTimeInterval(100)
+        session.tick()
+        let running = session.elapsed
+        XCTAssertGreaterThan(running, 10)
         session.finish(heldFor: 1.5)
-        // The machine dates its start with the real clock.
-        XCTAssertEqual(session.elapsed, 20, accuracy: 0.7)
+        XCTAssertEqual(session.elapsed, running, accuracy: 0.01)
     }
 
     func testHoldingTheButtonAfterThePumpStoppedKeepsThePumpTime() throws {
