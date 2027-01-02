@@ -30,7 +30,7 @@ class BrewService : Service() {
         }
         val content = brew?.notificationContent()
             ?: NotificationContent(tr("Steaming the milk"), tr("BrewCurve notices when you are done."), timer = false)
-        val notification = BrewNotificationManager.build(this, content, brew?.brewingFor)
+        val notification = BrewNotificationManager.build(this, content, brew?.notificationClock)
         // Refused by the system: the brew goes on as long as the app is open.
         runCatching {
             ServiceCompat.startForeground(this, BrewNotificationManager.NOTIFICATION_ID, notification,
